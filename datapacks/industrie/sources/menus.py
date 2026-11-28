@@ -19,7 +19,7 @@ TR = [f"{S} operation #v i.t = @s industrie", f"{S} set @s industrie 0",
       f"execute unless score @s i.vu matches 1 run function {NS}:joueur/init",
       f"execute store result score #now i.g run time query gametime"]
 SIMPLE = {22: "menu/stats", 21: "ile/bascule", 20: "menu/plus_o", 18: "menu/route", 19: "cine/revoir", 12: "menu/guide", 13: "menu/guide_13", 14: "menu/guide_14", 15: "menu/guide_15", 16: "menu/guide_16", 17: "menu/guide_17",
-          1: "menu/accueil", 2: "ile/aller", 3: "ile/retour", 4: "menu/comptoir", 5: "menu/cadastre", 6: "menu/banque", 7: "menu/halle",
+          1: "menu/livre", 2: "ile/aller", 3: "ile/retour", 4: "menu/comptoir", 5: "menu/cadastre", 6: "menu/banque", 7: "menu/halle",
           8: "menu/labo", 9: "menu/bureau", 10: "menu/visites", 11: "menu/parts", 301: "machine/ameliorer", 302: "machine/revendre",
           500: "banque/emprunter", 501: "banque/rembourser", 530: "halle/ameliorer", 540: "tube/ameliorer", 550: "banque/acheter",
           570: "rang/passer", 571: "oeuvre/elever", 580: "parts/vendre", 582: "parts/racheter", 583: "parts/retirer"}
@@ -28,6 +28,7 @@ TR += [f"execute if score #v i.t matches {100 + k} run return run function {NS}:
 TR += [f"execute if score #v i.t matches 200..248 run return run function {NS}:parcelle/aiguille"]
 TR += [f"execute if score #v i.t matches {510 + c} run return run function {NS}:contrat/livrer_{c}" for c in (1, 2, 3)]
 TR += [f"execute if score #v i.t matches {560 + b} run return run function {NS}:labo/chercher_{b}" for b in range(1, 5)]
+TR += [f"execute if score #v i.t matches {700 + k} run return run function {NS}:machine/voir_{k}" for k in range(len(ML))]
 TR += [f"execute if score #v i.t matches 1000..{1000 + 10 * len(PL)} run return run function {NS}:menu/produit_aiguille",
        f"execute if score #v i.t matches 8000..8999 run return run function {NS}:ile/visiter",
        f"execute if score #v i.t matches 600000..999999 run return run function {NS}:parts/acheter"]
@@ -88,7 +89,7 @@ for k, m in enumerate(ML):
     CO += [f"execute if score @s i.rang matches {d['rang']}.. run data modify storage {M_} c append value {ok}",
            f"execute if score @s i.rang matches {d['rang'] - 1} run data modify storage {M_} c append value {ko}"]   # seulement le rang suivant
 CO += [f"data modify storage {M_} c append value {x}" for x in NAV] + [f"function {NS}:menu/comptoir_d with storage {M_}"]
-fn("menu/comptoir", CO)
+fn("menu/comptoir_liste", CO)
 fn("menu/comptoir_d", '$dialog show @s {type:"minecraft:multi_action",title:' + T("COMPTOIR DES MACHINES", OR, True) +
    ',can_close_with_escape:true,pause:false,body:[' + msg(T("Clique d'abord une dalle libre : la machine s'y pose. Couleur = famille, comme son tube. ✖ = rang suivant.", "gray")) +
    '],actions:$(c),columns:2}')
@@ -273,7 +274,7 @@ fn("batiment/clic", [f"{S} operation #co i.t = @s i.own", f"{S} operation #cm i.
                      f"execute on target run function {NS}:batiment/clic_j", "data remove entity @s interaction", "data remove entity @s attack"])
 fn("batiment/retour_clic", [f"execute on target run function {NS}:ile/retour", "data remove entity @s interaction", "data remove entity @s attack"])
 fn("batiment/clic_j", [f"execute unless score @s m.id = #co i.t run return run " + say("Ce bâtiment appartient à une autre île.", "gray"),
-                       f"execute if score #cm i.t matches 90 run return run function {NS}:menu/stats",
+                       f"execute if score #cm i.t matches 90 run return run function {NS}:menu/livre",
                        f"execute if score #cm i.t matches 91 run return run function {NS}:menu/halle",
                        f"execute if score #cm i.t matches 92 run return run function {NS}:menu/banque",
                        f"execute if score #cm i.t matches 93 run return run function {NS}:menu/labo",

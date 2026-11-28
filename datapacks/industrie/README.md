@@ -8,7 +8,7 @@ Le plan complet et la simulation d'équilibre sont dans le document « Industrie
 
 ## Pour jouer
 
-Ouvrir le menu avec la touche G puis le bouton **Industrie**, ou avec `/trigger industrie set 1`. Le premier passage crée l'île : la parcelle centrale, le Nexus, l'Échoppe et une Carrière automatique déjà en marche. Un clic droit sur une machine ouvre sa fiche (amélioration, revente). Un clic droit sur un bâtiment ouvre son menu.
+Ouvrir le livre avec la touche G puis la case **Industrie**, ou un clic droit sur le Nexus, ou avec `/trigger industrie set 1`. Le premier passage crée l'île : la parcelle centrale, le Nexus, l'Échoppe et une Carrière automatique déjà en marche. Un clic droit sur une machine ouvre sa fiche (amélioration, revente). Un clic droit sur un bâtiment ouvre son menu.
 
 | Menu | Rôle |
 |---|---|
@@ -60,7 +60,8 @@ Ouvrir le menu avec la touche G puis le bouton **Industrie**, ou avec `/trigger 
 | `sources/menus.py` | Aiguillage du déclencheur et dialogues |
 | `sources/guide.py` | Parcours de départ et pages du guide |
 | `sources/cine.py` | Présentation à l'arrivée et page « Que faire ? » |
-| `sources/stats.py` | Tableau de l'île (clic sur le Nexus) |
+| `sources/stats.py` | Tableau de l'île (graphiques) |
+| `sources/livre.py` | Livre d'Industrie : page d'accueil, page des machines, fiches d'achat |
 | `sources/voxels.py`, `sources/modeles.py` | Bâtiments en voxels et export en modèles d'objet (resource pack, `build/industrie_rp`) |
 | `sources/verifier.py` | Contrôle statique du pack généré |
 
@@ -76,6 +77,7 @@ Pour générer : `python sources/datapack.py`, puis `python labo/outils/fusion_r
 
 ## Versions
 
+- v15 (28/11/2026) : Industrie devient un livre à onglets comme les autres menus (pages ind_accueil et ind_machines dessinées par Métiers, marque-pages Mon industrie, Machines, Halle, Tableau, Rangs, Guide), ouvert par le Nexus et par la case Industrie du menu G. Page des machines : icône en couleur si tu peux l'acheter, grisée sinon ; un clic ouvre la fiche d'achat à confirmer.
 - v14 (28/11/2026) : rack de tuyaux à y = 72,5 (montée depuis la machine, coude, descente dans la couronne du Nexus), tuyaux d'un même trajet côte à côte (décalage de -1,6 à +1,6 bloc) au lieu de superposés, aucune face de verre dans le plan d'une autre. Objets plats deux fois plus grands dans les tuyaux. Étiquettes et panneau du Nexus posés devant (côté Nexus, à hauteur des yeux) au lieu d'au-dessus.
 - v13 (28/11/2026) : tubes refaits (chaque machine à sa hauteur, plus de verre superposé dans les coins), flux par émetteurs (un objet toutes les 2 s qui glisse jusqu'au bout et disparaît), la Halle garde une heure de charbon pour les chaudières et d'intrants pour les ateliers, tableau de l'île redessiné (courbe des 12 h, fines barres par machine, barre d'énergie couvert/manquant, conseils courts), boutons raccourcis (plus aucun texte qui défile).
 - v12 (28/11/2026) : flux continu dans les tubes (un objet tous les 2 blocs qui avancent ensemble, plus de saut en boucle), codes couleur par famille de production (verre des tubes, étiquettes, Comptoir, barres du tableau : minerais gris, agriculture vert, métallurgie orange, énergie rouge, cristaux bleu clair, ateliers violet, créatures rose), clic droit sur un emplacement libre pour y construire (étiquette « Emplacement libre », la machine achetée dans la minute y est posée). Changer de palier de tube reconstruit les tubes.

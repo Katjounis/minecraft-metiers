@@ -17,7 +17,7 @@ ROOT = os.path.join(ICI, "..", "build", "industrie_datapack")
 RP = os.path.join(ICI, "..", "build", "industrie_rp")
 NS = "industrie"
 F = f"data/{NS}/function/"
-VERSION = 14
+VERSION = 15
 DIM = f"{NS}:archipel"
 S = "scoreboard players"
 for d in (ROOT, RP):
@@ -429,6 +429,7 @@ exec(open(os.path.join(ICI, "menus.py"), encoding="utf-8").read())
 exec(open(os.path.join(ICI, "guide.py"), encoding="utf-8").read())
 exec(open(os.path.join(ICI, "cine.py"), encoding="utf-8").read())
 exec(open(os.path.join(ICI, "stats.py"), encoding="utf-8").read())
+exec(open(os.path.join(ICI, "livre.py"), encoding="utf-8").read())
 
 # ------------------------------------------------------------------ resource pack : modèles des bâtiments
 import modeles

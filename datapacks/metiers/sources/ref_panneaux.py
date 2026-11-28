@@ -56,11 +56,22 @@ LIVRE_ONGLETS = [("item/iron_pickaxe", "Métiers", "trigger metiers set 1", (214
                  ("item/bone", "Bestiaire", "trigger bestiaire set 1", (190, 46, 46)),
                  ("item/name_tag", "Mon profil", "trigger commerce set 30", (220, 190, 70)),
                  ("item/book", "Guide", "trigger commerce set 31", (170, 170, 176))]
-LIVRE_ACTIF = {"metiers": 0, "commerce": 1, "compagnons": 2, "bestiaire": 3, "serveur": None, "marche": 1}
+LIVRE_ACTIF = {"metiers": 0, "commerce": 1, "compagnons": 2, "bestiaire": 3, "serveur": None, "marche": 1,
+               "ind_accueil": 0, "ind_machines": 1}
+# 28/11/2026 : le livre d'Industrie a ses propres marque-pages (un livre à part, ouvert par le Nexus ou par G, Industrie)
+LIVRE_ONGLETS_IND = [("item/nether_star", "Mon industrie", "trigger industrie set 1", (230, 180, 50)),
+                     ("block/furnace_front_on", "Machines", "trigger industrie set 4", (200, 110, 50)),
+                     ("item/emerald", "Halle du Marché", "trigger industrie set 7", (64, 160, 70)),
+                     ("item/map", "Tableau de l'île", "trigger industrie set 22", (70, 150, 200)),
+                     ("item/name_tag", "Rangs", "trigger industrie set 9", (164, 100, 214)),
+                     ("item/book", "Guide", "trigger industrie set 12", (170, 170, 176))]
+LIVRE_ONGLETS_PAR = {"ind_accueil": LIVRE_ONGLETS_IND, "ind_machines": LIVRE_ONGLETS_IND}
 # rangement des icônes par page : (ligne, cases de la page gauche, cases de la page droite), rien sur la reliure
 LIVRE_DISPO = {
     "metiers": [(5, [1, 2, 3], [4, 5, 6]), (11, [7, 8], [9, 10]), (17, [11, 12, 13], [14, 15, 16])],
-    "serveur": [(5, [1, 2], [3, 4]), (11, [5], [6])],
+    "serveur": [(5, [1, 2], [3, 4]), (11, [5, 6], [7])],   # 28/11/2026 : Industrie dans le livre (7e case)
+    "ind_accueil": [(5, [1, 2], [3, 4]), (11, [5, 6], [7, 8]), (17, [9, 10], [11, 12])],
+    "ind_machines": [(5, [1, 2, 3], [4, 5, 6]), (10, [7, 8, 9], [10, 11, 12]), (15, [13, 14, 15], [16, 17])],
     "commerce": [(5, [1, 2], [3, 4]), (11, [5], [6])],
     "compagnons": [(5, [1, 2], [3, 4]), (11, [5, 6], [7]), (17, [8], [9])],
     "bestiaire": [(5, [1, 2], [3, 4]), (11, [5, 6], [7, 8]), (17, [9, 10], [11])],
@@ -115,7 +126,7 @@ def panneau(nom, W, H, mix, cases):
     if livre:
         # marque-pages : 3 sur chaque page, alignés sur les colonnes de la page
         xs = livre_colonnes(W, 3, 0) + livre_colonnes(W, 3, 1)
-        for i, (ic, nm, cmd, col) in enumerate(LIVRE_ONGLETS):
+        for i, (ic, nm, cmd, col) in enumerate(LIVRE_ONGLETS_PAR.get(nom, LIVRE_ONGLETS)):
             img = _signet(_tex(ic).resize((16, 16), _Img.NEAREST), col, LIVRE_ACTIF[nom] == i)
             car, adv = _glyphe(f"pan_{nom}_onglet{i}", img, 0)
             noeuds.append({"x": xs[i] - SIG_W // 2, "etats": {e: car for e in PAN_ETATS}, "adv": adv, "fixe": "on",
@@ -227,7 +238,8 @@ panneau("marche", 440, 203, None, [{"x": 0, "ligne": 5, "icone": ic, "nom": nm, 
 _MIXS = ("dark_oak_planks", [("oak_planks", 3), ("stone_bricks", 2), ("mossy_stone_bricks", 1), ("bookshelf", 1)])
 _SC = [("item/iron_pickaxe", "Métiers", "gold", "niveaux, arbres"), ("item/emerald", "Commerce", "green", "marché, banque"),
        ("item/lead", "Compagnons", "#C878FF", "ils te suivent"), ("item/bone", "Bestiaire", "#D03030", "monstres, primes"),
-       ("item/name_tag", "Mon profil", "yellow", "ton parcours"), ("item/book", "Guide", "white", "bien démarrer")]
+       ("item/name_tag", "Mon profil", "yellow", "ton parcours"), ("item/book", "Guide", "white", "bien démarrer"),
+       ("block/furnace_front_on", "Industrie", "#F7C843", "ton île, tes usines")]
 panneau("serveur", 400, 136, _MIXS, [{"x": 80 + (i % 3) * 120, "ligne": 5 if i < 3 else 11, "icone": ic, "nom": nm, "couleur": col,
                                        "info": inf, "cadre": "goal" if i < 4 else "task"} for i, (ic, nm, col, inf) in enumerate(_SC)])
 
@@ -247,6 +259,38 @@ panneau("bestiaire", 400, 190, _MIXB, [{"x": 65 + (i % 4) * 90, "ligne": 5 + 6 *
                                         "var": True, "est": larg_txt("12 victoires"), "nomvar": True, "cadre": "challenge" if i == 10 else "task"}
                                        for i, (ic, nm) in enumerate(_BC)])
 
+
+# ---------------------------------------------------------------- 28/11/2026 : livre d'Industrie (pages lues par industrie/sources)
+_IAC = [("block/grass_block_side", "Mon île", "#4CAF50", "aller, revenir"), ("item/compass_00", "Que faire ?", "#4CAF50", "ton objectif"),
+        ("item/map", "Tableau", "#46A0D0", "graphiques"), ("block/furnace_front_on", "Machines", "#C86E32", "acheter, poser"),
+        ("item/emerald", "Halle", "#40A046", "vendre, contrats"), ("item/paper", "Cadastre", "#8C6A08", "parcelles"),
+        ("item/name_tag", "Bureau", "#A464D6", "ton rang"), ("item/gold_ingot", "Banque", "#8C6A08", "garder, prêter"),
+        ("item/redstone", "Laboratoire", "#A464D6", "brevets"), ("item/bundle", "Parts d'île", "#A464D6", "investir"),
+        ("item/elytra", "Visiter", "#6B5640", "autres îles"), ("item/book", "Guide", "#6B5640", "comment jouer")]
+panneau("ind_accueil", 400, 190, None, [{"x": 0, "ligne": 5, "icone": ic, "nom": nm, "couleur": col, "info": inf,
+                                          "cadre": "goal" if i < 2 else "task"} for i, (ic, nm, col, inf) in enumerate(_IAC)])
+_IT = {}
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "industrie", "sources", "tables.py"), encoding="utf-8").read(), _IT)
+_IND_IC = {"carriere": "block/cobblestone", "serre": "item/sugar", "cultures": "item/wheat", "fourneau": "block/furnace_front_on",
+           "chaudiere": "item/charcoal", "puits_or": "item/gold_ingot", "fonderie": "item/iron_ingot", "distill": "item/experience_bottle",
+           "spawner": "item/bone", "lave": "item/lava_bucket", "puits_dia": "item/diamond", "puits_eme": "item/emerald",
+           "atelier": "item/clock_00", "puits_net": "item/netherite_upgrade_smithing_template", "joaillerie": "item/amethyst_shard",
+           "coeur": "item/nether_star", "forge": "item/totem_of_undying"}
+_IND_NOM = {"carriere": "Carrière", "serre": "Serre hydro", "cultures": "Cultures", "fourneau": "Fourneau", "chaudiere": "Chaudière",
+            "puits_or": "Puits d'or", "fonderie": "Fonderie", "distill": "Distillerie", "spawner": "Spawner", "lave": "Lave",
+            "puits_dia": "Diamant", "puits_eme": "Émeraude", "atelier": "Atelier", "puits_net": "Netherite", "joaillerie": "Joaillerie",
+            "coeur": "Cœur", "forge": "Forge"}
+
+
+def _prix_court(n):
+    if n >= 1_000_000:
+        return (f"{n / 1e6:.1f}".rstrip("0").rstrip(".").replace(".", ",")) + " M"
+    return f"{n // 1000} k"
+
+
+panneau("ind_machines", 440, 158, None,
+        [{"x": 0, "ligne": 5, "icone": _IND_IC[m], "nom": _IND_NOM[m], "couleur": _IT["FAMILLES"][_IT["FAM"][m]][1],
+          "info": _prix_court(_IT["MACH"][m]["prix"]), "cadre": "task"} for m in _IT["MACH"]])
 
 # ---------------------------------------------------------------- export pour les autres packs (Commerce, Compagnons, Bestiaire)
 # contenu : composants JSON avec « §CK » (commande du clic) et « §HK » (infobulle, remplacée par un composant) ;
