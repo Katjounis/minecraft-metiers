@@ -5,8 +5,8 @@
 import os, re, json, sys
 import nbtlib
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "industrie_datapack")
-EXTERNES = {"metiers", "commerce"}  # namespaces fournis par un autre pack
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "industrie_fin_datapack")
+EXTERNES = {"metiers", "commerce", "industrie"}  # namespaces fournis par un autre pack
 err = []
 funcs, calls, tags = set(), [], set()
 for dp, _, fs in os.walk(ROOT):

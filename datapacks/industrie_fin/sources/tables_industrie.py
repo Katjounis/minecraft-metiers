@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# Copie figée (06/12/2026) des tables du pack Industrie, retiré du dépôt : sert seulement à calculer les remboursements.
 """Tous les chiffres d'Industrie (27/11/2026), tirés de la simulation (modele d'équilibre) et calés sur les prix de
 vente du Commerce. Le générateur ne contient aucun chiffre en dur : on règle tout ici."""
 

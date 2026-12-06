@@ -270,7 +270,7 @@ _IAC = [("block/grass_block_side", "Mon île", "#4CAF50", "aller, revenir"), ("i
 panneau("ind_accueil", 400, 190, None, [{"x": 0, "ligne": 5, "icone": ic, "nom": nm, "couleur": col, "info": inf,
                                           "cadre": "goal" if i < 2 else "task"} for i, (ic, nm, col, inf) in enumerate(_IAC)])
 _IT = {}
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "industrie", "sources", "tables.py"), encoding="utf-8").read(), _IT)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "industrie_fin", "sources", "tables_industrie.py"), encoding="utf-8").read(), _IT)
 _IND_IC = {"carriere": "block/cobblestone", "serre": "item/sugar", "cultures": "item/wheat", "fourneau": "block/furnace_front_on",
            "chaudiere": "item/charcoal", "puits_or": "item/gold_ingot", "fonderie": "item/iron_ingot", "distill": "item/experience_bottle",
            "spawner": "item/bone", "lave": "item/lava_bucket", "puits_dia": "item/diamond", "puits_eme": "item/emerald",

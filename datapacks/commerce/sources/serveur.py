@@ -27,7 +27,7 @@ _SV = [("trigger metiers set 1", "Métiers", COUL_PACK["metiers"], "Niveaux, arb
        ("trigger bestiaire set 1", "Bestiaire", COUL_PACK["bestiaire"], "Les créatures de la nuit, contrats, classement."),
        ("trigger commerce set 30", "Mon profil", "yellow", "Tout ton parcours sur une page."),
        ("trigger commerce set 31", "Guide", "white", "Pour bien démarrer, en 5 pages."),
-       ("trigger industrie set 1", "Industrie", "#F7C843", "L'Archipel des usines : ton île, tes machines, la Halle du Marché.")]
+       ("trigger industrie set 1", "Industrie", "gray", "Industrie a fermé (06/12/2026) : clique pour voir ce qui t'a été remboursé.")]
 MENU_SERVEUR = {
     "type": "minecraft:multi_action",
     "title": {"text": "Les Couillons", "color": "gold", "bold": True},

@@ -185,11 +185,11 @@
       "value": [
        {
         "text": "Industrie\n",
-        "color": "#F7C843",
+        "color": "gray",
         "bold": true
        },
        {
-        "text": "L'Archipel des usines : ton île, tes machines, la Halle du Marché.",
+        "text": "Industrie a fermé (06/12/2026) : clique pour voir ce qui t'a été remboursé.",
         "color": "gray",
         "bold": false
        }

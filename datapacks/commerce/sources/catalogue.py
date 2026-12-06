@@ -11,9 +11,16 @@
 #
 # Cohérence (contrôlée par coherence.py avec les recettes de la 26.1) : un objet fabriqué ou cuit ne se vend
 # pas plus de 5 % au-dessus de ses ingrédients, sinon on pourrait racheter, crafter et revendre avec profit
-# en cumulant bonus de métier, pénurie et marché tendu (x3,64 au plus, contre x10 au rachat).
+# en cumulant bonus de métier, pénurie et marché tendu (voir VENTE plus bas pour le rapport entre rachat et revente).
 
 ACHAT = 10
+# 06/12/2026 : la revente rapportait trop peu. Le serveur rachète maintenant VENTE fois le prix de base des objets
+# courants (pas les Trésors ni le Butin de boss, déjà chers), et le rachat garde exactement son prix d'avant
+# (ACHAT x la base d'origine). Rachat / vente d'un même objet au pire pour le serveur : 10 / (3 x 2,0 de bonus
+# maximal) = 1,67, encore 1,50 avec Acheteur malin et Contrebandier. Pour un objet fabriqué (marge de 5 %), il
+# faudrait tous les bonus de métier au maximum ET une pénurie sur cet objet pour dépasser l'achat de 10 % : on
+# accepte, c'est un cas de fin de jeu. Ne pas monter VENTE au-dessus de 3 sans revoir cette marge.
+VENTE = 3
 
 CATEGORIES = [
     # (numéro, nom, objet vitrine, couleur, description)

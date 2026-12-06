@@ -6,12 +6,12 @@ import os, sys, json, shutil, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from catalogue import ACHAT, CATEGORIES, ITEMS, RARES
+from catalogue import ACHAT, CATEGORIES, ITEMS, RARES, VENTE
 
 ROOT = os.path.join(HERE, "..", "build", "commerce_datapack")
 NS = "commerce"
 F = f"data/{NS}/function/"
-VERSION = 17
+VERSION = 18
 if os.path.exists(ROOT):
     shutil.rmtree(ROOT)
 
@@ -83,7 +83,7 @@ CATNAME = {c: n for c, n, *_ in CATEGORIES}
 ITL = []
 for cat in sorted(ITEMS, key=lambda c: (c in RARES, c)):
     for iid, nom, prix, vol, mj in ITEMS[cat]:
-        ITL.append({"id": iid, "n": nom, "b": round(prix * 100), "V": vol, "mj": JIDX.get(mj, 0),
+        ITL.append({"id": iid, "n": nom, "b": round(prix * 100 * (1 if cat in RARES else VENTE)), "V": vol, "mj": JIDX.get(mj, 0),
                     "rare": cat in RARES, "cat": cat})
 for k, it in enumerate(ITL, 1):
     it["i"] = k
@@ -111,6 +111,7 @@ LD += ["scoreboard objectives add commerce trigger",
 for c in (2, 5, 7, 10, 12, 100, 105, 250, 500, 1000, 1000000, -1):
     LD.append(f"scoreboard players set #{c} c.g {c}")
 LD.append(f"scoreboard players set #achat c.g {ACHAT}")
+LD.append(f"scoreboard players set #vente c.g {VENTE}")
 for o in ("#dec", "#hr", "#cv", "#t", "#evi", "#evt", "#semp"):
     LD.append(f"scoreboard players add {o} c.g 0")
 LD.append("execute unless score #indice c.g matches 1.. run scoreboard players set #indice c.g 1000")
@@ -389,7 +390,8 @@ w(F + "item/marquer.mcfunction", "$scoreboard players set #$(id) c.x 1")
 w(F + "prix/mid.mcfunction", [
     "scoreboard players operation #pm c.t = #d c.t", "scoreboard players operation #pm c.t /= #2 c.g",
     "scoreboard players operation #pm c.t += #p c.t",
-    "execute if score #pm c.t matches 701.. run scoreboard players set #pm c.t 700",
+    # 06/12/2026 : plancher de revente à 50 % de la base (30 % avant : une récolte entière tombait au plancher)
+    "execute if score #pm c.t matches 501.. run scoreboard players set #pm c.t 500",
     "execute if score #pm c.t matches ..-301 run scoreboard players set #pm c.t -300"])
 w(F + "prix/vente.mcfunction", [
     "scoreboard players set #f c.t 1000", "scoreboard players operation #f c.t -= #pm c.t",
@@ -408,6 +410,8 @@ w(F + "prix/vente.mcfunction", [
     "execute if score #f c.t matches ..999 run scoreboard players set #f c.t 1000",
     "scoreboard players operation #a c.t *= #f c.t", "scoreboard players operation #a c.t /= #1000 c.g",
     "scoreboard players operation #a c.t *= #achat c.g",
+    # 06/12/2026 : la base est multipliée par VENTE pour la revente, le rachat revient à son prix d'avant
+    "scoreboard players operation #a c.t /= #vente c.g",
     # 26/11/2026 : blocs posables et minerais/métaux s'achètent 2 fois plus cher (rachat 20 x la base au lieu de 10), la revente ne change pas
     "execute if score #cher c.t matches 1 run scoreboard players operation #a c.t *= #2 c.g"])
 BO = ["scoreboard players set #bon c.t 1000", "scoreboard players set #lv c.t 0"]
@@ -504,7 +508,7 @@ w(F + "op/vendre.mcfunction", [
     f"execute store result storage {NS}:t it.q int 1 run scoreboard players get #q c.t",
     f"function {NS}:op/retirer with storage {NS}:t it",
     "scoreboard players operation #p c.t += #d c.t",
-    "execute if score #p c.t matches 701.. run scoreboard players set #p c.t 700",
+    "execute if score #p c.t matches 501.. run scoreboard players set #p c.t 500",
     "scoreboard players operation #vs c.t += #q c.t",
     f"function {NS}:item/sauver", f"function {NS}:op/crediter", f"function {NS}:stat/vente with storage {NS}:t it",
     "scoreboard players operation #x c.t = #tot c.t"] + fmt(f"{NS}:t", "m.") + [
@@ -1107,7 +1111,7 @@ w(F + "page/verrou_d.mcfunction", "$" + dlg(
 AIDE = [
     ("Écus", "Sur un compte, impossible à perdre ou à voler. Tout le monde voit les fortunes."),
     ("Gagner", "Vendre ce que tu récoltes, paliers de métier (250 x le palier), défis (150 à 1 500), boss (600)."),
-    ("Prix", "Plus le serveur rachète un objet, plus son prix baisse, puis il remonte en une heure de jeu. Acheter coûte au moins 10 fois la vente (20 fois pour les blocs et les métaux)."),
+    ("Prix", "Plus le serveur rachète un objet, plus son prix baisse, puis il remonte en une heure de jeu. La revente ne descend pas sous la moitié du prix normal. Acheter coûte au moins 3,3 fois la vente (6,7 fois pour les blocs et les métaux)."),
     ("Bonus", "+0,5 % par niveau du métier lié à l’objet, +25 % pendant l’heure du métier."),
     ("Cristaux", "2 500 Écus le premier, +5 % à chaque achat de la semaine."),
     ("Comptoir", "Un par joueur, clic droit pour ouvrir. Mon comptoir le range pour le reposer ailleurs."),

@@ -11,7 +11,7 @@ Datapack vanilla (Minecraft Java 26.x) qui ajoute une économie au serveur, bran
 | Comptoir | L'oeuf pose un villageois immobile et invincible « Comptoir de <pseudo> ». Un seul par joueur, utilisable par tous (clic droit). Touche G, Mon comptoir : il revient en oeuf pour être reposé ailleurs |
 | Menu | Touche G (ou menu Échap), Commerce, « Ouvrir le Commerce » : compte, marché, bourse, fortunes, cristaux. Tout marche depuis n'importe où |
 | Marché | 483 objets en 17 catégories (pierres, terre, fleurs, bois, 16 couleurs de laine, béton, terre cuite et verre, minerais et blocs, Nether et End, agriculture, élevage, pêche, cuisine, utilitaires et redstone, trésors), achat et vente par 1 à 640, « Tout vendre ». Les Trésors (diamant, netherite, élytres...) et le Butin de boss sont en vente seulement |
-| Prix dynamiques | Chaque vente fait baisser le prix de l'objet (jusqu'à 30 % du prix de base), chaque achat le fait monter (jusqu'à 130 %), et le marché se détend en une heure de jeu environ. Le rachat vaut au moins 10 fois le prix de vente de base (20 fois pour les blocs posables et les minerais et métaux) et ne baisse jamais (ni krach, ni marché saturé) |
+| Prix dynamiques | Chaque vente fait baisser le prix de l'objet (jusqu'à 50 % du prix de base), chaque achat le fait monter (jusqu'à 130 %), et le marché se détend en une heure de jeu environ. Le rachat vaut au moins 3,3 fois le prix de vente de base (6,7 fois pour les blocs posables et les minerais et métaux) et ne baisse jamais (ni krach, ni marché saturé) |
 | Bonus de métier | +0,5 % par niveau du métier lié à l'objet, +25 % pendant l'heure du métier |
 | Bourse | Évènement de marché (pénurie x1,6 ou krach /2 pendant 2 h, 40 % de chances à chaque heure de jeu), tendance de chaque objet sur 1 h, top 5 des objets vendus et achetés de la semaine, top 3 des marchands |
 | Fortunes | Les 10 plus gros soldes du serveur, joueurs déconnectés compris |
@@ -22,6 +22,7 @@ Les prix de base et les volumes sont dans `sources/catalogue.py`. `sources/coher
 
 ## Historique
 
+- 06/12/2026 : la vente rapporte enfin quelque chose. Les objets courants se revendent 3 fois plus cher (`VENTE` de `catalogue.py`, les Trésors et le Butin de boss ne changent pas), et le prix d'une vente massive ne tombe plus qu'à 50 % de la base au lieu de 30 %. Le rachat garde exactement son prix d'avant (`#a /= #vente`). Menu G : la case Industrie passe en gris « Industrie a fermé » (redémarrage obligatoire, le menu n'est lu qu'au démarrage). Les courbes des 24 dernières heures gardent les anciens points jusqu'à ce qu'ils soient remplacés.
 - 26/11/2026 : achats beaucoup plus chers, la revente ne change pas. Rachat à 10 fois la base au lieu de 4 (`ACHAT` de `catalogue.py`), et encore x2 pour les blocs posables (comme avant) et pour toute la catégorie Minerais et métaux (`#cher`), soit 20 fois la base. Le crédit Bâtisseur `c.kb` ne compte que les blocs achetés 2,5 Écus pièce ou plus (même sélection qu'avant).
 - v17 (27/11/2026) : journal des Écus et corrections des Écus perdus ou gagnés sans raison.
   - **Solde du cadre en haut à gauche** : il s'arrêtait à 99 999 999. Au-delà, le chiffre restait figé, si bien que les gains et les achats semblaient disparaître. Il affiche maintenant 10 chiffres (`hud.py`, resource pack à mettre à jour).
