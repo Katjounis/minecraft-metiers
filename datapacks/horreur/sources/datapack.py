@@ -816,13 +816,52 @@ w(F + "sang/debut.mcfunction", """
 scoreboard players set #sang hr.cfg 1
 scoreboard players set #bossfait hr.cfg 0
 scoreboard players set @a hr.cd 0
-tellraw @a [{"text":"☠ La Nuit de sang commence... ","color":"dark_red","bold":true},{"text":"Les créatures sont quatre fois plus nombreuses et leur butin est doublé. Vers minuit, le Croque-mitaine sortira de l'ombre.","color":"red","bold":false}]
-execute as @a at @s run playsound minecraft:entity.wither.spawn master @s ~ ~ ~ 0.6 0.5""")
+tellraw @a [{"text":"☠ La Nuit de sang commence... ","color":"dark_red","bold":true},{"text":"Les créatures sont quatre fois plus nombreuses et leur butin est doublé, les monstres envahissent la surface et personne ne pourra dormir. Vers minuit, le Croque-mitaine sortira de l'ombre.","color":"red","bold":false}]
+execute as @a at @s run playsound minecraft:entity.wither.spawn master @s ~ ~ ~ 0.6 0.5
+function horreur:sang/ambiance""")
+# 06/12/2026 : écran rouge, monstres en masse, pas de sommeil
+w(F + "sang/ambiance.mcfunction", """
+# écran rouge : l'alerte de bordure du monde (vignette rouge) déclenchée partout
+worldborder warning distance 29999984
+# lits inutiles : plus de 100 % de joueurs endormis demandés, la nuit ne passe jamais
+execute unless score #psp hr.cfg matches 0.. store result score #psp hr.cfg run gamerule players_sleeping_percentage
+gamerule players_sleeping_percentage 101""")
+w(F + "sang/fin_ambiance.mcfunction", """
+worldborder warning distance 5
+execute unless score #psp hr.cfg matches 0.. run scoreboard players set #psp hr.cfg 100
+execute store result storage horreur:t psp.v int 1 run scoreboard players get #psp hr.cfg
+function horreur:sang/regle with storage horreur:t psp
+scoreboard players reset #psp hr.cfg""")
+w(F + "sang/regle.mcfunction", "$gamerule players_sleeping_percentage $(v)")
+w(F + "sang/reveil.mcfunction", """
+tp @s @s
+title @s actionbar {"text":"Impossible de dormir pendant la Nuit de sang !","color":"dark_red","bold":true}""")
+# toutes les 5 s : 2 monstres de plus autour de chaque joueur en surface, jusqu'à 30 autour de lui
+SANG_MOBS = ["zombie", "skeleton", "spider", "creeper", "husk", "stray", "witch", "zombie_villager", "drowned", "bogged"]
+wj(f"data/horreur/tags/entity_type/sang_mobs.json", {"values": [{"id": f"minecraft:{m}", "required": False} for m in SANG_MOBS]})
+_POIDS = ["zombie", "zombie", "zombie", "skeleton", "skeleton", "spider", "spider", "creeper", "creeper", "witch"]
+w(F + "sang/vague.mcfunction", """
+scoreboard players set #sv hr.tmp 0
+execute as @a[gamemode=!spectator] at @s if dimension minecraft:overworld run function horreur:sang/vague_j""")
+w(F + "sang/vague_j.mcfunction", """
+execute store result score #nm hr.tmp if entity @e[type=#horreur:sang_mobs,distance=..48]
+execute if score #nm hr.tmp matches 30.. run return 0
+function horreur:sang/un_mob
+function horreur:sang/un_mob""")
+w(F + "sang/un_mob.mcfunction", "execute store result score #r hr.tmp run random value 1..10\n" + "\n".join(
+    f'execute if score #r hr.tmp matches {i} run summon minecraft:{m} ~ ~ ~ {{Tags:["hr.sangm","hr.sangn"]}}' for i, m in enumerate(_POIDS, 1)) + """
+spreadplayers ~ ~ 14 32 false @e[tag=hr.sangn]
+tag @e[tag=hr.sangn] remove hr.sangn""")
 w(F + "sang/aube.mcfunction", """
 execute unless score #sang hr.cfg matches 1 run return 0
 scoreboard players set #sang hr.cfg 0
-tellraw @a {"text":"L'aube chasse la Nuit de sang.","color":"gray","italic":true}""")
+tellraw @a {"text":"L'aube chasse la Nuit de sang.","color":"gray","italic":true}
+function horreur:sang/fin_ambiance""")
 w(F + "sang/seconde.mcfunction", """
+execute as @a if data entity @s sleeping_pos at @s run function horreur:sang/reveil
+execute as @a if data entity @s SleepingX at @s run function horreur:sang/reveil
+scoreboard players add #sv hr.tmp 1
+execute if score #sv hr.tmp matches 5.. run function horreur:sang/vague
 execute as @a[gamemode=!spectator] at @s if dimension minecraft:overworld run particle minecraft:dust{color:[0.7,0.02,0.02],scale:1.6} ~ ~6 ~ 10 3 10 0 25
 execute if score #minuit hr.tmp matches 1 if score #bossfait hr.cfg matches 0 as @r[gamemode=!spectator] at @s if dimension minecraft:overworld run function horreur:sang/boss""")
 w(F + "sang/boss.mcfunction", """

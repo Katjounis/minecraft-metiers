@@ -11,7 +11,7 @@ from catalogue import ACHAT, CATEGORIES, COULEURS, ITEMS, RARES, VENTE
 ROOT = os.path.join(HERE, "..", "build", "commerce_datapack")
 NS = "commerce"
 F = f"data/{NS}/function/"
-VERSION = 20
+VERSION = 21
 if os.path.exists(ROOT):
     shutil.rmtree(ROOT)
 
@@ -1151,6 +1151,7 @@ TR = ["scoreboard players operation #v c.t = @s commerce", "scoreboard players s
       f"execute if score #v c.t matches 700..799 run return run function {NS}:spawner/entree",
       f"execute if score #v c.t matches 7100..7399 run return run function {NS}:spawner/entree",
       f"execute if score #v c.t matches 8000..8099 run return run function {NS}:atelier/entree",
+      f"execute if score #v c.t matches 7400..7499 run return run function {NS}:filtre/entree",
       f"execute if score #v c.t matches 4000000..4999999 run return run function {NS}:stat/item_entree",
       f"execute if score #v c.t matches 5000000..5999999 run return run function {NS}:stat/jour_entree"]
 TR += [f"execute if score #v c.t matches {PG(c, p)} run return run function {NS}:page/cat_{c}_{p}" for c in ITEMS for p in range(NPAGES[c])]
@@ -1255,14 +1256,16 @@ w(F + "page/marche_d.mcfunction",
 # « Tout vendre » de tout l'inventaire : confirmation (7990) puis vente (7991). Les objets que l'on garde souvent en main
 # (pioche en diamant, canne à pêche, cisailles, totem) restent ; les objets renommés, de métier ou spéciaux aussi (FILTRE).
 GARDES = {"diamond_pickaxe", "fishing_rod", "shears", "totem_of_undying"}
+# 06/12/2026 : confirmation à trois boutons, avec le filtre (objets que « Tout vendre » ne touche jamais, filtre.py)
 w(F + "page/tout_inventaire_confirmer.mcfunction",
-  'dialog show @s {type:"minecraft:confirmation",title:' + T("Tout vendre ?", "gold", True) + ',can_close_with_escape:true,pause:false,'
+  'dialog show @s {type:"minecraft:multi_action",title:' + T("Tout vendre ?", "gold", True) + ',can_close_with_escape:true,pause:false,'
   'body:[{type:"minecraft:plain_message",width:300,contents:' + L(
       T("Tout ce que ton inventaire contient et que le marché rachète sera vendu au prix du jour, toutes catégories confondues.\\n\\n", "white"),
-      T("Gardés : objets renommés, outils de métier, reliques, et ta pioche en diamant, ta canne à pêche, tes cisailles et tes totems.", "gray")) + '}],'
-  'yes:{label:' + T("Tout vendre", "gold", True) + ',width:150,action:{type:"run_command",command:"trigger commerce set 7991"}},'
-  'no:{label:' + T("Annuler", "white") + ',width:150,action:{type:"run_command",command:"trigger commerce set 9"}}}')
-TI = ["scoreboard players set #btot c.t 0", "scoreboard players set #lot c.t 1"]
+      T("Gardés : objets renommés, outils de métier, reliques, ta pioche en diamant, ta canne à pêche, tes cisailles, tes totems, et tout ce que tu as mis dans ton filtre.", "gray")) + '}],'
+  'actions:[{label:' + T("Tout vendre", "gold", True) + ',width:150,action:{type:"run_command",command:"trigger commerce set 7991"}},'
+  '{label:' + T("Mon filtre", "aqua", True) + ',width:150,tooltip:{text:"Les objets à ne jamais vendre avec Tout vendre."},action:{type:"run_command",command:"trigger commerce set 7400"}},'
+  '{label:' + T("Annuler", "white") + ',width:150,action:{type:"run_command",command:"trigger commerce set 9"}}],columns:3}')
+TI = ["scoreboard players set #btot c.t 0", "scoreboard players set #lot c.t 1", f"function {NS}:filtre/charger"]
 for it in ITL:
     if it["id"] in GARDES:
         continue
@@ -1270,7 +1273,7 @@ for it in ITL:
            f"execute if items entity @s container.* minecraft:{it['id']}{FILTRE} run scoreboard players set #i c.t {it['i']}",
            f"execute if items entity @s weapon.offhand minecraft:{it['id']}{FILTRE} run scoreboard players set #i c.t {it['i']}",
            "scoreboard players set #tot c.t 0", "scoreboard players set #act c.t 3", "scoreboard players set #q c.t 0",
-           f"execute if score #i c.t matches 1.. run function {NS}:op/vendre",
+           f"execute if score #i c.t matches 1.. unless data storage {NS}:t F[{{i:\"{it['id']}\"}}] run function {NS}:op/vendre",
            "scoreboard players operation #btot c.t += #tot c.t"]
 TI += ["scoreboard players set #lot c.t 0", "scoreboard players operation #btot c.t /= #100 c.g",
        f'execute if score #btot c.t matches ..0 run tellraw @s {L(PREFIX, T("Rien à vendre dans ton inventaire (les objets renommés ou spéciaux sont gardés).", "red"))}',
@@ -1612,6 +1615,7 @@ exec(open(os.path.join(HERE, "prive.py"), encoding="utf-8").read())
 # 06/12/2026 : coffre [SELL] et Atelier (objets utiles)
 exec(open(os.path.join(HERE, "vente_coffre.py"), encoding="utf-8").read())
 exec(open(os.path.join(HERE, "atelier.py"), encoding="utf-8").read())
+exec(open(os.path.join(HERE, "filtre.py"), encoding="utf-8").read())
 
 # =====================================================================
 # JOURNAL DES ÉCUS : chaque paiement de Commerce est annoncé sur c.a_com (historique déjà écrit par Commerce)

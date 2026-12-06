@@ -241,3 +241,7 @@ Le sac s'ouvre en un clic droit : tant qu'il est tenu en main, une barque à cof
 Menu d'une compétence (26/11/2026) : un clic sur une compétence acquise ouvre un petit menu, Désactiver (cadre rouge) ou Réactiver, et Oublier, qui rend ses points tout de suite (refusé tant qu'une compétence qui en dépend est acquise). Un dialogue ne distingue pas clic gauche et clic droit, d'où le menu. Déclencheurs 4000 + 20 x idx + n (oublier), 4300 + ... (réactiver), 4600 + ... (désactiver). Oublier ou désactiver Ailes retire les élytres. Remise à zéro unique de toutes les compétences de tous les joueurs le 26/11/2026 (tag metiers.rz2611, `paliers/rz_competences`).
 
 Ordre de build quand les glyphes de la police `metiers:arbre` changent (nouvel état de nœud, nouveau décor...) : les codes des glyphes se décalent, et Commerce, Horreur et Compagnons les relisent (`panneaux.json`, `glyphes.json`, `menu_serveur.json`). Il faut reconstruire Métiers, puis Commerce, puis Métiers une deuxième fois (il relit `menu_serveur.json`), puis Horreur et Compagnons, et enfin `fusion_rp.py`. Sinon le menu G et les écrans d'accueil affichent de mauvais dessins.
+
+## Historique
+
+- 06/12/2026 : heure du métier tirée « sans remise » (chaque métier passe une fois avant de revenir, jamais deux fois de suite ; `heure/tirer`, `ref_defis.py`). `metiers.zip` corrigé à la main (fonctions `heure/*` et menu G recopiés dedans) plutôt que régénéré : une régénération complète renumérote les glyphes et demanderait un nouveau resource pack.

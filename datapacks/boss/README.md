@@ -92,3 +92,7 @@ Textes à l'écran raccourcis, boss nettement plus durs, Grimoire familier utile
 ## Version 1.0 (26/11/2026)
 
 Première version. Elle n'a pas encore tourné en jeu : premier test à faire au labo avec `boss:test_grimoire` puis `boss:test_corbeau`, en regardant surtout l'orientation des modèles (le boss doit faire face au joueur), la lisibilité des attaques et l'équilibrage des PV.
+
+## Historique
+
+- 06/12/2026 : un boss toutes les 1 h 30 de jeu (3 à 5 h avant ; appliqué une fois au chargement, `/function boss:intervalle {min:..,max:..}` reste libre). Coups des boss 1,6 fois plus forts (`DEGATS_X` dans `commun.py`), l'armure compte enfin (K.O. décidé après le coup, à 3 cœurs), livres maudits et corbeaux à 6 dégâts au lieu de 4, Corbeau-Épouvantail à 11 au lieu de 7.

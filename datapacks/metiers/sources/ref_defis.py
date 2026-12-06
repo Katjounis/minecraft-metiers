@@ -30,7 +30,31 @@ w(F + "defis/barre_fini.mcfunction", "\n".join([
     "$bossbar set metiers:d$(id) color purple", "$bossbar set metiers:d$(id) max 1", "$bossbar set metiers:d$(id) value 1"]))
 
 # ---------------------------------------------------------------- heure du métier : barre rose avec icône
-HL = ["scoreboard players set #cycle m.heure 0", f"execute store result score #job m.heure run random value 1..{NJ}",
+# 06/12/2026 : le tirage au hasard sortait parfois le même métier plusieurs fois de suite (5 Explorateur d'affilée).
+# Tirage « sans remise » : chaque métier passe une fois avant qu'un métier revienne, et jamais deux fois de suite.
+TIRAGE = list(range(1, NJ + 1))
+w(F + "heure/tirer.mcfunction", "\n".join([
+    # sac vide : on le remplit avec tous les métiers sauf le dernier sorti
+    f"execute unless data storage {NS}:heure sac[0] run data modify storage {NS}:heure sac set value {TIRAGE}",
+    f"execute store result score #n m.heure run data get storage {NS}:heure sac",
+    f"execute if score #n m.heure matches {NJ} if score #der m.heure matches 1..{NJ} run function {NS}:heure/sans_dernier",
+    f"execute store result score #n m.heure run data get storage {NS}:heure sac",
+    "scoreboard players remove #n m.heure 1",
+    f"execute store result storage {NS}:heure t.m int 1 run scoreboard players get #n m.heure",
+    # un seul métier restant : pas de tirage (random value veut au moins deux valeurs)
+    f"execute if score #n m.heure matches 0 run data modify storage {NS}:heure t.k set value 0",
+    f"execute if score #n m.heure matches 1.. run function {NS}:heure/tirer_r with storage {NS}:heure t",
+    f"function {NS}:heure/tirer_p with storage {NS}:heure t",
+    "scoreboard players operation #der m.heure = #job m.heure"]))
+w(F + "heure/sans_dernier.mcfunction", "\n".join([
+    "scoreboard players operation #k m.heure = #der m.heure", "scoreboard players remove #k m.heure 1",
+    f"execute store result storage {NS}:heure t.d int 1 run scoreboard players get #k m.heure",
+    f"function {NS}:heure/sans_dernier_m with storage {NS}:heure t"]))
+w(F + "heure/sans_dernier_m.mcfunction", f"$data remove storage {NS}:heure sac[$(d)]")
+w(F + "heure/tirer_r.mcfunction", f"$execute store result storage {NS}:heure t.k int 1 run random value 0..$(m)")
+w(F + "heure/tirer_p.mcfunction", "\n".join([f"$execute store result score #job m.heure run data get storage {NS}:heure sac[$(k)]",
+                                               f"$data remove storage {NS}:heure sac[$(k)]"]))
+HL = ["scoreboard players set #cycle m.heure 0", f"function {NS}:heure/tirer",
       "scoreboard players set #reste m.heure 3600", "bossbar set metiers:heure color pink", "bossbar set metiers:heure style progress"]
 for j, d in jobs.items():
     i = d["idx"]

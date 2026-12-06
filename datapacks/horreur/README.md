@@ -124,3 +124,7 @@ python labo\outils\fusion_rp.py                  # verse build/horreur_rp dans m
 1. commiter et pousser `metiers_resourcepack.zip` ;
 2. **dans la foulée**, recopier le nouveau SHA-1 dans `resource-pack-sha1` du `server.properties` de la prod ;
 3. lancer `labo\lab-deploy.bat horreur`.
+
+## Historique
+
+- 06/12/2026 : Nuit de sang plus dure : écran rouge (alerte de bordure du monde poussée au maximum, remise à 5 à l'aube), 2 monstres vanilla de plus toutes les 5 s autour de chaque joueur de la surface (30 au plus autour de lui), et impossible de dormir (`players_sleeping_percentage` à 101, le joueur couché est relevé, règle remise à l'aube). Menu G recopié (case Atelier).

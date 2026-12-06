@@ -59,6 +59,12 @@ def barre(cible, t, couleur="gold"):
     return f"title {cible} actionbar {js({'text': t, 'color': couleur})}"
 
 
+# 06/12/2026 : les boss etaient bien trop faciles. Tous les coups scriptes font 1,6 fois plus mal, et l'armure compte
+# enfin : le K.O. se decide apres le coup (vie restante a 3 coeurs ou moins), et non plus sur les degats bruts.
+DEGATS_X = 1.6
+
+
 def blesse(d):
     """Degats scriptes avec la regle « on ne meurt pas dans l'arene » (K.O. a 3 coeurs)."""
-    return f"function boss:joueur/blesse {{d:{d},lim:{d + 6}}}"
+    d = max(1, round(d * DEGATS_X))
+    return f"function boss:joueur/blesse {{d:{d},lim:{d}}}"

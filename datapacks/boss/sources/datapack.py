@@ -3,7 +3,7 @@
 Deux boss de serveur modelises et animes (item_display sur un mob invisible qui sert de hitbox) :
   - le Grimoire Vivant, au sommet de la Bibliotheque Interdite (dimension boss:grimoire) ;
   - le Corbeau-Epouvantail, dans le Champ maudit (dimension boss:corbeau).
-Evenement automatique toutes les 3 a 5 h de jeu (meme avec un seul joueur connecte) : 2 min de preavis
+Evenement automatique toutes les 1 h 30 de jeu (3 a 5 h avant le 06/12/2026) (meme avec un seul joueur connecte) : 2 min de preavis
 (titre, fenetre Rejoindre / Pas cette fois, message cliquable dans le chat), teleportation des inscrits,
 combat, retour de chacun la ou il etait, recompenses. On ne meurt pas dans l'arene : a 3 coeurs, K.O.
 """
@@ -98,8 +98,13 @@ fn("load", [f"scoreboard objectives add {o} dummy" for o in OBJ] + [
     "scoreboard players set #2 bs.tmp 2", "scoreboard players set #10 bs.tmp 10", "scoreboard players set #60 bs.tmp 60",
     "scoreboard players set #100 bs.tmp 100", "scoreboard players set #360 bs.tmp 360",
     "execute unless score #on bs.ev matches 0..1 run scoreboard players set #on bs.ev 1",
-    "execute unless score #min bs.ev matches 1.. run scoreboard players set #min bs.ev 180",
-    "execute unless score #max bs.ev matches 1.. run scoreboard players set #max bs.ev 300",
+    "execute unless score #min bs.ev matches 1.. run scoreboard players set #min bs.ev 90",
+    "execute unless score #max bs.ev matches 1.. run scoreboard players set #max bs.ev 90",
+    # 06/12/2026 : un boss toutes les 1 h 30 de jeu (3 a 5 h avant) ; une seule fois, puis /function boss:intervalle reste libre
+    "execute unless score #iv2 bs.ev matches 1 run scoreboard players set #min bs.ev 90",
+    "execute unless score #iv2 bs.ev matches 1 run scoreboard players set #max bs.ev 90",
+    "execute unless score #iv2 bs.ev matches 1 if score #t bs.ev matches 5401.. run scoreboard players set #t bs.ev 5400",
+    "scoreboard players set #iv2 bs.ev 1",
     "execute unless score #etat bs.ev matches 0.. run scoreboard players set #etat bs.ev 0",
     "execute unless score #eid bs.ev matches 0.. run scoreboard players set #eid bs.ev 0",
     f"execute unless score #t bs.ev matches 0.. run function {NS}:ev/prochain",
@@ -399,8 +404,11 @@ fn("joueur/entrer", [
     "scoreboard players set @s bs.vu 0"])
 # degats scriptes : K.O. plutot que la mort
 fn("joueur/blesse", [
+    # un coup qui tuerait (degats bruts, armure non comptee) met K.O. tout de suite ; sinon on frappe, puis K.O. a 3 coeurs
     "$execute if score @s bs.pv matches ..$(lim) run return run function boss:joueur/ko",
-    "$damage @s $(d) minecraft:mob_attack"])
+    "$damage @s $(d) minecraft:mob_attack",
+    "execute store result score #hp bs.tmp run data get entity @s Health",
+    "execute if score #hp bs.tmp matches ..6 run function boss:joueur/ko"])
 fn("joueur/ko", [
     "tag @s remove bs.joue", "tag @s add bs.ko",
     "effect give @s minecraft:instant_health 1 3 true", "effect give @s minecraft:regeneration 10 1 true",
@@ -723,7 +731,7 @@ fn("g/at/livre_un", [
     "execute if score #nl bs.tmp matches ..0 run return 0",
     "scoreboard players remove #nl bs.tmp 1",
     "execute store result score #r bs.tmp run random value 0..7",
-    *[f"execute if score #r bs.tmp matches {i} run summon minecraft:vex {x} {y} {z} " + vex(["bs.livre"], "Livre maudit", "dark_purple", 14, 4, LIVRE)
+    *[f"execute if score #r bs.tmp matches {i} run summon minecraft:vex {x} {y} {z} " + vex(["bs.livre"], "Livre maudit", "dark_purple", 14, 6, LIVRE)
       for i, (x, y, z) in enumerate(MURS)],
     "playsound minecraft:item.book.put hostile @a[distance=0..] 0 105 0 2 0.5",
     f"function {NS}:g/at/livre_un"])
@@ -820,7 +828,7 @@ fn("c/invoquer", "$summon minecraft:zombie ~ ~ ~ {Tags:[\"bs.e\",\"bs.hb\",\"bs.
    "CustomName:{text:\"Le Corbeau-Épouvantail\",color:\"dark_red\",bold:true},"
    "attributes:[{id:\"minecraft:max_health\",base:$(hp)d},{id:\"minecraft:scale\",base:4.5d},{id:\"minecraft:armor\",base:8d},"
    "{id:\"minecraft:knockback_resistance\",base:1d},{id:\"minecraft:movement_speed\",base:0.22d},{id:\"minecraft:follow_range\",base:48d},"
-   "{id:\"minecraft:attack_damage\",base:7d},{id:\"minecraft:spawn_reinforcements\",base:0d},{id:\"minecraft:step_height\",base:1.5d}],"
+   "{id:\"minecraft:attack_damage\",base:11d},{id:\"minecraft:spawn_reinforcements\",base:0d},{id:\"minecraft:step_height\",base:1.5d}],"
    + INVIS + ",equipment:{head:" + VIDE + "},drop_chances:{head:0f}}")
 fn("c/anim_defaut", [
     "execute if score #etat bs.ev matches 4 run return 0",
@@ -889,7 +897,7 @@ fn("c/attaque_cours", [
     f"execute if score #t bs.c matches 40.. run function {NS}:c/fin_attaque"])
 fn("c/at/corbeau_un", [
     "execute if score #nc bs.tmp matches ..0 run return 0", "scoreboard players remove #nc bs.tmp 1",
-    "summon minecraft:vex ~ ~ ~ " + vex(["bs.oiseau"], "Corbeau", "dark_gray", 6, 4, OISEAU),
+    "summon minecraft:vex ~ ~ ~ " + vex(["bs.oiseau"], "Corbeau", "dark_gray", 6, 6, OISEAU),
     "playsound minecraft:entity.phantom.flap hostile @a[distance=..24] ~ ~ ~ 1 1.4",
     f"function {NS}:c/at/corbeau_un"])
 fn("c/fin_attaque", ["data merge entity @s {NoAI:0b}", "scoreboard players set #etat bs.c 0",
