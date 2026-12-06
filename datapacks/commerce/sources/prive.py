@@ -59,6 +59,10 @@ for m in ["[Guilde]", "[guilde]", "[GUILDE]"]:    # coffre de guilde : ouvert à
     for face in ("front_text", "back_text"):
         TXT.append(f'execute if block ~ ~ ~ #minecraft:all_signs{{{face}:{{messages:["{m}"]}}}} run scoreboard players set #pv c.t 3')
         TXT.append(f'execute if block ~ ~ ~ #minecraft:all_signs{{{face}:{{messages:[{{text:"{m}"}}]}}}} run scoreboard players set #pv c.t 3')
+for m in ["[SELL]", "[Sell]", "[sell]"]:          # 06/12/2026 : coffre de vente automatique (vente_coffre.py)
+    for face in ("front_text", "back_text"):
+        TXT.append(f'execute if block ~ ~ ~ #minecraft:all_signs{{{face}:{{messages:["{m}"]}}}} run scoreboard players set #pv c.t 4')
+        TXT.append(f'execute if block ~ ~ ~ #minecraft:all_signs{{{face}:{{messages:[{{text:"{m}"}}]}}}} run scoreboard players set #pv c.t 4')
 for m in ["[Vente]", "[vente]", "[VENTE]"]:      # magasin : même protection, puis le prix (boutiques.py)
     for face in ("front_text", "back_text"):
         TXT.append(f'execute if block ~ ~ ~ #minecraft:all_signs{{{face}:{{messages:["{m}"]}}}} run scoreboard players set #pv c.t 2')
@@ -85,6 +89,7 @@ w(P + "panneau.mcfunction", [
     "scoreboard players set @s c.psign 0",
     f"execute if score #pv c.t matches 2 run function {NS}:boutique/creer",
     f"execute if score #pv c.t matches 3 run function {NS}:prive/guilde",
+    f"execute if score #pv c.t matches 4 run function {NS}:prive/sell",
     "playsound minecraft:block.iron_door.close master @s ~ ~ ~ 1 1.2",
     "particle minecraft:wax_on ~0.5 ~0.5 ~0.5 0.3 0.3 0.3 0 12"])
 

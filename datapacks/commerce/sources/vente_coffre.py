@@ -1,0 +1,62 @@
+# -*- coding: utf-8 -*-
+# Coffre [SELL] (06/12/2026) : un panneau « [SELL] » posé sur un coffre, un coffre piégé ou un tonneau le protège
+# comme un coffre [Privé] (prive.py), et tout ce qui y entre (à la main ou par un entonnoir) est vendu au marché
+# chaque seconde, au prix du jour moins 10 % de commission (bonus de métier compris, comme une vente à la main).
+# Le propriétaire doit être connecté : sinon les objets attendent dans le coffre. Les objets renommés, enchantés
+# ou spéciaux (composants), et ceux que le marché ne rachète pas, restent dans le coffre.
+# Exécuté par datapack.py (partage w, F, NS, S, ITL, GARDES, T, L, say).
+V = F + "vc/"
+PAR_SECONDE = 6          # piles vendues par seconde et par moitié de coffre
+
+w(V + "seconde.mcfunction", [f"execute as @e[type=minecraft:marker,tag=commerce.sell] at @s run function {NS}:vc/coffre"])
+w(V + "coffre.mcfunction", [
+    f"{S} operation #o c.t = @s c.own",
+    f"execute as @a if score @s m.id = #o c.t run tag @s add commerce.sellj",
+    "execute unless entity @a[tag=commerce.sellj] run return 0",
+    f"data modify storage {NS}:t SW set value []",
+    f"data modify storage {NS}:t SW set from block ~ ~ ~ Items",
+    f"{S} set #sn c.t 0", f"{S} set #ssum c.t 0",
+    f"execute if data storage {NS}:t SW[0] as @a[tag=commerce.sellj,limit=1] run function {NS}:vc/boucle",
+    f"execute if score #ssum c.t matches 1.. as @a[tag=commerce.sellj,limit=1] run function {NS}:vc/annonce",
+    "tag @a remove commerce.sellj"])
+w(V + "boucle.mcfunction", [
+    f"execute unless data storage {NS}:t SW[0] run return 0",
+    f"execute if score #sn c.t matches {PAR_SECONDE}.. run return 0",
+    f"execute unless data storage {NS}:t SW[0].components run function {NS}:vc/un",
+    f"data remove storage {NS}:t SW[0]",
+    f"function {NS}:vc/boucle"])
+w(V + "un.mcfunction", [
+    f"data modify storage {NS}:t sv set value {{}}",
+    f"data modify storage {NS}:t sv.id set string storage {NS}:t SW[0].id 10",
+    f"data modify storage {NS}:t sv.s set from storage {NS}:t SW[0].Slot",
+    f"data modify storage {NS}:t sv.q set from storage {NS}:t SW[0].count",
+    f"function {NS}:vc/un_m with storage {NS}:t sv"])
+# un objet hors catalogue n'a pas de fonction vc/i/<id> : la macro échoue et l'objet reste dans le coffre
+w(V + "un_m.mcfunction", ["$scoreboard players set #q c.t $(q)", f"$function {NS}:vc/i/$(id)"])
+for it in ITL:
+    if it["id"] in GARDES:
+        continue
+    w(V + f"i/{it['id']}.mcfunction", [f"{S} set #i c.t {it['i']}", f"function {NS}:vc/vendre"])
+w(V + "vendre.mcfunction", [
+    f"function {NS}:item/charger",
+    "scoreboard players operation #d c.t = #q c.t", "scoreboard players operation #d c.t *= #1000 c.g",
+    "scoreboard players operation #d c.t /= #V c.t",
+    f"function {NS}:prix/mid", f"function {NS}:prix/bonus", f"function {NS}:prix/vente",
+    "scoreboard players operation #tot c.t = #u c.t", "scoreboard players operation #tot c.t *= #q c.t",
+    # commission de 10 %
+    f"{S} set #9 c.t 9", "scoreboard players operation #tot c.t *= #9 c.t", "scoreboard players operation #tot c.t /= #10 c.g",
+    f"function {NS}:vc/vider with storage {NS}:t sv",
+    "scoreboard players operation #p c.t += #d c.t",
+    "execute if score #p c.t matches 501.. run scoreboard players set #p c.t 500",
+    "scoreboard players operation #vs c.t += #q c.t",
+    f"function {NS}:item/sauver", f"function {NS}:op/crediter", f"function {NS}:stat/vente with storage {NS}:t it",
+    "scoreboard players operation #ssum c.t += #tot c.t", f"{S} add #sn c.t 1"])
+w(V + "vider.mcfunction", "$item replace block ~ ~ ~ container.$(s) with minecraft:air")
+w(V + "annonce.mcfunction", [
+    "scoreboard players operation #ssum c.t /= #100 c.g",
+    f'execute if score #ssum c.t matches 1.. run title @s actionbar {L(T("[SELL] ", "gold", True), "{score:{name:\"#ssum\",objective:\"c.t\"},color:\"yellow\",bold:true}", T(" Écus", "gold"))}'])
+
+# panneau [SELL] : reconnu par prive/panneau (#pv = 4), puis toutes les moitiés du coffre passent en vente
+w(F + "prive/sell.mcfunction", [
+    "execute as @e[type=minecraft:marker,tag=commerce.prive_c] if score @s c.grp = #gid c.g run tag @s add commerce.sell",
+    say("Coffre [SELL] : tout ce qui y entre est vendu au marché chaque seconde (prix du jour moins 10 %), tant que tu es connecté. Toi seul peux l’ouvrir. Casse le panneau pour l’arrêter.", "green")])

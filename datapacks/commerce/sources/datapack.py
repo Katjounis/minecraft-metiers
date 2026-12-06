@@ -11,7 +11,7 @@ from catalogue import ACHAT, CATEGORIES, COULEURS, ITEMS, RARES, VENTE
 ROOT = os.path.join(HERE, "..", "build", "commerce_datapack")
 NS = "commerce"
 F = f"data/{NS}/function/"
-VERSION = 19
+VERSION = 20
 if os.path.exists(ROOT):
     shutil.rmtree(ROOT)
 
@@ -129,6 +129,7 @@ LD.append(f"function {NS}:hud/load")
 LD.append(f"function {NS}:journal/load")
 LD.append(f"function {NS}:stat/load")
 LD.append(f"function {NS}:spawner/load")
+LD.append(f"function {NS}:atelier/load")
 LD += [f"function {NS}:guilde/load", f"function {NS}:banque/load", f"function {NS}:hdv/load", f"function {NS}:boutique/load", "scoreboard objectives add c.gd dummy",
        "scoreboard players set #50 c.g 50", "scoreboard players set #95 c.g 95"]
 w(F + "load.mcfunction", LD)
@@ -150,6 +151,7 @@ w(F + "tick.mcfunction", [
     "scoreboard players set @a[scores={c.oeuf=1..}] c.oeuf 0",
     f"execute as @a run function {NS}:hud/joueur",
     f"function {NS}:spawner/tick",
+    f"function {NS}:atelier/tick",
     "scoreboard players add #pt c.g 1",
     f"execute if score #pt c.g matches 2.. run function {NS}:prive/tick",
     "execute if entity @a run scoreboard players add #t c.g 1",
@@ -160,6 +162,8 @@ w(F + "seconde.mcfunction", [
     f"function {NS}:prive/seconde",
     f"function {NS}:stat/seconde",
     f"function {NS}:spawner/seconde",
+    f"function {NS}:atelier/seconde",
+    f"function {NS}:vc/seconde",
     f"execute as @a at @s run function {NS}:joueur/seconde",
     "execute as @e[type=minecraft:villager,tag=commerce.comptoir] at @s run rotate @s facing entity @p[distance=..6,gamemode=!spectator] eyes",
     "scoreboard players add #cv c.g 1",
@@ -1146,6 +1150,7 @@ TR = ["scoreboard players operation #v c.t = @s commerce", "scoreboard players s
       f"execute if score #v c.t matches 70 run return run function {NS}:spawner/entree",
       f"execute if score #v c.t matches 700..799 run return run function {NS}:spawner/entree",
       f"execute if score #v c.t matches 7100..7399 run return run function {NS}:spawner/entree",
+      f"execute if score #v c.t matches 8000..8099 run return run function {NS}:atelier/entree",
       f"execute if score #v c.t matches 4000000..4999999 run return run function {NS}:stat/item_entree",
       f"execute if score #v c.t matches 5000000..5999999 run return run function {NS}:stat/jour_entree"]
 TR += [f"execute if score #v c.t matches {PG(c, p)} run return run function {NS}:page/cat_{c}_{p}" for c in ITEMS for p in range(NPAGES[c])]
@@ -1604,6 +1609,9 @@ for _m in ("banque.py", "hdv.py", "boutiques.py", "serveur.py", "guilde.py", "jo
 # COFFRES PRIVÉS
 # =====================================================================
 exec(open(os.path.join(HERE, "prive.py"), encoding="utf-8").read())
+# 06/12/2026 : coffre [SELL] et Atelier (objets utiles)
+exec(open(os.path.join(HERE, "vente_coffre.py"), encoding="utf-8").read())
+exec(open(os.path.join(HERE, "atelier.py"), encoding="utf-8").read())
 
 # =====================================================================
 # JOURNAL DES ÉCUS : chaque paiement de Commerce est annoncé sur c.a_com (historique déjà écrit par Commerce)

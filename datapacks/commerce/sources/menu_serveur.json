@@ -178,18 +178,18 @@
      "shadow_color": 0,
      "click_event": {
       "action": "run_command",
-      "command": "trigger industrie set 1"
+      "command": "trigger commerce set 8000"
      },
      "hover_event": {
       "action": "show_text",
       "value": [
        {
-        "text": "Industrie\n",
-        "color": "gray",
+        "text": "Atelier\n",
+        "color": "#F7C843",
         "bold": true
        },
        {
-        "text": "Industrie a fermé (06/12/2026) : clique pour voir ce qui t'a été remboursé.",
+        "text": "Objets utiles : entonnoir aspirateur, chargeur de chunk, lanterne anti-monstres.",
         "color": "gray",
         "bold": false
        }
@@ -573,7 +573,7 @@
      "shadow_color": 0
     },
     {
-     "text": "Industrie",
+     "text": "  Atelier ",
      "color": "#876D24",
      "font": "minecraft:default",
      "shadow_color": 0
@@ -619,7 +619,7 @@
      "shadow_color": 0
     },
     {
-     "text": "ton île, tes usines",
+     "text": "des objets utiles ",
      "color": "#6B5640",
      "font": "minecraft:default",
      "shadow_color": 0

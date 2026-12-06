@@ -105,11 +105,14 @@ fn("seconde", [
     f"execute if score #actif {T_} matches 1 as @a unless score @s if.fait matches 1.. run function {NS}:joueur"])
 fn("info", [
     f"{S} set @s industrie 0",
+    say("L'Atelier remplace Industrie : touche G, case Atelier.", "gold"),
     f"execute if score @s if.fait matches 1 run return run tellraw @s [{PREFIX},{{text:\"Industrie a fermé. Tu as été remboursé de \",color:\"gray\"}},"
     f"{sc('@s', 'if.e')},{{text:\" Écus\",color:\"gold\"}},{{text:\" et de \",color:\"gray\"}},{sc('@s', 'if.c', 'light_purple')},"
     f"{{text:\" éclats de boss.\",color:\"light_purple\"}}]",
     "execute if score @s if.fait matches 2 run return run " + say("Industrie a fermé. Tu n'y avais rien acheté, il n'y a rien à rembourser."),
-    say("Industrie ferme. Tout ce que tu y as payé te sera remboursé automatiquement dans les prochains jours.", "yellow")])
+    say("Industrie ferme. Tout ce que tu y as payé te sera remboursé automatiquement dans les prochains jours.", "yellow"),
+    # 06/12/2026 : la case du menu G est devenue l'Atelier (Commerce) ; un vieux menu peut encore lancer ce déclencheur
+    say("À sa place : l'Atelier, dans la touche G (entonnoir aspirateur, chargeur de chunk, lanterne anti-monstres).", "gold")])
 
 # =====================================================================
 # 1. RELEVÉ DES MACHINES (Industrie encore installé)
