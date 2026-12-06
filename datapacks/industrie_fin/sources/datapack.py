@@ -26,7 +26,7 @@ ROOT = os.path.join(ICI, "..", "build", "industrie_fin_datapack")
 ZIP = os.path.join(ICI, "..", "industrie_fin.zip")
 NS = "industrie_fin"
 F = f"data/{NS}/function/"
-VERSION = 1
+VERSION = 3
 DIM = "industrie:archipel"
 S = "scoreboard players"
 T_ = "if.t"
@@ -78,7 +78,7 @@ def cout(m, l):
 
 
 # ---------------------------------------------------------------- chargement
-OBJ = [T_, "if.fait", "if.e", "if.c"]
+OBJ = [T_, "if.fait", "if.e", "if.c", "if.vu"]
 # objectifs d'Industrie lus ici : recréés vides s'ils manquent, pour que chaque lecture marche
 I_OBJ = ["i.ile", "i.rang", "i.halle", "i.tube", "i.bq", "i.rb", "i.go", "i.dette", "i.own", "i.mt", "i.ml", "i.mob",
          "i.spv", "i.spq", "c.a_ind", "m.ecl", "m.id"]
@@ -103,16 +103,18 @@ fn("seconde", [
     # la case Industrie du menu G (Commerce) et du livre (Métiers) lance encore « trigger industrie »
     f"execute as @a[scores={{industrie=1..}}] run function {NS}:info",
     f"execute if score #actif {T_} matches 1 as @a unless score @s if.fait matches 1.. run function {NS}:joueur"])
+# 06/12/2026 : la case « Industrie » d'un vieux menu G (pack pas encore mis à jour) ouvre directement l'Atelier.
+# Le remboursement n'est rappelé qu'une fois (if.vu), ensuite on va droit à l'Atelier.
 fn("info", [
     f"{S} set @s industrie 0",
-    say("L'Atelier remplace Industrie : touche G, case Atelier.", "gold"),
-    f"execute if score @s if.fait matches 1 run return run tellraw @s [{PREFIX},{{text:\"Industrie a fermé. Tu as été remboursé de \",color:\"gray\"}},"
+    f"execute unless score @s if.vu matches 1 if score @s if.fait matches 1 run tellraw @s [{PREFIX},{{text:\"Industrie a fermé. Tu as été remboursé de \",color:\"gray\"}},"
     f"{sc('@s', 'if.e')},{{text:\" Écus\",color:\"gold\"}},{{text:\" et de \",color:\"gray\"}},{sc('@s', 'if.c', 'light_purple')},"
     f"{{text:\" éclats de boss.\",color:\"light_purple\"}}]",
-    "execute if score @s if.fait matches 2 run return run " + say("Industrie a fermé. Tu n'y avais rien acheté, il n'y a rien à rembourser."),
-    say("Industrie ferme. Tout ce que tu y as payé te sera remboursé automatiquement dans les prochains jours.", "yellow"),
-    # 06/12/2026 : la case du menu G est devenue l'Atelier (Commerce) ; un vieux menu peut encore lancer ce déclencheur
-    say("À sa place : l'Atelier, dans la touche G (entonnoir aspirateur, chargeur de chunk, lanterne anti-monstres).", "gold")])
+    f"execute unless score @s if.vu matches 1 unless score @s if.fait matches 1.. run " + say("Industrie ferme. Tout ce que tu y as payé te sera remboursé automatiquement.", "yellow"),
+    f"execute if score @s if.fait matches 1.. run {S} set @s if.vu 1",
+    # appel différé (macro) : si Commerce n'a pas encore l'Atelier, la fonction info se charge quand même
+    'function industrie_fin:atelier {f:"commerce:atelier/page"}'])
+fn("atelier", "$function $(f)")
 
 # =====================================================================
 # 1. RELEVÉ DES MACHINES (Industrie encore installé)
