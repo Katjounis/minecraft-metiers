@@ -248,6 +248,7 @@ w(F + "c/vis_valide.mcfunction", [
 w(F + "seconde.mcfunction", [
     f"schedule function {NS}:seconde 1s replace", f"{S} add #s cp.tk 1",
     f"execute as @a at @s run function {NS}:joueur",
+    f"execute as @e[type=minecraft:parrot,tag=cp.c] unless score @s cp.own matches 1.. run function {NS}:c/reprendre",
     f"execute as @e[tag=cp.c] run function {NS}:c/valide",
     f"execute as @e[tag=cp.vis] run function {NS}:c/vis_valide",
     f"execute as @e[tag=cp.renfort] run function {NS}:c/renfort"])
@@ -276,8 +277,26 @@ w(F + "marquer.mcfunction", [
     "tag @e[tag=cp.cur] remove cp.cur",
     f"{S} operation #o cp.t = @s cp.id", f"{S} operation #s cp.t = @s cp.ser",
     f"execute as @e[tag=cp.c] if score @s cp.own = #o cp.t if score @s cp.ser = #s cp.t run tag @s add cp.cur"])
+# 06/12/2026 : le perroquet disparaissait au bout d'une minute environ. Le jeu le pose sur l'épaule du joueur (l'entité
+# n'existe plus, elle est rangée dans ShoulderEntityLeft ou Right) : le pack le croyait perdu et en invoquait un autre,
+# et quand le premier redescendait de l'épaule, il était effacé comme une ancienne copie. Maintenant, un perroquet sur
+# l'épaule compte comme présent (ses capacités continuent, lancées par le joueur), et celui qui redescend est repris.
+EPAULE = [f"execute unless entity @e[tag=cp.cur] if score @s cp.out matches 3 if data entity @s ShoulderEntityLeft{{Tags:[\"cp.perroquet\"]}} run return run function {NS}:c/epaule",
+          f"execute unless entity @e[tag=cp.cur] if score @s cp.out matches 3 if data entity @s ShoulderEntityRight{{Tags:[\"cp.perroquet\"]}} run return run function {NS}:c/epaule"]
+w(F + "c/epaule.mcfunction", [f"function {NS}:c/niv_3", f"function {NS}:c/cap_3", "tag @s remove cp.moi"])
+# perroquet qui redescend de l'épaule : s'il a perdu ses scores, il les reprend de son propriétaire (Owner), à condition
+# que ce joueur ait toujours le perroquet dehors et pas d'autre perroquet en jeu ; sinon c/valide l'efface comme avant
+w(F + "c/reprendre.mcfunction", [
+    "execute on owner run tag @s add cp.reprend",
+    "execute unless entity @a[tag=cp.reprend,scores={cp.out=3}] run return run tag @a remove cp.reprend",
+    f"{S} operation #o cp.t = @a[tag=cp.reprend,limit=1] cp.id", f"{S} operation #s cp.t = @a[tag=cp.reprend,limit=1] cp.ser",
+    f"{S} set #ok cp.t 0",
+    f"execute as @e[type=minecraft:parrot,tag=cp.c] if score @s cp.own = #o cp.t if score @s cp.ser = #s cp.t run {S} set #ok cp.t 1",
+    "execute if score #ok cp.t matches 1 run return run tag @a remove cp.reprend",
+    f"{S} operation @s cp.own = #o cp.t", f"{S} operation @s cp.ser = #s cp.t", f"{S} set @s cp.typ 3",
+    "team join cp.compagnons @s", "tag @a remove cp.reprend"])
 w(F + "suivi.mcfunction", [
-    f"function {NS}:marquer", "tag @s add cp.moi",
+    f"function {NS}:marquer", "tag @s add cp.moi"] + EPAULE + [
     # introuvable : resté dans une zone déchargée, ou mort d'un coup. Blessé avant : K.O. ; sinon il revient près du joueur
     f"{S} operation #h cp.t = @s cp.hpm", f"{S} operation #h cp.t /= #2 cp.t",
     f"execute unless entity @e[tag=cp.cur] if score @s cp.hp < #h cp.t run function {NS}:ko_perdu",
@@ -894,7 +913,7 @@ if os.path.exists(MENU):
     wj("data/minecraft/tags/dialog/pause_screen_additions.json", {"values": ["serveur:menu"]})
 
 # ---------------------------------------------------------------- admin
-w(F + "version.mcfunction", tr("Version 4.5 : aide en grille de sujets, clic droit pour monter, suivi au pas.", "gold"))
+w(F + "version.mcfunction", tr("Version 4.6 : le perroquet ne disparaît plus quand il se pose sur ton épaule.", "gold"))
 w(F + "admin/max.mcfunction", [f"{S} set @s cp.l{k} {LMAX}" for k in T] + [f"{S} set @s cp.x{k} 0" for k in T] +
   [f"execute if score @s cp.out matches 1.. run function {NS}:invoquer/maj", tr("Tous tes compagnons passent niveau 30 (test).", "gold")])
 w(F + "admin/zero.mcfunction", [f"{S} set @s cp.l{k} 1" for k in T] + [f"{S} set @s cp.x{k} 0" for k in T] +

@@ -76,3 +76,5 @@ Suivi au pas : le compagnon repart quand il est à plus de 5 blocs et s'arrête 
 ## Version 4 (25/11/2026)
 
 Suivi réel pour les 9 compagnons (`c/suivre`, à chaque tick) : il vise un point 3,5 blocs derrière son joueur (plus haut pour les volants), reste entre 2,5 et 6 blocs, et se décale s'il passe devant à moins de 5 blocs, pour ne pas gêner le minage. Déplacement par Motion, donc avec collisions, gravité et petit saut devant une marche. Pas de suivi s'il est monté, en mode « reste », ou en combat près du joueur. Équipe `cp.compagnons` sans collision : il ne pousse plus le joueur. Téléportation de rattrapage à 3 blocs derrière au lieu de 1,5.
+
+- v4.6 (06/12/2026) : le perroquet disparaissait au bout d'une minute environ. Quand le jeu le pose sur l'épaule du joueur, l'entité n'existe plus : le pack le croyait perdu, en invoquait un autre, puis effaçait le premier quand il redescendait. Un perroquet sur l'épaule compte maintenant comme présent (ses capacités continuent, `c/epaule`), et celui qui redescend reprend ses scores de son propriétaire (`c/reprendre`).
