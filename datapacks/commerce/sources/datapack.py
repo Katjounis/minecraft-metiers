@@ -11,7 +11,7 @@ from catalogue import ACHAT, CATEGORIES, COULEURS, ITEMS, RARES, VENTE
 ROOT = os.path.join(HERE, "..", "build", "commerce_datapack")
 NS = "commerce"
 F = f"data/{NS}/function/"
-VERSION = 21
+VERSION = 22
 if os.path.exists(ROOT):
     shutil.rmtree(ROOT)
 

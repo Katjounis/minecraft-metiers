@@ -37,7 +37,8 @@ MONSTRES = ["zombie", "husk", "drowned", "zombie_villager", "skeleton", "stray",
             "hoglin", "blaze", "ghast", "wither_skeleton", "parched"]
 wj(f"data/{NS}/tags/entity_type/atelier_monstres.json", {"values": [{"id": f"minecraft:{m}", "required": False} for m in MONSTRES]})
 
-w(A + "load.mcfunction", [f"scoreboard objectives add c.atl dummy", "scoreboard objectives add c.atx dummy", "scoreboard objectives add c.atz dummy"] +
+w(A + "load.mcfunction", ["scoreboard objectives add c.atid dummy", "scoreboard objectives add c.atsel dummy", f"{S} add #atn c.g 0",
+                          f"scoreboard objectives add c.atl dummy", "scoreboard objectives add c.atx dummy", "scoreboard objectives add c.atz dummy"] +
   [f"scoreboard objectives add c.au{k} minecraft.used:minecraft.{b}" for k, b, *_ in GADGETS])
 
 # ---------------------------------------------------------------- chaque tick : pose, puis objet tenu
@@ -88,10 +89,106 @@ w(A + "chunk.mcfunction", [
 # ---------------------------------------------------------------- toutes les 10 ticks : aspirer, chasser
 w(A + "dix.mcfunction", [
     f"{S} set #at10 c.g 0",
-    f"execute as @e[{ATL},tag=commerce.atl1] at @s run function {NS}:atelier/aspirer with entity @s data",
+    f"execute as @e[{ATL},tag=commerce.atl1] at @s run function {NS}:atelier/aspirer_debut",
     f"execute as @e[{ATL},tag=commerce.atl3] at @s as @e[type=#{NS}:atelier_monstres,distance=..24,tag=!commerce.spm] unless data entity @s {{PersistenceRequired:1b}} run function {NS}:atelier/chasser"])
 # les objets du chunk viennent se poser sur l'entonnoir (au-dessus, là où il aspire)
 w(A + "aspirer.mcfunction", "$tp @e[type=minecraft:item,x=$(x),y=-64,z=$(z),dx=15,dy=448,dz=15,distance=1..] ~ ~0.7 ~")
+# 06/12/2026 : filtre de l'entonnoir (data.m : 0 tout, 1 seulement la liste, 2 tout sauf la liste ; data.f : [{i:"stone"}])
+w(A + "aspirer_debut.mcfunction", [
+    f"execute unless score @s c.atid matches 1.. run function {NS}:atelier/donner_id",
+    f"{S} set #am c.t 0", "execute store result score #am c.t run data get entity @s data.m",
+    f"data modify storage {NS}:t AF set value []", f"data modify storage {NS}:t AF set from entity @s data.f",
+    f"execute unless data storage {NS}:t AF[0] if score #am c.t matches 1 run return 0",
+    f"execute unless data storage {NS}:t AF[0] run return run function {NS}:atelier/aspirer with entity @s data",
+    f"execute if score #am c.t matches 0 run return run function {NS}:atelier/aspirer with entity @s data",
+    f"function {NS}:atelier/aspirer_filtre with entity @s data"])
+w(A + "donner_id.mcfunction", [f"{S} add #atn c.g 1", f"{S} operation @s c.atid = #atn c.g"])
+w(A + "aspirer_filtre.mcfunction", f"$execute as @e[type=minecraft:item,x=$(x),y=-64,z=$(z),dx=15,dy=448,dz=15,distance=1..] run function {NS}:atelier/aspirer_tri")
+w(A + "aspirer_tri.mcfunction", [
+    f"data modify storage {NS}:t ai set value {{}}", f"data modify storage {NS}:t ai.i set string entity @s Item.id 10",
+    f"{S} set #in c.t 0", f"function {NS}:atelier/aspirer_tri_m with storage {NS}:t ai",
+    "execute if score #am c.t matches 1 if score #in c.t matches 1 run tp @s ~ ~0.7 ~",
+    "execute if score #am c.t matches 2 if score #in c.t matches 0 run tp @s ~ ~0.7 ~"])
+w(A + "aspirer_tri_m.mcfunction", f'$execute if data storage {NS}:t AF[{{i:"$(i)"}}] run scoreboard players set #in c.t 1')
+
+# ---------------------------------------------------------------- réglage du filtre (8020 à 8079)
+# Le joueur regarde son entonnoir (6 blocs au plus) et ouvre G, Atelier, « Filtre de l'entonnoir regardé ».
+MAXA = 36
+w(A + "f_viser.mcfunction", [
+    f"{S} set @s c.atsel 0", f"{S} operation #o c.t = @s m.id", f"{S} set #ray c.t 0",
+    f"execute anchored eyes positioned ^ ^ ^ run function {NS}:atelier/f_rayon",
+    "execute if score @s c.atsel matches 1.. run return run function " + f"{NS}:atelier/f_page",
+    say("Regarde ton Entonnoir aspirateur (à 6 blocs au plus), puis rouvre ce bouton.", "red")])
+w(A + "f_rayon.mcfunction", [
+    f"execute align xyz positioned ~0.5 ~0.5 ~0.5 as @e[{ATL},tag=commerce.atl1,distance=..0.3] if score @s c.own = #o c.t run function {NS}:atelier/f_trouve",
+    "execute if score @s c.atsel matches 1.. run return 0",
+    f"{S} add #ray c.t 1", f"execute if score #ray c.t matches ..60 positioned ^ ^ ^0.1 run function {NS}:atelier/f_rayon"])
+w(A + "f_trouve.mcfunction", [f"execute unless score @s c.atid matches 1.. run function {NS}:atelier/donner_id",
+                              f"{S} operation @p[tag=commerce.atvis] c.atsel = @s c.atid"])
+# charge / sauve le filtre de l'entonnoir choisi (c.atsel du joueur) dans commerce:t AF et #am
+w(A + "f_charger.mcfunction", [
+    f"data modify storage {NS}:t AF set value []", f"{S} set #am c.t 0", f"{S} operation #sel c.t = @s c.atsel",
+    f"execute as @e[{ATL},tag=commerce.atl1] if score @s c.atid = #sel c.t run function {NS}:atelier/f_charger_m"])
+w(A + "f_charger_m.mcfunction", [f"data modify storage {NS}:t AF set from entity @s data.f",
+                                  "execute store result score #am c.t run data get entity @s data.m", f"{S} set #ok c.t 1"])
+w(A + "f_sauver.mcfunction", [
+    f"{S} operation #sel c.t = @s c.atsel",
+    f"execute as @e[{ATL},tag=commerce.atl1] if score @s c.atid = #sel c.t run function {NS}:atelier/f_sauver_m"])
+w(A + "f_sauver_m.mcfunction", [f"data modify entity @s data.f set from storage {NS}:t AF",
+                                 "execute store result entity @s data.m int 1 run scoreboard players get #am c.t"])
+MODES = [("Tout aspirer", "gray", "Le filtre est ignoré : il aspire tout."), ("Seulement ces objets", "green", "Il n’aspire que les objets de la liste."),
+         ("Tout sauf ces objets", "red", "Il aspire tout, sauf les objets de la liste.")]
+FP = [f"{S} set #ok c.t 0", f"function {NS}:atelier/f_charger",
+      "execute if score #ok c.t matches 0 run return run " + say("Cet entonnoir n’existe plus.", "red"),
+      f"function {NS}:filtre/noms",
+      f"data modify storage {NS}:t pf set value {{A:[]}}"]
+for m, (nm, col, tip) in enumerate(MODES):
+    FP.append(f'execute if score #am c.t matches {m} run data modify storage {NS}:t pf.A append value {{label:{L(T("Mode : ", "white"), T(nm, col, True))},width:310,tooltip:{{text:"{tip} Clique pour changer."}},action:{{type:"run_command",command:"trigger commerce set 8023"}}}}')
+FP += [f"data modify storage {NS}:t W set from storage {NS}:t AF", f"{S} set #fk c.t 8030", f"function {NS}:atelier/f_boucle",
+       f"execute store result storage {NS}:t pf.n int 1 if data storage {NS}:t AF[]",
+       f'data modify storage {NS}:t pf.A append value {{label:{T("+ Ajouter l’objet en main", "green", True)},width:150,tooltip:{{text:"Prends l’objet en main, puis clique ici."}},action:{{type:"run_command",command:"trigger commerce set 8022"}}}}',
+       f'data modify storage {NS}:t pf.A append value {{label:{T("Vider la liste", "red")},width:150,action:{{type:"run_command",command:"trigger commerce set 8024"}}}}',
+       f'data modify storage {NS}:t pf.A append value {{label:{T("Atelier", "white")},width:150,action:{{type:"run_command",command:"trigger commerce set 8000"}}}}',
+       f"function {NS}:atelier/f_page_d with storage {NS}:t pf"]
+w(A + "f_page.mcfunction", FP)
+w(A + "f_boucle.mcfunction", [
+    f"execute unless data storage {NS}:t W[0] run return 0",
+    f"data modify storage {NS}:t fe set value {{}}", f"data modify storage {NS}:t fe.i set from storage {NS}:t W[0].i",
+    f"data modify storage {NS}:t fe.n set from storage {NS}:t W[0].i",
+    f"execute store result storage {NS}:t fe.c int 1 run {S} get #fk c.t",
+    f"function {NS}:filtre/bouton_nom with storage {NS}:t fe", f"function {NS}:filtre/bouton with storage {NS}:t fe",
+    f"{S} add #fk c.t 1", f"data remove storage {NS}:t W[0]", f"function {NS}:atelier/f_boucle"])
+w(A + "f_page_d.mcfunction",
+  '$dialog show @s {type:"minecraft:multi_action",title:' + T("Filtre de l’entonnoir", "gold", True) + ',can_close_with_escape:true,pause:false,'
+  'body:[{type:"minecraft:plain_message",width:310,contents:' + L(
+      T("Liste : $(n)/" + str(MAXA) + " objets. ", "white"),
+      T("Prends un objet en main et clique sur Ajouter ; clique sur un objet de la liste pour le retirer.", "gray")) + '}],'
+  'actions:$(A),columns:2}')
+w(A + "f_ajouter.mcfunction", [
+    "execute unless data entity @s SelectedItem run return run " + say("Prends en main l’objet à ajouter.", "red"),
+    f"{S} set #ok c.t 0", f"function {NS}:atelier/f_charger",
+    "execute if score #ok c.t matches 0 run return run " + say("Cet entonnoir n’existe plus.", "red"),
+    f"execute store result score #fn c.t if data storage {NS}:t AF[]",
+    f"execute if score #fn c.t matches {MAXA}.. run return run " + say(f"La liste est pleine ({MAXA} objets).", "red"),
+    f"data modify storage {NS}:t fa set value {{}}", f"data modify storage {NS}:t fa.i set string entity @s SelectedItem.id 10",
+    f"function {NS}:atelier/f_ajouter_m with storage {NS}:t fa",
+    # première liste : on passe tout seul en « Seulement ces objets »
+    f"execute if score #am c.t matches 0 run {S} set #am c.t 1",
+    f"function {NS}:atelier/f_sauver", f"function {NS}:atelier/f_page"])
+w(A + "f_ajouter_m.mcfunction", [f'$execute if data storage {NS}:t AF[{{i:"$(i)"}}] run return 0',
+                                 f'$data modify storage {NS}:t AF append value {{i:"$(i)"}}'])
+w(A + "f_mode.mcfunction", [f"{S} set #ok c.t 0", f"function {NS}:atelier/f_charger", "execute if score #ok c.t matches 0 run return 0",
+                            f"{S} add #am c.t 1", f"execute if score #am c.t matches 3.. run {S} set #am c.t 0",
+                            f"function {NS}:atelier/f_sauver", f"function {NS}:atelier/f_page"])
+w(A + "f_vider.mcfunction", [f"{S} set #ok c.t 0", f"function {NS}:atelier/f_charger", "execute if score #ok c.t matches 0 run return 0",
+                             f"data modify storage {NS}:t AF set value []", f"{S} set #am c.t 0",
+                             f"function {NS}:atelier/f_sauver", f"function {NS}:atelier/f_page"])
+w(A + "f_retirer.mcfunction", [f"{S} set #ok c.t 0", f"function {NS}:atelier/f_charger", "execute if score #ok c.t matches 0 run return 0",
+                               "scoreboard players operation #k c.t = #v c.t", "scoreboard players remove #k c.t 8030",
+                               f"execute store result storage {NS}:t fr.k int 1 run {S} get #k c.t",
+                               f"function {NS}:atelier/f_retirer_m with storage {NS}:t fr",
+                               f"function {NS}:atelier/f_sauver", f"function {NS}:atelier/f_page"])
+w(A + "f_retirer_m.mcfunction", f"$data remove storage {NS}:t AF[$(k)]")
 w(A + "chasser.mcfunction", ["particle minecraft:poof ~ ~1 ~ 0.3 0.5 0.3 0.02 8", "tp @s ~ -400 ~", "kill @s"])
 
 # ---------------------------------------------------------------- chaque seconde : le bloc est-il toujours là ?
@@ -109,7 +206,9 @@ for k, b, nom, col, prix, ecl, desc in GADGETS:
     cout = f"{prix:,}".replace(",", " ") + " Écus" + (f" + {ecl} éclats de boss" if ecl else "")
     ACTS.append(f'{{label:{L(spr(b), T("  " + nom, col, True))},width:300,tooltip:{{text:"{desc}\\nPrix : {cout}"}},'
                 f'action:{{type:"run_command",command:"trigger commerce set {8000 + k}"}}}}')
-ACTS += [btn(T("Commerce", "white"), 1, 300)]
+ACTS += [f'{{label:{L(spr("hopper"), T("  Filtre de l’entonnoir regardé", "white"))},width:300,tooltip:{{text:"Regarde un de tes Entonnoirs aspirateurs, puis clique : choisis ce qu’il aspire ou non."}},action:{{type:"run_command",command:"trigger commerce set 8020"}}}}',
+         f'{{label:{L(spr("oak_sign"), T("  Les panneaux [Privé], [SELL]...", "white"))},width:300,tooltip:{{text:"Coffres privés, de guilde, magasins et coffres de vente."}},action:{{type:"run_command",command:"trigger commerce set 8010"}}}}',
+         btn(T("Commerce", "white"), 1, 300)]
 w(A + "page.mcfunction", SOLDE(f"{NS}:at") + [f"function {NS}:atelier/page_d with storage {NS}:at"])
 w(A + "page_d.mcfunction", "$" + dlg(T("Atelier", "gold", True),
     [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\nObjets utiles du serveur. Clique pour acheter, prix au survol. Cassés, ils te reviennent.", "gray"))}}}'],
@@ -125,4 +224,22 @@ for k, b, nom, col, prix, ecl, desc in GADGETS:
            "playsound minecraft:entity.villager.yes master @s ~ ~ ~ 0.8 1.2", say(f"Acheté : {nom}. Pose-le où tu veux.", "green"),
            f"function {NS}:atelier/page"]
     w(A + f"acheter_{k}.mcfunction", AC)
+ENT += [f"execute if score #v c.t matches 8010 run return run function {NS}:atelier/panneaux",
+        f"execute if score #v c.t matches 8020 run return run function {NS}:atelier/f_viser_tag",
+        f"execute if score #v c.t matches 8022 run return run function {NS}:atelier/f_ajouter",
+        f"execute if score #v c.t matches 8023 run return run function {NS}:atelier/f_mode",
+        f"execute if score #v c.t matches 8024 run return run function {NS}:atelier/f_vider",
+        f"execute if score #v c.t matches 8030..{8030 + MAXA - 1} run return run function {NS}:atelier/f_retirer"]
+w(A + "f_viser_tag.mcfunction", ["tag @s add commerce.atvis", f"function {NS}:atelier/f_viser", "tag @s remove commerce.atvis"])
 w(A + "entree.mcfunction", ENT)
+
+# ---------------------------------------------------------------- les panneaux (8010)
+PAN = [("[Privé]", "green", "Sur un coffre, un coffre piégé ou un tonneau : toi seul peux l’ouvrir (et seulement si personne d’autre n’est à moins de 8 blocs). S’il est cassé ou explose, il revient avec son contenu."),
+       ("[Guilde]", "aqua", "Comme [Privé], mais tous les membres de ta guilde (Métiers) peuvent l’ouvrir."),
+       ("[Vente]", "gold", "Ton magasin : tu choisis un prix à l’unité, les autres joueurs font clic droit sur le panneau pour acheter l’objet de la première case non vide. L’argent arrive sur ton compte."),
+       ("[SELL]", "yellow", "Coffre de vente automatique : tout ce qui y entre (à la main ou par entonnoir) est vendu au marché chaque seconde, au prix du jour moins 10 %, tant que tu es connecté. Les objets renommés ou que le marché ne rachète pas restent dedans.")]
+_txt = [T("Écris le mot sur la première ligne d’un panneau posé contre le coffre (ou dessus). Casse le panneau pour enlever l’effet.\\n\\n", "gray")]
+for mot, col, d in PAN:
+    _txt += [T(mot + "  ", col, True), T(d + "\\n\\n", "white")]
+w(A + "panneaux.mcfunction", dlg(T("Les panneaux", "gold", True), [f'{{type:"minecraft:plain_message",width:320,contents:{L(*_txt)}}}'],
+                                 [btn(T("Atelier", "white"), 8000, 150), btn(T("Commerce", "white"), 1, 150)]))
