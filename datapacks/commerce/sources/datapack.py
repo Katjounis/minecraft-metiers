@@ -6,12 +6,12 @@ import os, sys, json, shutil, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from catalogue import ACHAT, CATEGORIES, ITEMS, RARES, VENTE
+from catalogue import ACHAT, CATEGORIES, COULEURS, ITEMS, RARES, VENTE
 
 ROOT = os.path.join(HERE, "..", "build", "commerce_datapack")
 NS = "commerce"
 F = f"data/{NS}/function/"
-VERSION = 18
+VERSION = 19
 if os.path.exists(ROOT):
     shutil.rmtree(ROOT)
 
@@ -729,6 +729,65 @@ RETOUR = btn(T("Accueil", "white"), 1, 100)
 # Composant de texte « object » (1.21.9+) : affiche une texture d'un atlas du jeu, sans resource pack.
 # Correspondance objet -> texture tirée des textures officielles de la 26.1 (sprites_26.1.json, minecraft-assets).
 SPRITES = json.load(open(os.path.join(HERE, "sprites_26.1.json"), encoding="utf-8"))
+# 06/12/2026 : textures des objets ajoutés (ajouts.py). Escaliers, dalles, murets, barrières, boutons et plaques prennent
+# la texture de leur matériau ; le reste prend sa texture de bloc ou d'objet du jeu.
+def _sprite_ajout(iid):
+    COUL = [c for c, *_ in COULEURS]
+    BASES = {"cobblestone": "cobblestone", "mossy_cobblestone": "mossy_cobblestone", "stone": "stone", "smooth_stone": "smooth_stone",
+             "stone_brick": "stone_bricks", "mossy_stone_brick": "mossy_stone_bricks", "granite": "granite", "polished_granite": "polished_granite",
+             "diorite": "diorite", "polished_diorite": "polished_diorite", "andesite": "andesite", "polished_andesite": "polished_andesite",
+             "cobbled_deepslate": "cobbled_deepslate", "polished_deepslate": "polished_deepslate", "deepslate_brick": "deepslate_bricks",
+             "deepslate_tile": "deepslate_tiles", "tuff": "tuff", "polished_tuff": "polished_tuff", "tuff_brick": "tuff_bricks",
+             "sandstone": "sandstone", "smooth_sandstone": "smooth_sandstone", "cut_sandstone": "cut_sandstone", "red_sandstone": "red_sandstone",
+             "smooth_red_sandstone": "smooth_red_sandstone", "cut_red_sandstone": "cut_red_sandstone", "brick": "bricks", "mud_brick": "mud_bricks",
+             "prismarine": "prismarine", "prismarine_brick": "prismarine_bricks", "dark_prismarine": "dark_prismarine",
+             "nether_brick": "nether_bricks", "red_nether_brick": "red_nether_bricks", "blackstone": "blackstone",
+             "polished_blackstone": "polished_blackstone", "polished_blackstone_brick": "polished_blackstone_bricks", "quartz": "quartz_block",
+             "smooth_quartz": "smooth_quartz", "purpur": "purpur_block", "end_stone_brick": "end_stone_bricks",
+             "heavy_weighted": "iron_block", "light_weighted": "gold_block", "bamboo_mosaic": "bamboo_planks"}
+    for suf in ("_stairs", "_slab", "_wall", "_fence_gate", "_fence", "_button", "_pressure_plate"):
+        if iid.endswith(suf):
+            pre = iid[: -len(suf)]
+            if pre in BASES and BASES[pre] in SPRITES:
+                return SPRITES[BASES[pre]]
+            if f"{pre}_planks" in SPRITES:
+                return SPRITES[f"{pre}_planks"]
+            if "cut_copper" in pre:
+                return ["blocks", f"block/{pre}"]
+    for c in COUL:
+        if iid in (f"{c}_carpet", f"{c}_bed", f"{c}_banner"):
+            return SPRITES[f"{c}_wool"]
+        if iid == f"{c}_stained_glass_pane":
+            return SPRITES[f"{c}_stained_glass"]
+    ITEMS_TEX = {"compass": "item/compass_00", "clock": "item/clock_00", "decorated_pot": "item/brick", "pitcher_plant": "item/pitcher_pod",
+                 "trapped_chest": "block/oak_planks", "ender_chest": "block/obsidian", "respawn_anchor": "block/crying_obsidian",
+                 "moss_carpet": "block/moss_block", "pale_moss_carpet": "block/pale_moss_block"}
+    if iid in ITEMS_TEX:
+        t = ITEMS_TEX[iid]
+        return ["items" if t.startswith("item/") else "blocks", t]
+    BLOC_FACE = {"smoker": "smoker_front", "blast_furnace": "blast_furnace_front", "stonecutter": "stonecutter_top", "loom": "loom_front",
+                 "cartography_table": "cartography_table_top", "fletching_table": "fletching_table_front", "smithing_table": "smithing_table_front",
+                 "grindstone": "grindstone_side", "composter": "composter_side", "beehive": "beehive_front", "lectern": "lectern_front",
+                 "jukebox": "jukebox_top", "target": "target_side", "daylight_detector": "daylight_detector_top", "crafter": "crafter_north",
+                 "chiseled_bookshelf": "chiseled_bookshelf_occupied", "enchanting_table": "enchanting_table_top", "lodestone": "lodestone_side",
+                 "tall_grass": "tall_grass_top", "large_fern": "large_fern_top", "big_dripleaf": "big_dripleaf_top", "small_dripleaf": "small_dripleaf_top",
+                 "flowering_azalea": "flowering_azalea_side", "mangrove_roots": "mangrove_roots_side", "muddy_mangrove_roots": "muddy_mangrove_roots_side",
+                 "ochre_froglight": "ochre_froglight_side", "verdant_froglight": "verdant_froglight_side", "pearlescent_froglight": "pearlescent_froglight_side"}
+    if iid in BLOC_FACE:
+        return ["blocks", "block/" + BLOC_FACE[iid]]
+    if iid.endswith("_wood") or iid.endswith("_hyphae"):
+        base = iid.replace("_wood", "_log").replace("_hyphae", "_stem")
+        return ["blocks", "block/" + base]
+    OBJETS = ("_door", "_sign", "_hanging_sign", "_boat", "_raft", "_candle", "_bucket", "_minecart", "_on_a_stick")
+    if iid.endswith(OBJETS) or iid in ("candle", "bowl", "glass_bottle", "charcoal", "beetroot_soup", "rabbit_stew", "cake", "firework_star",
+                                       "firework_rocket", "bundle", "map", "brush", "writable_book", "painting", "armor_stand", "glow_item_frame",
+                                       "spyglass", "flint_and_steel", "brewing_stand", "copper_lantern", "copper_chain", "soul_campfire",
+                                       "torchflower_seeds", "pitcher_pod"):
+        return ["items", "item/" + iid]
+    return ["blocks", "block/" + iid]
+for _it in ITL:
+    if _it["id"] not in SPRITES:
+        SPRITES[_it["id"]] = _sprite_ajout(_it["id"])
 spr = lambda iid: f'{{object:"atlas",atlas:"minecraft:{SPRITES[iid][0]}",sprite:"minecraft:{SPRITES[iid][1]}"}}'
 
 # ---------------------------------------------------------------- recette de l'oeuf : une seule image
@@ -956,6 +1015,7 @@ wj("data/minecraft/tags/dialog/pause_screen_additions.json", {"values": [f"{NS}:
 PAGE = 10                                   # objets par page : 5 rangées de 2 boutons, tout tient sans défiler
 CATIT = {c: [it for it in ITL if it["cat"] == c] for c in ITEMS}
 NPAGES = {c: (len(v) + PAGE - 1) // PAGE for c, v in CATIT.items()}
+assert max(NPAGES.values()) <= 20, "plus de 20 pages dans une catégorie : agrandir PG"
 for c, v in CATIT.items():
     for k, it in enumerate(v):
         it["page"] = k // PAGE
@@ -1042,7 +1102,8 @@ for c in ITEMS:
            "execute if score #btot c.t matches 1.. run playsound minecraft:entity.player.levelup master @s ~ ~ ~ 0.7 1.4",
            f"function {NS}:page/cat_{c}_0"]
     w(F + f"page/tout_{c}.mcfunction", TV)
-PG = lambda c, p: 1000 + 10 * c + p         # valeur du trigger d'une page de catégorie
+# 06/12/2026 : 20 pages par catégorie (10 avant, trop juste avec les ajouts), plage 1200 à 1559 libre
+PG = lambda c, p: 1200 + 20 * c + p         # valeur du trigger d'une page de catégorie
 for it in ITL:
     # retour vers la bonne page de la catégorie : on corrige la valeur stockée par i/<n>/charger
     pth = os.path.join(ROOT, F, "i", str(it["i"]), "charger.mcfunction")
@@ -1302,7 +1363,9 @@ PARLET = {}
 for it in sorted(ITL, key=lambda x: _ud.normalize("NFD", x["n"].replace("Œ", "Oe")).lower()):
     PARLET.setdefault(_lettre(it["n"]), []).append(it)
 ALPHA = [chr(65 + i) for i in range(26)]
-PL = lambda li, p: 3010 + 10 * li + p
+# 06/12/2026 : 30 pages par lettre (le B en a 24 avec les ajouts). Avant, 10 seulement : le B avait 11 pages, sa 11e page prenait la valeur de la
+# 1re page du C, et cliquer sur C ouvrait une page vide du B.
+PL = lambda li, p: 3020 + 30 * li + p
 AZ_ACTS = []
 for li, l in enumerate(ALPHA):
     n = len(PARLET.get(l, []))
@@ -1315,6 +1378,7 @@ w(F + "page/index.mcfunction", dlg(T("Index A à Z", "yellow", True),
 for li, l in enumerate(ALPHA):
     its_l = PARLET.get(l, [])
     np_ = max(1, -(-len(its_l) // PAGE))
+    assert np_ <= 30, f"plus de 30 pages pour la lettre {l} : agrandir PL"
     for p in range(np_):
         its = its_l[p * PAGE:(p + 1) * PAGE]
         CL = SOLDE(f"{NS}:cp")

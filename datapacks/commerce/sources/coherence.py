@@ -7,7 +7,7 @@
 import os, sys, json
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from catalogue import ITEMS, RARES, CUISSON
+from catalogue import ITEMS, RARES, CUISSON, COUPE
 
 D = json.load(open(os.path.join(HERE, "donnees_26.1.json"), encoding="utf-8"))
 NOMS = set(D["items"])
@@ -35,6 +35,8 @@ for res, n, ings in D["recettes"]:
     if k in vus: continue
     vus.add(k)
     verif(res, n, ings, "craft")
+for res, n, ing in COUPE:   # scie à pierre (06/12/2026)
+    verif(res, n, [ing], "découpe")
 for res, ing in CUISSON:
     verif(res, 1, [ing], "cuisson")
 print("\n".join(err) if err else f"Catalogue cohérent : {len(prix)} objets, {len(achetable)} achetables.")

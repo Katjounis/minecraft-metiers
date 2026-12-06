@@ -267,7 +267,7 @@ for t in [
     ("torch", "Torche", 0.28, 1024, ""), ("soul_torch", "Torche des âmes", 0.28, 1024, ""), ("lantern", "Lanterne", 3.0, 256, ""),
     ("soul_lantern", "Lanterne des âmes", 3.0, 256, ""), ("campfire", "Feu de camp", 2.0, 128, ""),
     ("crafting_table", "Établi", 1.8, 128, ""), ("furnace", "Four", 0.40, 128, ""), ("chest", "Coffre", 3.6, 256, ""),
-    ("barrel", "Tonneau", 3.6, 256, ""), ("ladder", "Échelle", 0.20, 512, ""), ("scaffolding", "Échafaudage", 0.18, 512, ""),
+    ("barrel", "Tonneau", 3.3, 256, ""), ("ladder", "Échelle", 0.20, 512, ""), ("scaffolding", "Échafaudage", 0.18, 512, ""),
     ("book", "Livre", 3.0, 256, "n"), ("bookshelf", "Bibliothèque", 12.0, 128, "n"), ("item_frame", "Cadre", 2.5, 128, ""),
     ("flower_pot", "Pot de fleurs", 0.90, 256, ""), ("rail", "Rail", 3.0, 256, ""), ("powered_rail", "Rail de propulsion", 12.0, 128, ""),
     ("minecart", "Wagonnet", 40.0, 64, ""), ("piston", "Piston", 10.0, 128, ""), ("sticky_piston", "Piston collant", 13.0, 128, ""),
@@ -306,7 +306,7 @@ for t in [
     ("enchanted_book", "Livre enchanté", 25.0, 32, "n"), ("experience_bottle", "Fiole d'expérience", 3.0, 256, "n"),
     ("ominous_bottle", "Fiole sinistre", 60.0, 16, "c"), ("netherite_upgrade_smithing_template", "Gabarit d'amélioration netherite", 400.0, 4, "m"),
     ("diamond_pickaxe", "Pioche en diamant", 250.0, 8, "m"),
-    ("tnt", "TNT", 8.0, 64, "m"), ("fire_charge", "Boule de feu", 1.5, 128, "c"), ("firework_rocket", "Fusée", 0.6, 256, "x"),
+    ("tnt", "TNT", 8.0, 64, "m"), ("fire_charge", "Boule de feu", 1.5, 128, "c"),
     ("cobweb", "Toile d'araignée", 0.8, 128, "c"),
 ] + [(f"music_disc_{d}", f"Disque {d}", 150.0, 4, "") for d in ("cat", "blocks", "chirp", "far", "mall", "mellohi", "stal", "strad", "ward", "wait")] + [
     ("music_disc_pigstep", "Disque Pigstep", 400.0, 2, ""), ("music_disc_otherside", "Disque Otherside", 400.0, 2, ""),
@@ -322,3 +322,8 @@ CUISSON = [("stone", "cobblestone"), ("smooth_stone", "stone"), ("cracked_stone_
            ("cooked_porkchop", "porkchop"), ("cooked_chicken", "chicken"), ("cooked_mutton", "mutton"), ("cooked_rabbit", "rabbit"),
            ("cooked_cod", "cod"), ("cooked_salmon", "salmon"), ("dried_kelp", "kelp"), ("green_dye", "cactus"), ("lime_dye", "sea_pickle"),
            ("sponge", "wet_sponge")] + [(f"{c}_glazed_terracotta", f"{c}_terracotta") for c, *_ in COULEURS]
+
+# 06/12/2026 : tout ce qui manquait pour construire et décorer (voir ajouts.py). La Fusée quitte le Butin de boss
+# (vente seulement) pour les Utilitaires : elle s'achète maintenant.
+from ajouts import ajouter
+COUPE, AJOUTS = ajouter(ITEMS, CUISSON, COULEURS, BOIS, NETHER_BOIS)
