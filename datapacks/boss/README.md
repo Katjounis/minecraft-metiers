@@ -9,6 +9,30 @@ Datapack pour Minecraft Java 26.x, sans mod. Deux boss de serveur modélisés et
 
 Pas d'arme ni d'armure, conformément à la règle du serveur. À chaque victoire, tous les inscrits gagnent aussi 15 000 Écus (Commerce), 600 XP Chasseur et 3 éclats de boss (Métiers) et 500 points d'XP. À partir de la deuxième victoire contre un même boss, l'objet unique est remplacé par 6 diamants.
 
+## Boss sauvages (07/12/2026)
+
+Huit boss qui apparaissent dans le monde, sans arène ni inscription, comme un creeper ou une araignée (`sources/sauvages.py`, modèles dans `sources/modele_*.py`). Maquettes 3D et fiches : bestiaire publié le 07/12/2026.
+
+| Boss | Où et quand | Point faible (fenêtre de vulnérabilité) |
+|---|---|---|
+| **La Forge Colossale** | Nether, jour et nuit | Vider 2 à 4 seaux d'eau à moins de 6 blocs (l'eau s'évapore, ça compte) : à genoux 10 s |
+| **La Reine des Glaces** | Neige, la nuit | Casser ses 3 éclats à l'arc : figée 12 s |
+| **Le Kraken des Abysses** | Surface d'un océan profond | Trancher ses 4 tentacules (bulles) : émerge sonné 10 s |
+| **L'Horloger fou** | Village, la nuit | Casser ses 3 pendules (il se soigne tant qu'elles balancent) : arrêté 12 s |
+| **Le Golem de la Jungle** | Jungle | Pierre qui absorbe 80 % des coups ; sa charge contre un mur ou un tronc le sonne 8 s |
+| **Le Pharaon maudit** | Désert, la nuit | L'enflammer (flèche enflammée, Aura de feu, feu, lave) : vulnérable 8 s (5 s à 30 %) |
+| **Le Dragon de cuivre** | Montagnes, au-dessus de la couche 90 (amène l'orage) | Poser un paratonnerre pendant sa charge de foudre (2 à 30 %) : foudroyé au sol 10 s |
+| **L'Arbre-Mère corrompu** | Forêt, la nuit | Arracher ses 3 racines-pompes (4 à partir de 60 %, plus vite à la hache) : déraciné 12 s |
+
+- **Apparition** : toutes les 5 min, 35 % de chance (`#chance bs.w`) qu'un boss apparaisse à ~25 blocs d'un joueur en survie tiré au sort, si le lieu et l'heure collent. Un seul boss sauvage à la fois, 20 min de répit après chacun, jamais pendant un boss d'arène, un boss de Métiers ou le Croque-mitaine (et l'arène attend qu'il soit mort).
+- **Combat** : quatre attaques par boss (marques au sol puis impact), débloquées par phases à 60 % et 30 %. Hitbox invisible (husk, phantom pour le dragon) qui porte la vie, squelette animé qui la suit.
+- **Difficulté** : PV = base + ~120 par joueur en plus à moins de 64 blocs, puis x1, x1,3 ou x1,6 selon le score de métiers moyen (`m.total` : moins de 150, moins de 400, au-delà). Les coups scriptés suivent le même palier (x1, x1,25, x1,5, en plus de `DEGATS_X`).
+- **Fuite** : 45 s sans joueur à moins de 64 blocs, ou 20 min de combat.
+- **Récompense** à chaque victoire, pour tous ceux qui l'ont frappé : 10 000 Écus, 400 XP Chasseur, 2 éclats de boss, 400 points d'XP. Pas d'objet unique.
+- **Admin** : `/function boss:sauvage {id:"glace"}` (forge, glace, kraken, horloger, jungle, pharaon, dragon, arbre) fait apparaître le boss près de toi sans condition ; `boss:sauvage_retirer`, `boss:sauvage_info`, `boss:sauvage_arret`, `boss:sauvage_marche`, `boss:sauvage_chance {p:35}`.
+
+À tester au labo avant la prod (jamais lancé en jeu au 07/12/2026) : orientation des squelettes, position des éclats de la Reine et des tentacules du Kraken par rapport au modèle, placement près du joueur (sol, Nether, mer), charge du Golem contre un mur, détection du feu sur le Pharaon et du paratonnerre pour le Dragon.
+
 ## Déroulement d'un événement
 
 1. **Réveil** : un minuteur tire un boss au hasard toutes les 3 à 5 h de jeu (le temps ne compte que si quelqu'un est connecté). Si le boss de Métiers est annoncé ou en cours, ou si le Croque-mitaine rôde, l'événement attend 5 min.
@@ -94,5 +118,7 @@ Textes à l'écran raccourcis, boss nettement plus durs, Grimoire familier utile
 Première version. Elle n'a pas encore tourné en jeu : premier test à faire au labo avec `boss:test_grimoire` puis `boss:test_corbeau`, en regardant surtout l'orientation des modèles (le boss doit faire face au joueur), la lisibilité des attaques et l'équilibrage des PV.
 
 ## Historique
+
+- 07/12/2026 : 8 boss sauvages (section plus haut). Le resource pack commun reçoit leurs modèles : nouveau SHA-1 à mettre dans `server.properties`.
 
 - 06/12/2026 : un boss toutes les 1 h 30 de jeu (3 à 5 h avant ; appliqué une fois au chargement, `/function boss:intervalle {min:..,max:..}` reste libre). Coups des boss 1,6 fois plus forts (`DEGATS_X` dans `commun.py`), l'armure compte enfin (K.O. décidé après le coup, à 3 cœurs), livres maudits et corbeaux à 6 dégâts au lieu de 4, Corbeau-Épouvantail à 11 au lieu de 7.

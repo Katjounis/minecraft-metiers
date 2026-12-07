@@ -36,7 +36,7 @@ B = {1: dict(id="grimoire", nom="Le Grimoire Vivant", court="le Grimoire", col="
              hb="zombie", vue=(0, CY + 16, 26))}
 
 # =============================================================================================== pack, dimensions
-wj("pack.mcmeta", {"pack": {"description": "Boss : le Grimoire Vivant et le Corbeau-Épouvantail", "min_format": 84, "max_format": 200}})
+wj("pack.mcmeta", {"pack": {"description": "Boss : le Grimoire Vivant, le Corbeau-Épouvantail et 8 boss sauvages", "min_format": 84, "max_format": 200}})
 wj("data/minecraft/tags/function/load.json", {"values": [f"{NS}:load"]})
 wj("data/minecraft/tags/function/tick.json", {"values": [f"{NS}:tick"]})
 
@@ -111,6 +111,7 @@ fn("load", [f"scoreboard objectives add {o} dummy" for o in OBJ] + [
     'bossbar add boss:combat ""', "kill @e[type=minecraft:item_display,tag=bs.mh]", "bossbar set boss:combat style notched_10",
     # un rechargement pendant un combat : on clot proprement (les joueurs rentrent chez eux)
     f"execute if score #etat bs.ev matches 1.. run function {NS}:ev/interrompu",
+    f"function {NS}:sv/load",
 ])
 fn("ev/interrompu", [dire("@a", ("Le pack a été rechargé : l'événement de boss en cours est annulé.", "gray")),
                      f"function {NS}:ev/cloture"])
@@ -123,6 +124,7 @@ fn("tick", [
     f"execute if score #etat bs.ev matches 3..4 run function {NS}:combat/tick",
     f"execute if score #m4 bs.ev matches 0 run function {NS}:cape/tick",
     f"function {NS}:metiers/tick",
+    f"function {NS}:sv/tick",
 ])
 fn("seconde", [
     "scoreboard players set #tk bs.ev 0",
@@ -131,6 +133,7 @@ fn("seconde", [
     f"execute as @a[scores={{bs.mort=1..,bs.pv=1..}}] at @s run function {NS}:joueur/mort",
     f"execute as @a at @s run function {NS}:joueur/verifier",
     f"function {NS}:metiers/seconde",
+    f"function {NS}:sv/seconde",
     f"execute if score #etat bs.ev matches 0 run function {NS}:ev/attente",
     f"execute if score #etat bs.ev matches 1 run function {NS}:ev/preavis",
     f"execute if score #etat bs.ev matches 2 run function {NS}:ev/intro",
@@ -155,6 +158,7 @@ fn("ev/declencher", [
     "execute if score #actif m.boss matches 1 run scoreboard players set #occupe bs.tmp 1",
     "execute if score #compte m.boss matches 1.. run scoreboard players set #occupe bs.tmp 1",
     "execute if entity @e[tag=hr.c.croque] run scoreboard players set #occupe bs.tmp 1",
+    "execute if score #id bs.w matches 1.. run scoreboard players set #occupe bs.tmp 1",
     "execute if score #occupe bs.tmp matches 1 run return run scoreboard players set #t bs.ev 300",
     "execute unless score #force bs.ev matches 1..2 store result score #boss bs.ev run random value 1..2",
     "execute if score #force bs.ev matches 1..2 run scoreboard players operation #boss bs.ev = #force bs.ev",
@@ -1142,6 +1146,8 @@ fn("prochain", ["scoreboard players operation #mn bs.tmp = #t bs.ev", "scoreboar
                 dire("@s", ("Prochain boss dans ", "gray"), {"score": {"name": "#mn", "objective": "bs.tmp"}, "color": "yellow"},
                      (" min de jeu (avec au moins un joueur connecté).", "gray"))])
 fn("desinstaller", [f"execute if score #etat bs.ev matches 1.. run function {NS}:ev/cloture",
+                    "kill @e[tag=bs.w]", "bossbar remove boss:sauvage",
+                    *[f"scoreboard objectives remove {o}" for o in ("bs.w", "bs.wid", "bs.wx", "bs.wy", "bs.wz", "bs.seau", "bs.para")],
                     "kill @e[tag=bs.e]", "bossbar remove boss:combat",
                     "execute in boss:grimoire run forceload remove all", "execute in boss:corbeau run forceload remove all",
                     *[f"scoreboard objectives remove {o}" for o in OBJ + ["bs.rejoindre", "bs.pv", "bs.mort"]],
@@ -1161,6 +1167,10 @@ ecrire_rp("items/vide.json", {"model": {"type": "minecraft:empty"}})
 import habits
 habits.ecrire_rp(RP, NS, ecrire_rp)
 habits.ecrire_dp(fn, NS)
+# 07/12/2026 : 8 boss sauvages qui apparaissent dans le monde (sources/sauvages.py)
+import sauvages
+sauvages.generer()
+sauvages.generer_details()
 # Grimoire familier tenu en main : positions d'affichage
 import json as _json
 _m = os.path.join(RP, "models", "item", "boss", "grimoire_encre_racine.json")
