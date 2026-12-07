@@ -366,7 +366,7 @@ def generer(ecrire_rp=None):
         "entity": {"type": "minecraft:entity_properties", "entity": "this", "predicate": {"nbt": '{Tags:["bs.w.hb"]}'}}}}},
         "rewards": {"function": f"{NS}:sv/victoire"}})
     wj(f"data/{NS}/advancement/sv_hache.json", {"criteria": {"f": {"trigger": "minecraft:player_hurt_entity", "conditions": {
-        "player": [{"type": "minecraft:entity_properties", "entity": "this", "predicate": {"equipment": {"mainhand": {"items": "#minecraft:axes"}}}}],
+        "player": {"type": "minecraft:entity_properties", "entity": "this", "predicate": {"equipment": {"mainhand": {"items": "#minecraft:axes"}}}},
         "entity": {"type": "minecraft:entity_properties", "entity": "this", "predicate": {"nbt": '{Tags:["bs.w.pompe"]}'}}}}},
         "rewards": {"function": f"{NS}:sv/hache"}})
     fn("sv/hache", [f"advancement revoke @s only {NS}:sv_hache",
@@ -888,7 +888,7 @@ DEBUT[("dragon", "souffle")] = [f"execute at @p[distance=..36,{VIS}] facing enti
 MONTRE[("dragon", "souffle")] = lambda b: [montre("[0.5,0.95,1.0]", 0.5, 2)]
 IMPACT[("dragon", "souffle")] = [
     "execute at @e[type=minecraft:marker,tag=bs.w.mk] run particle minecraft:electric_spark ~ ~0.5 ~ 0.5 0.5 0.5 0.3 10 force",
-    "execute at @e[type=minecraft:marker,tag=bs.w.mk] run particle minecraft:flash{color:[0.6,0.9,1.0,1.0]} ~ ~0.5 ~ 0 0 0 0 1 force",
+    "execute at @e[type=minecraft:marker,tag=bs.w.mk] run particle minecraft:end_rod ~ ~0.5 ~ 0.3 0.3 0.3 0.05 6 force",
     "playsound minecraft:entity.lightning_bolt.impact hostile @a[distance=..64] ~ ~ ~ 2 1.2",
     *touche(1.5, [coup(8)]), FIN_MARQUES]
 DEBUT[("dragon", "pique")] = [f"tag @r[distance=..36,{VIS}] add bs.wpr", "data merge entity @s {NoAI:1b}"]
@@ -904,7 +904,7 @@ PENDANT[("dragon", "bourrasque")] = ["particle minecraft:cloud ~ ~-2 ~ 5 1 5 0.2
 MONTRE[("dragon", "charge")] = _montre_std(2, 8)
 IMPACT[("dragon", "charge")] = [
     "execute at @e[type=minecraft:marker,tag=bs.w.mk] run particle minecraft:electric_spark ~ ~1 ~ 0.6 2 0.6 0.4 40 force",
-    "execute at @e[type=minecraft:marker,tag=bs.w.mk] run particle minecraft:flash{color:[0.7,0.9,1.0,1.0]} ~ ~1 ~ 0 0 0 0 1 force",
+    "execute at @e[type=minecraft:marker,tag=bs.w.mk] run particle minecraft:end_rod ~ ~1 ~ 0.3 1 0.3 0.05 10 force",
     "execute at @e[type=minecraft:marker,tag=bs.w.mk] run playsound minecraft:entity.lightning_bolt.impact hostile @a[distance=..24] ~ ~ ~ 2 1",
     *touche(2.5, [coup(9)]), FIN_MARQUES]
 FIN_TOUT["dragon"] = ["tag @a remove bs.wpr", "tag @a remove bs.wch"]
