@@ -244,4 +244,5 @@ Ordre de build quand les glyphes de la police `metiers:arbre` changent (nouvel �
 
 ## Historique
 
+- 07/12/2026 : aperçu de la Baguette du bâtisseur : toutes les 4 ticks, le joueur qui la tient voit (lui seul) le contour des blocs qu'un clic droit poserait, et leur nombre dans la barre d'action (`baguette/apercu`, `#ap` dans `ref_baguette.py`). `metiers.zip` corrigé à la main (fonctions `baguette/*` recopiées, appel ajouté au tick).
 - 06/12/2026 : heure du métier tirée « sans remise » (chaque métier passe une fois avant de revenir, jamais deux fois de suite ; `heure/tirer`, `ref_defis.py`). `metiers.zip` corrigé à la main (fonctions `heure/*` et menu G recopiés dedans) plutôt que régénéré : une régénération complète renumérote les glyphes et demanderait un nouveau resource pack.

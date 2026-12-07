@@ -38,10 +38,26 @@ w(BG + "clic.mcfunction", "\n".join([
     f"execute if entity @s[gamemode=adventure] run return run {tr('La baguette ne marche pas en mode aventure.', 'red')}",
     "kill @e[type=minecraft:marker,tag=metiers.bgair]",
     'summon minecraft:marker ~ ~ ~ {Tags:["metiers.bgair"]}',
-    "scoreboard players set #pas m.tmp 0", "scoreboard players set #ok m.tmp 0",
+    "scoreboard players set #pas m.tmp 0", "scoreboard players set #ok m.tmp 0", "scoreboard players set #ap m.tmp 0",
     f"execute anchored eyes positioned ^ ^ ^ run function {NB}rayon",
     "kill @e[type=minecraft:marker,tag=metiers.bgair]",
     f"execute if score #ok m.tmp matches 0 run title @s actionbar {{\"text\":\"Vise la face d'un bloc à portée.\",\"color\":\"red\"}}"]))
+# 07/12/2026 : aperçu. Toutes les 4 ticks, le joueur qui tient la baguette voit (lui seul) le contour des blocs qui seraient
+# posés. Même calcul que le clic (#ap = 1) : la pose est remplacée par des particules, rien n'est posé ni payé.
+w(BG + "apercu.mcfunction", "\n".join([
+    "execute if entity @s[gamemode=adventure] run return 0",
+    "execute if entity @s[gamemode=spectator] run return 0",
+    "kill @e[type=minecraft:marker,tag=metiers.bgair]",
+    'summon minecraft:marker ~ ~ ~ {Tags:["metiers.bgair"]}',
+    "scoreboard players set #pas m.tmp 0", "scoreboard players set #ok m.tmp 0", "scoreboard players set #ap m.tmp 1",
+    f"execute anchored eyes positioned ^ ^ ^ run function {NB}rayon",
+    "kill @e[type=minecraft:marker,tag=metiers.bgair]",
+    "scoreboard players set #ap m.tmp 0"]))
+w(BG + "apercu_tick.mcfunction", "\n".join([
+    "scoreboard players add #bgap m.tmp 1",
+    "execute if score #bgap m.tmp matches 4.. run scoreboard players set #bgap m.tmp 0",
+    "execute unless score #bgap m.tmp matches 0 run return 0",
+    'execute as @a if items entity @s weapon.mainhand *[minecraft:custom_data~{metiers_outil:"k"}] at @s run function metiers:baguette/apercu']))
 # pas de 0,1 bloc, 9 blocs au plus ; le marker garde la dernière case libre traversée
 w(BG + "rayon.mcfunction", "\n".join([
     "scoreboard players add #pas m.tmp 1",
@@ -63,11 +79,11 @@ w(BG + "touche.mcfunction", "\n".join([
     "scoreboard players operation #hx m.tmp -= #bx m.tmp", "scoreboard players operation #hy m.tmp -= #by m.tmp",
     "scoreboard players operation #hz m.tmp -= #bz m.tmp",
     # premier pas du rayon déjà dans un bloc : pas de case libre connue
-    f"execute if score #pas m.tmp matches 1 run return run {tr('Recule un peu : la baguette a besoin de voir la face.', 'red')}",
+    f"execute if score #pas m.tmp matches 1 run return run execute if score #ap m.tmp matches 0 run {tr('Recule un peu : la baguette a besoin de voir la face.', 'red')}",
     # bloc refusé
-    f"execute if data block ~ ~ ~ x run return run title @s actionbar {{\"text\":\"Ce bloc ne se copie pas (bloc avec un contenu).\",\"color\":\"red\"}}",
-    f"execute if block ~ ~ ~ #{NS}:baguette_interdit run return run title @s actionbar {{\"text\":\"Ce bloc ne se copie pas à la baguette.\",\"color\":\"red\"}}",
-    f"execute if block ~ ~ ~ #minecraft:slabs[type=double] run return run title @s actionbar {{\"text\":\"Pas de dalles doubles à la baguette.\",\"color\":\"red\"}}",
+    f"execute if data block ~ ~ ~ x run return run execute if score #ap m.tmp matches 0 run title @s actionbar {{\"text\":\"Ce bloc ne se copie pas (bloc avec un contenu).\",\"color\":\"red\"}}",
+    f"execute if block ~ ~ ~ #{NS}:baguette_interdit run return run execute if score #ap m.tmp matches 0 run title @s actionbar {{\"text\":\"Ce bloc ne se copie pas à la baguette.\",\"color\":\"red\"}}",
+    f"execute if block ~ ~ ~ #minecraft:slabs[type=double] run return run execute if score #ap m.tmp matches 0 run title @s actionbar {{\"text\":\"Pas de dalles doubles à la baguette.\",\"color\":\"red\"}}",
     # objet correspondant (Toucher de soie)
     "kill @e[type=minecraft:item_display,tag=metiers.bgloot]",
     'summon minecraft:item_display ~0.5 ~0.5 ~0.5 {Tags:["metiers.bgloot"]}',
@@ -75,7 +91,7 @@ w(BG + "touche.mcfunction", "\n".join([
     f"data remove storage {NS}:bg id",
     f"data modify storage {NS}:bg id set from entity @e[type=minecraft:item_display,tag=metiers.bgloot,limit=1] item.id",
     "kill @e[type=minecraft:item_display,tag=metiers.bgloot]",
-    f"execute unless data storage {NS}:bg id run return run title @s actionbar {{\"text\":\"Ce bloc ne se copie pas à la baguette.\",\"color\":\"red\"}}",
+    f"execute unless data storage {NS}:bg id run return run execute if score #ap m.tmp matches 0 run title @s actionbar {{\"text\":\"Ce bloc ne se copie pas à la baguette.\",\"color\":\"red\"}}",
     # taille selon le palier de l'outil : 3x3, 5x5 (palier 4), 7x7 (7), 9x9 (10) ; +1 avec Charpentier, 9x9 au plus
     'execute store result score #pal m.tmp run data get entity @s SelectedItem.components."minecraft:custom_data".palier',
     "scoreboard players set #wr m.tmp 1",
@@ -86,18 +102,26 @@ w(BG + "touche.mcfunction", "\n".join([
     "execute if score #wr m.tmp matches 5.. run scoreboard players set #wr m.tmp 4",
     f"function {NB}stock with storage {NS}:bg",
     "execute if entity @s[gamemode=creative] run scoreboard players set #reste m.tmp 9999",
-    f"execute if score #reste m.tmp matches ..0 run return run title @s actionbar {{\"text\":\"Il te faut ce bloc dans ton inventaire.\",\"color\":\"red\"}}",
+    f"execute if score #reste m.tmp matches ..0 run return run execute if score #ap m.tmp matches 0 run title @s actionbar {{\"text\":\"Il te faut ce bloc dans ton inventaire.\",\"color\":\"red\"}}",
     "scoreboard players set #poses m.tmp 0"] +
     [f"execute if score #hx m.tmp matches {dx} if score #hy m.tmp matches {dy} if score #hz m.tmp matches {dz} run function {NB}face_{nom}"
      for nom, (dx, dy, dz) in (("est", (1, 0, 0)), ("ouest", (-1, 0, 0)), ("haut", (0, 1, 0)), ("bas", (0, -1, 0)), ("sud", (0, 0, 1)), ("nord", (0, 0, -1)))] +
-    [f"execute if score #poses m.tmp matches 0 run return run title @s actionbar {{\"text\":\"Rien à prolonger ici (place libre ou face nette).\",\"color\":\"gray\"}}",
+    ["execute if score #ap m.tmp matches 1 if score #poses m.tmp matches 1.. run title @s actionbar [{\"text\":\"Baguette : \",\"color\":\"#C08850\"},{\"score\":{\"name\":\"#poses\",\"objective\":\"m.tmp\"},\"color\":\"white\"},{\"text\":\" blocs au clic droit\",\"color\":\"#C08850\"}]",
+     "execute if score #ap m.tmp matches 1 run return 0",
+     f"execute if score #poses m.tmp matches 0 run return run execute if score #ap m.tmp matches 0 run title @s actionbar {{\"text\":\"Rien à prolonger ici (place libre ou face nette).\",\"color\":\"gray\"}}",
      f"execute store result storage {NS}:bg n int 1 run scoreboard players get #poses m.tmp",
      f"execute unless entity @s[gamemode=creative] run function {NB}payer with storage {NS}:bg",
      "playsound minecraft:block.amethyst_block.chime master @a ~ ~ ~ 1 1.2",
      'title @s actionbar [{"text":"Baguette : ","color":"#C08850"},{"score":{"name":"#poses","objective":"m.tmp"},"color":"white"},{"text":" blocs posés","color":"#C08850"}]']))
 w(BG + "stock.mcfunction", "$execute store result score #reste m.tmp run clear @s $(id) 0")
 w(BG + "payer.mcfunction", "$clear @s $(id) $(n)")
+_COINS = [(x, y, z) for x in (0.05, 0.5, 0.95) for y in (0.05, 0.5, 0.95) for z in (0.05, 0.5, 0.95)
+          if [x, y, z].count(0.5) <= 1]   # 8 coins et 12 milieux d'arête : le contour du bloc
+w(BG + "pose_apercu.mcfunction", "\n".join(
+    [f"particle minecraft:dust{{color:[0.95,0.75,0.35],scale:0.55}} ~{x} ~{y} ~{z} 0 0 0 0 1 force @s" for x, y, z in _COINS] +
+    ["scoreboard players remove #reste m.tmp 1", "scoreboard players add #poses m.tmp 1"]))
 w(BG + "pose.mcfunction", "\n".join([
+    f"execute if score #ap m.tmp matches 1 run return run function {NB}pose_apercu",
     "$clone ~$(sx) ~$(sy) ~$(sz) ~$(sx) ~$(sy) ~$(sz) ~ ~ ~",
     "scoreboard players remove #reste m.tmp 1", "scoreboard players add #poses m.tmp 1",
     "particle minecraft:wax_on ~0.5 ~0.5 ~0.5 0.3 0.3 0.3 0 3"]))
@@ -133,3 +157,4 @@ w(BG + "echange.mcfunction", "\n".join([
 add_lines(F + "refonte/joueur.mcfunction", [
     f"execute if score #quatre m.timer matches 0 if items entity @s container.* {_VT} run function {NS}:baguette/echange",
     f"execute if score #quatre m.timer matches 0 if items entity @s weapon.offhand {_VT} run function {NS}:baguette/echange"])
+add_lines(F + "tick.mcfunction", [f"function {NS}:baguette/apercu_tick"])   # 07/12/2026 : aperçu de la baguette

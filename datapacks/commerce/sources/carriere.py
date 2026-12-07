@@ -1,0 +1,150 @@
+# -*- coding: utf-8 -*-
+# Carrière (07/12/2026), objet de l'Atelier n° 4 (pose, casse et limite d'une par joueur : atelier.py).
+# Elle creuse tout son chunk (16 x 16) sous elle, couche par couche, du bloc sous elle jusqu'au fond du monde, et range
+# ce que donnerait une pioche (sans Toucher de soie ni Fortune) dans le coffre ou le tonneau posé sur elle.
+#   - 4 blocs par seconde, 8 au niveau 2, 16 au niveau 3 (amélioration achetée par le joueur, gardée s'il la déplace).
+#   - Filtre comme l'entonnoir (data.m, data.f du marqueur) : ce qui n'est pas gardé est détruit.
+#   - Jamais touchés : bedrock et blocs incassables, blocs avec un contenu (coffres, fours, spawners...), blocs portant
+#     un marqueur (objets de l'Atelier, coffres [Privé]). L'eau et la lave sont bouchées à la pierre taillée.
+#   - Coffre absent ou plein (dernière case occupée) : elle attend.
+#   - Cassée puis reposée dans le même chunk, elle reprend où elle en était (stockage commerce:q c).
+#   - Elle ne tourne que si son chunk est chargé (joueur à côté, ou Chargeur de chunk).
+# Exécuté par atelier.py (partage w, wj, F, NS, S, A, ATL, say, GIVE).
+Q = F + "carriere/"
+NQ = f"{NS}:carriere/"
+PRIX_NIV = {2: (60000, 0), 3: (180000, 10)}
+VITESSE = {1: 4, 2: 8, 3: 16}
+BUDGET = 512          # cases regardées par seconde au plus (l'air ne compte pas dans la vitesse)
+
+wj(f"data/{NS}/tags/block/carriere_coffres.json", {"values": ["minecraft:chest", "minecraft:trapped_chest", "minecraft:barrel"]})
+wj(f"data/{NS}/tags/block/carriere_vide.json", {"values": ["minecraft:air", "minecraft:cave_air", "minecraft:void_air"]})
+wj(f"data/{NS}/tags/block/carriere_fluides.json", {"values": ["minecraft:water", "minecraft:lava", "minecraft:bubble_column"]})
+wj(f"data/{NS}/tags/block/carriere_jamais.json", {"values": [
+    "minecraft:bedrock", "minecraft:barrier", "minecraft:light", "minecraft:structure_void", "minecraft:reinforced_deepslate",
+    "minecraft:end_portal_frame", "minecraft:end_portal", "minecraft:end_gateway", "minecraft:nether_portal", "minecraft:obsidian",
+    "minecraft:crying_obsidian", "minecraft:respawn_anchor", "minecraft:budding_amethyst", "minecraft:dragon_egg",
+    "minecraft:moving_piston", "minecraft:piston_head", "minecraft:fire", "minecraft:soul_fire", "#minecraft:portals"]})
+
+add_obj = ["scoreboard objectives add c.qy dummy", "scoreboard objectives add c.qi dummy", "scoreboard objectives add c.qfin dummy",
+           "scoreboard objectives add c.qlv dummy", "scoreboard objectives add c.qmsg dummy"]
+w(Q + "load.mcfunction", add_obj)
+
+# ---------------------------------------------------------------- pose (exécuté comme le marqueur, à sa position)
+w(Q + "installer.mcfunction", [
+    "execute store result score #y c.t run data get entity @s Pos[1]",
+    "execute store result entity @s data.px int 1 run data get entity @s Pos[0]",
+    "execute store result entity @s data.py int 1 run scoreboard players get #y c.t",
+    "execute store result entity @s data.pz int 1 run data get entity @s Pos[2]",
+    f"{S} add #y c.t 1", "execute store result entity @s data.cy int 1 run scoreboard players get #y c.t",
+    f"{S} remove #y c.t 2", "scoreboard players operation @s c.qy = #y c.t",
+    f"{S} set @s c.qi 0", f"{S} set @s c.qfin 0", f"{S} set @s c.qlv 1",
+    "data modify entity @s data.m set value 0", "data modify entity @s data.f set value []",
+    f"function {NQ}reprendre with entity @s data",
+    say("Carrière posée. Mets un coffre ou un tonneau dessus : elle creuse tout le chunk en dessous et le remplit. Filtre et amélioration dans l’Atelier.", "light_purple", "@p")])
+w(Q + "reprendre.mcfunction", [
+    f"$execute unless data storage {NS}:q c[{{x:$(x),z:$(z)}}] run return 0",
+    f"$execute store result score @s c.qy run data get storage {NS}:q c[{{x:$(x),z:$(z)}}].y",
+    f"$execute store result score @s c.qi run data get storage {NS}:q c[{{x:$(x),z:$(z)}}].i",
+    f"$data modify entity @s data.m set from storage {NS}:q c[{{x:$(x),z:$(z)}}].m",
+    f"$data modify entity @s data.f set from storage {NS}:q c[{{x:$(x),z:$(z)}}].f",
+    f"$data remove storage {NS}:q c[{{x:$(x),z:$(z)}}]",
+    # on ne remonte jamais au-dessus du bloc sous la carrière
+    "execute store result score #y c.t run data get entity @s data.py",
+    f"{S} remove #y c.t 1",
+    "execute if score @s c.qy > #y c.t run scoreboard players operation @s c.qy = #y c.t",
+    say("Elle reprend là où elle s’était arrêtée dans ce chunk.", "gray", "@p")])
+# casse (comme le marqueur) : on garde l'avancement du chunk
+w(Q + "sauver.mcfunction", [
+    f"execute unless data storage {NS}:q c run data modify storage {NS}:q c set value []",
+    f"data modify storage {NS}:t qs set value {{}}",
+    f"data modify storage {NS}:t qs.x set from entity @s data.x", f"data modify storage {NS}:t qs.z set from entity @s data.z",
+    f"execute store result storage {NS}:t qs.y int 1 run {S} get @s c.qy",
+    f"execute store result storage {NS}:t qs.i int 1 run {S} get @s c.qi",
+    f"data modify storage {NS}:t qs.m set from entity @s data.m", f"data modify storage {NS}:t qs.f set from entity @s data.f",
+    f"function {NQ}sauver_m with storage {NS}:t qs",
+    f"data modify storage {NS}:q c append from storage {NS}:t qs"])
+w(Q + "sauver_m.mcfunction", f"$data remove storage {NS}:q c[{{x:$(x),z:$(z)}}]")
+
+# ---------------------------------------------------------------- chaque seconde
+w(Q + "seconde.mcfunction", f"execute as @e[{ATL},tag=commerce.atl4] at @s run function {NQ}une")
+w(Q + "une.mcfunction", [
+    "execute if score @s c.qfin matches 1 run return 0",
+    # niveau : celui du propriétaire s'il est là (gardé sur le marqueur sinon)
+    f"{S} operation #o c.t = @s c.own", f"{S} operation #lv c.t = @s c.qlv",
+    f"execute as @a if score @s m.id = #o c.t if score @s c.qlv matches 2.. run {S} operation #lv c.t = @s c.qlv",
+    f"{S} operation @s c.qlv = #lv c.t",
+    f"execute unless block ~ ~1 ~ #{NS}:carriere_coffres run return run function {NQ}attente {{m:\"Pose un coffre ou un tonneau sur ta Carrière.\"}}",
+    f"execute if items block ~ ~1 ~ container.26 * run return run function {NQ}attente {{m:\"Le coffre de ta Carrière est plein.\"}}",
+    f"{S} set @s c.qmsg 0",
+    f"{S} set #q c.t {VITESSE[1]}"] +
+    [f"execute if score #lv c.t matches {n} run {S} set #q c.t {v}" for n, v in VITESSE.items() if n > 1] + [
+    f"{S} set #chk c.t {BUDGET}",
+    "execute store result score #qm c.t run data get entity @s data.m",
+    f"data modify storage {NS}:t QF set value []", f"data modify storage {NS}:t QF set from entity @s data.f",
+    f"data modify storage {NS}:t q set value {{}}",
+    f"data modify storage {NS}:t q.px set from entity @s data.px", f"data modify storage {NS}:t q.pz set from entity @s data.pz",
+    f"data modify storage {NS}:t q.cy set from entity @s data.cy",
+    "execute store result score #cx c.t run data get entity @s data.x", "execute store result score #cz c.t run data get entity @s data.z",
+    f"function {NQ}pas"])
+# message au propriétaire une fois par minute au plus
+w(Q + "attente.mcfunction", [
+    f"{S} add @s c.qmsg 1", "execute if score @s c.qmsg matches 61.. run scoreboard players set @s c.qmsg 1",
+    "execute unless score @s c.qmsg matches 1 run return 0",
+    f"$execute as @a if score @s m.id = #o c.t run title @s actionbar {{text:\"$(m)\",color:\"light_purple\"}}"])
+w(Q + "pas.mcfunction", [
+    "execute unless score #q c.t matches 1.. run return 0",
+    "execute unless score #chk c.t matches 1.. run return 0",
+    f"execute if score @s c.qy matches ..-65 run return run function {NQ}fini",
+    f"{S} remove #chk c.t 1",
+    "scoreboard players operation #x c.t = @s c.qi", f"{S} set #16 c.t 16", "scoreboard players operation #x c.t %= #16 c.t",
+    "scoreboard players operation #x c.t += #cx c.t",
+    "scoreboard players operation #z c.t = @s c.qi", "scoreboard players operation #z c.t /= #16 c.t",
+    "scoreboard players operation #z c.t += #cz c.t",
+    f"execute store result storage {NS}:t q.x int 1 run {S} get #x c.t",
+    f"execute store result storage {NS}:t q.y int 1 run {S} get @s c.qy",
+    f"execute store result storage {NS}:t q.z int 1 run {S} get #z c.t",
+    f"function {NQ}miner with storage {NS}:t q",
+    f"{S} add @s c.qi 1",
+    "execute if score @s c.qi matches 256.. run scoreboard players remove @s c.qy 1",
+    "execute if score @s c.qi matches 256.. run scoreboard players set @s c.qi 0",
+    f"function {NQ}pas"])
+w(Q + "miner.mcfunction", f"$execute positioned $(x) $(y) $(z) run function {NQ}bloc with storage {NS}:t q")
+w(Q + "bloc.mcfunction", [
+    f"execute if block ~ ~ ~ #{NS}:carriere_vide run return 0",
+    f"execute if block ~ ~ ~ #{NS}:carriere_jamais run return 0",
+    "execute if data block ~ ~ ~ x run return 0",
+    "execute align xyz positioned ~0.5 ~0.5 ~0.5 if entity @e[type=minecraft:marker,distance=..0.6] run return 0",
+    f"execute if block ~ ~ ~ #{NS}:carriere_fluides run return run setblock ~ ~ ~ minecraft:cobblestone",
+    f"{S} remove #q c.t 1",
+    f"{S} set #garde c.t 1",
+    f"execute unless score #qm c.t matches 0 run function {NQ}tri",
+    "$execute if score #garde c.t matches 1 run loot insert $(px) $(cy) $(pz) mine ~ ~ ~ minecraft:netherite_pickaxe",
+    "setblock ~ ~ ~ minecraft:air",
+    "particle minecraft:cloud ~0.5 ~0.5 ~0.5 0.2 0.2 0.2 0 1"])
+# filtre : on regarde ce que lâcherait le bloc (première pile)
+w(Q + "tri.mcfunction", [
+    'summon minecraft:item_display ~0.5 ~0.5 ~0.5 {Tags:["commerce.qloot"]}',
+    'loot replace entity @e[type=minecraft:item_display,tag=commerce.qloot,limit=1] contents mine ~ ~ ~ minecraft:netherite_pickaxe',
+    f"data modify storage {NS}:t qd set value {{i:\"\"}}",
+    f"data modify storage {NS}:t qd.i set string entity @e[type=minecraft:item_display,tag=commerce.qloot,limit=1] item.id 10",
+    "kill @e[type=minecraft:item_display,tag=commerce.qloot]",
+    f"{S} set #in c.t 0", f"function {NQ}tri_m with storage {NS}:t qd",
+    f"execute if score #qm c.t matches 1 if score #in c.t matches 0 run {S} set #garde c.t 0",
+    f"execute if score #qm c.t matches 2 if score #in c.t matches 1 run {S} set #garde c.t 0"])
+w(Q + "tri_m.mcfunction", f'$execute if data storage {NS}:t QF[{{i:"$(i)"}}] run scoreboard players set #in c.t 1')
+w(Q + "fini.mcfunction", [
+    f"{S} set @s c.qfin 1",
+    f"execute as @a if score @s m.id = #o c.t run " + say("Ta Carrière a creusé tout son chunk jusqu’au fond. Casse-la et pose-la ailleurs.", "light_purple")])
+# ---------------------------------------------------------------- amélioration (8005, exécuté comme le joueur)
+AM = [f"execute unless score @s c.qlv matches 1.. run {S} set @s c.qlv 1",
+      "execute if score @s c.qlv matches 3.. run return run " + say("Ta Carrière est déjà au niveau maximal (16 blocs par seconde).", "yellow")]
+for n, (prix, ecl) in PRIX_NIV.items():
+    cond = f"execute if score @s c.qlv matches {n - 1}"
+    AM.append(f"{cond} unless score @s c.ecus matches {prix}.. run return run " + say(f"Le niveau {n} coûte {prix} Écus" + (f" et {ecl} éclats de boss." if ecl else "."), "red"))
+    if ecl:
+        AM.append(f"{cond} unless score @s m.ecl matches {ecl}.. run return run " + say(f"Le niveau {n} coûte aussi {ecl} éclats de boss.", "red"))
+    AM.append(f"{cond} run return run function {NQ}niveau_{n}")
+    w(Q + f"niveau_{n}.mcfunction", [f"{S} remove @s c.ecus {prix}", f"{S} add @s c.ta {prix}"] + ([f"{S} remove @s m.ecl {ecl}"] if ecl else []) + [
+        f"{S} set @s c.qlv {n}", "playsound minecraft:block.anvil.use master @s ~ ~ ~ 0.8 1.2",
+        say(f"Carrière niveau {n} : {VITESSE[n]} blocs par seconde (aussi si tu la déplaces).", "green"), f"function {NS}:atelier/page"])
+w(Q + "ameliorer.mcfunction", AM)
