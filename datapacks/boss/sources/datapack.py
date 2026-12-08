@@ -160,7 +160,10 @@ fn("ev/declencher", [
     "execute if entity @e[tag=hr.c.croque] run scoreboard players set #occupe bs.tmp 1",
     "execute if score #id bs.w matches 1.. run scoreboard players set #occupe bs.tmp 1",
     "execute if score #occupe bs.tmp matches 1 run return run scoreboard players set #t bs.ev 300",
-    "execute unless score #force bs.ev matches 1..2 store result score #boss bs.ev run random value 1..2",
+    # 08/12/2026 : chacun son tour (avant : tirage au sort, le Corbeau pouvait ne jamais tomber) ; #dern = dernier joué
+    "execute unless score #force bs.ev matches 1..2 run scoreboard players set #boss bs.ev 2",
+    "execute unless score #force bs.ev matches 1..2 if score #dern bs.ev matches 2 run scoreboard players set #boss bs.ev 1",
+    "scoreboard players operation #dern bs.ev = #boss bs.ev",
     "execute if score #force bs.ev matches 1..2 run scoreboard players operation #boss bs.ev = #force bs.ev",
     "scoreboard players set #force bs.ev 0",
     f"function {NS}:ev/ouvrir"])
@@ -1144,7 +1147,15 @@ fn("intervalle", ["$scoreboard players set #min bs.ev $(min)", "$scoreboard play
                   dire("@s", ("Nouvel intervalle enregistré, minuteur relancé.", "gray"))])
 fn("prochain", ["scoreboard players operation #mn bs.tmp = #t bs.ev", "scoreboard players operation #mn bs.tmp /= #60 bs.tmp",
                 dire("@s", ("Prochain boss dans ", "gray"), {"score": {"name": "#mn", "objective": "bs.tmp"}, "color": "yellow"},
-                     (" min de jeu (avec au moins un joueur connecté).", "gray"))])
+                     (" min de jeu (avec au moins un joueur connecté).", "gray")),
+                # 08/12/2026 : ce qui peut le retenir (il attend alors 5 min et réessaie)
+                "execute unless score #on bs.ev matches 1 run " + dire("@s", ("Les événements automatiques sont coupés (/function boss:marche).", "red")),
+                "execute unless score #dern bs.ev matches 2 run " + dire("@s", ("Le prochain sera le Corbeau-Épouvantail.", "gray")),
+                "execute if score #dern bs.ev matches 2 run " + dire("@s", ("Le prochain sera le Grimoire Vivant.", "gray")),
+                "execute if score #actif m.boss matches 1 run " + dire("@s", ("En attente : un boss de Métiers est en cours.", "red")),
+                "execute if score #compte m.boss matches 1.. run " + dire("@s", ("En attente : un boss de Métiers est annoncé.", "red")),
+                "execute if entity @e[tag=hr.c.croque] run " + dire("@s", ("En attente : le Croque-mitaine est en vie.", "red")),
+                "execute if score #id bs.w matches 1.. run " + dire("@s", ("En attente : un boss sauvage est en vie.", "red"))])
 fn("desinstaller", [f"execute if score #etat bs.ev matches 1.. run function {NS}:ev/cloture",
                     "kill @e[tag=bs.w]", "bossbar remove boss:sauvage",
                     *[f"scoreboard objectives remove {o}" for o in ("bs.w", "bs.wid", "bs.wx", "bs.wy", "bs.wz", "bs.seau", "bs.para")],
