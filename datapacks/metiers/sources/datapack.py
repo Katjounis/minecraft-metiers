@@ -653,6 +653,7 @@ L += [f"scoreboard objectives add m.{j}_raw dummy" for j in DIV]
 L += ["scoreboard objectives add m.n_now dummy", "scoreboard objectives add m.n_prev dummy"]
 L += [f"scoreboard objectives add m.p_{o} dummy" for o in ("serie", "timer", "mul", "aff", "pluie", "nuit", "ocean", "legok")]
 L += [f"scoreboard objectives add m.p_l{i} dummy" for i in range(1, 11)]
+L += ["scoreboard objectives add m.p_legn dummy"]   # 08/12/2026 : nombre de carnets complétés
 L += ["scoreboard objectives add m.b0 dummy", "scoreboard objectives add m.afk dummy", "scoreboard objectives add m.yaw dummy",
       "scoreboard objectives add m.yawp dummy", "scoreboard players set #2000 m.const 2000"]
 L += ["scoreboard objectives add m.arm dummy", "scoreboard objectives add m.acd dummy", "scoreboard objectives add m.aser dummy"]
@@ -2201,18 +2202,10 @@ for i, (nom, base, col) in enumerate(LEGENDES, 1):
     LG.append(f"execute if score #f m.tmp matches {i} run function {NS}:p/leg_{i}")
 w(F + "p/legende.mcfunction", "\n".join(LG))
 CK = ["scoreboard players set @s m.tmp 0"] + [f"execute if score @s m.p_l{i} matches 1 run scoreboard players add @s m.tmp 1" for i in range(1, 11)]
-# 08/12/2026 : récompense du carnet complet bien plus forte (5 000 XP avant) ; m.p_legok 2 = nouvelle récompense reçue
-CK += ["execute if score @s m.p_legok matches 1.. run return 0",
-       "execute unless score @s m.tmp matches 10 run return 0",
-       "scoreboard players set @s m.p_legok 2",
-       "give @s minecraft:enchanted_golden_apple 5", "give @s minecraft:netherite_ingot 3", "give @s minecraft:heart_of_the_sea 1",
-       "scoreboard players add @s m.p_bal 30000",
-       "execute if score @s c.ecus matches -2147483648.. run scoreboard players add @s c.ecus 50000",
-       "execute if score @s m.ecl matches -2147483648.. run scoreboard players add @s m.ecl 5",
-       'tellraw @a ' + PREFIX + ',{"selector":"@s","color":"white"},{"text":" a complété le Carnet du pêcheur : les 10 légendes ! ","color":"aqua","bold":true}]',
-       "execute as @a at @s run playsound minecraft:ui.toast.challenge_complete master @s ~ ~ ~ 1 0.6"]
-w(F + "p/carnet_check.mcfunction", "\n".join(CK))
-w(F + "p/carnet_bonus.mcfunction", '# 08/12/2026 : le carnet complet rapporte beaucoup plus ; ceux qui l\'avaient déjà fini reçoivent la différence une fois\nscoreboard players set @s m.p_legok 2\nscoreboard players add @s m.p_bal 25000\nexecute if score @s c.ecus matches -2147483648.. run scoreboard players add @s c.ecus 50000\nexecute if score @s m.ecl matches -2147483648.. run scoreboard players add @s m.ecl 5\ntellraw @s [{"text":"[Métiers] ","color":"gold"},{"text":"Ton Carnet du pêcheur complet rapporte maintenant plus : +25 000 XP Pêcheur, +50 000 Écus et +5 éclats de boss.","color":"aqua"}]')
+# 08/12/2026 : carnet complétable plusieurs fois (2 500 XP, 50 000 Écus, 5 éclats ; objets la première fois)
+w(F + "p/carnet_check.mcfunction", '# 08/12/2026 : carnet complétable plusieurs fois. Chaque fois : 2 500 XP Pêcheur, 50 000 Écus, 5 éclats de boss,\n# puis les 10 espèces repartent à zéro. Les objets (pommes de Notch, netherite, cœur de la mer) : la première fois seulement.\nscoreboard players set @s m.tmp 0\nexecute if score @s m.p_l1 matches 1 run scoreboard players add @s m.tmp 1\nexecute if score @s m.p_l2 matches 1 run scoreboard players add @s m.tmp 1\nexecute if score @s m.p_l3 matches 1 run scoreboard players add @s m.tmp 1\nexecute if score @s m.p_l4 matches 1 run scoreboard players add @s m.tmp 1\nexecute if score @s m.p_l5 matches 1 run scoreboard players add @s m.tmp 1\nexecute if score @s m.p_l6 matches 1 run scoreboard players add @s m.tmp 1\nexecute if score @s m.p_l7 matches 1 run scoreboard players add @s m.tmp 1\nexecute if score @s m.p_l8 matches 1 run scoreboard players add @s m.tmp 1\nexecute if score @s m.p_l9 matches 1 run scoreboard players add @s m.tmp 1\nexecute if score @s m.p_l10 matches 1 run scoreboard players add @s m.tmp 1\nexecute unless score @s m.tmp matches 10 run return 0\nexecute unless score @s m.p_legok matches 1.. run function metiers:p/carnet_premier\nscoreboard players set @s m.p_legok 2\nscoreboard players add @s m.p_legn 1\nscoreboard players add @s m.p_bal 2500\nexecute if score @s c.ecus matches -2147483648.. run scoreboard players add @s c.ecus 50000\nexecute if score @s m.ecl matches -2147483648.. run scoreboard players add @s m.ecl 5\nscoreboard players set @s m.p_l1 0\nscoreboard players set @s m.p_l2 0\nscoreboard players set @s m.p_l3 0\nscoreboard players set @s m.p_l4 0\nscoreboard players set @s m.p_l5 0\nscoreboard players set @s m.p_l6 0\nscoreboard players set @s m.p_l7 0\nscoreboard players set @s m.p_l8 0\nscoreboard players set @s m.p_l9 0\nscoreboard players set @s m.p_l10 0\ntellraw @a [{"text":"[Métiers] ","color":"gold"},{"selector":"@s","color":"white"},{"text":" a complété le Carnet du pêcheur (","color":"aqua","bold":true},{"score":{"name":"@s","objective":"m.p_legn"},"color":"white","bold":true},{"text":"e fois) : les 10 légendes !","color":"aqua","bold":true}]\ntellraw @s [{"text":"[Métiers] ","color":"gold"},{"text":"Carnet complet : +2 500 XP Pêcheur, +50 000 Écus, +5 éclats de boss. Le carnet repart à zéro : retrouve les 10 légendes pour le compléter encore.","color":"aqua"}]\nexecute as @a at @s run playsound minecraft:ui.toast.challenge_complete master @s ~ ~ ~ 1 0.6')
+w(F + "p/carnet_premier.mcfunction", 'give @s minecraft:enchanted_golden_apple 5\ngive @s minecraft:netherite_ingot 3\ngive @s minecraft:heart_of_the_sea 1')
+w(F + "p/carnet_bonus.mcfunction", '# 08/12/2026 : ceux qui avaient déjà fini le carnet (ancienne récompense) : Écus et éclats une fois, et le carnet repart à zéro\nscoreboard players set @s m.p_legok 2\nscoreboard players add @s m.p_legn 1\nexecute if score @s c.ecus matches -2147483648.. run scoreboard players add @s c.ecus 50000\nexecute if score @s m.ecl matches -2147483648.. run scoreboard players add @s m.ecl 5\nscoreboard players set @s m.p_l1 0\nscoreboard players set @s m.p_l2 0\nscoreboard players set @s m.p_l3 0\nscoreboard players set @s m.p_l4 0\nscoreboard players set @s m.p_l5 0\nscoreboard players set @s m.p_l6 0\nscoreboard players set @s m.p_l7 0\nscoreboard players set @s m.p_l8 0\nscoreboard players set @s m.p_l9 0\nscoreboard players set @s m.p_l10 0\ntellraw @s [{"text":"[Métiers] ","color":"gold"},{"text":"Le Carnet du pêcheur se complète maintenant plusieurs fois : +50 000 Écus et +5 éclats pour ton carnet déjà fini, et il repart à zéro.","color":"aqua"}]')
 TRES = ["shipwreck_treasure", "buried_treasure", "ancient_city", "ruined_portal", "underwater_ruin_big", "desert_pyramid"]
 TR = ["execute store result score #f m.tmp run random value 1..6"]
 TR += [f"execute if score #f m.tmp matches {i} run loot give @s loot minecraft:chests/{t}" for i, t in enumerate(TRES, 1)]
@@ -2235,7 +2228,7 @@ w(F + "p/carnet_dialog.mcfunction",
   '$dialog show @s {type:"minecraft:notice",title:{text:"Carnet du pêcheur",color:"aqua",bold:true},can_close_with_escape:true,pause:false,'
   'body:[{type:"minecraft:plain_message",width:300,contents:[{text:"Légendes trouvées : $(nb)/10\\n\\n",color:"yellow"},' + lignes + ']},'
   '{type:"minecraft:plain_message",width:300,contents:{text:"Chaque prise a une chance d\'être légendaire (2 % au niveau 1, 12 % au niveau 100). '
-  'Collection complète : 5 pommes de Notch, 3 lingots de netherite, un cœur de la mer, 30 000 XP Pêcheur, 50 000 Écus et 5 éclats de boss. Chaque légende : 300 XP.",color:"gray"}}],'
+  'Collection complète : 5 pommes de Notch, 3 lingots de netherite, un cœur de la mer (la première fois), puis à chaque fois 2 500 XP Pêcheur, 50 000 Écus et 5 éclats de boss. Il se complète plusieurs fois. Chaque légende : 300 XP.",color:"gray"}}],'
   'action:{label:"Retour",width:150,action:{type:"run_command",command:"trigger metiers set 25"}}}')
 
 # =====================================================================

@@ -106,8 +106,8 @@ PAGES["c2"] = [titre("Créatures à moins de 5 XP")] + groupes([(x, spr("i", f"{
 w_peche = [s for s in jobs["p"]["src"] if s[0].endswith("fish_caught")][0][1]
 PAGES["p"] = case(f"{w_peche} XP", spr("i", "cod"), "Chaque prise") + case("+0,5", spr("i", "water_bucket"), "Sous la pluie") + \
     case("+0,5", spr("i", "clock_00"), "La nuit") + case("+0,5", spr("i", "heart_of_the_sea"), "En océan") + \
-    case("+0,5 à +2", spr("i", "fishing_rod"), "Série de prises") + case("+50 XP", spr("i", "tropical_fish"), "Prise légendaire") + \
-    case("+500 XP", spr("i", "book"), "Carnet complet") + [
+    case("+0,5 à +2", spr("i", "fishing_rod"), "Série de prises") + case("+300 XP", spr("i", "tropical_fish"), "Prise légendaire") + \
+    case("+2 500 XP", spr("i", "book"), "Carnet complet") + [
     note(f"Multiplicateurs additionnés : la nuit, sous la pluie, en océan, 8e prise d’affilée = x4,5, soit {int(w_peche * 4.5)} XP. "
          "Série : +0,5 dès 3 prises rapprochées, +1 dès 5, +2 dès 8. Légendaire : 2 % au niveau 0, 12 % au niveau 100. "
          "Coffre des profondeurs : 1 % à 6 %, sans XP mais avec un butin de trésor.")]
