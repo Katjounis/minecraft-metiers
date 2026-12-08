@@ -235,9 +235,10 @@ for k, b, nom, col, prix, ecl, desc in GADGETS:
     ACTS.append(f'{{label:{L(spr(b), T(" " + COURT[k], col, True))},width:150,tooltip:{{text:"{desc}\\nPrix : {cout}"}},'
                 f'action:{{type:"run_command",command:"trigger commerce set {8000 + k}"}}}}')
 ACTS += [f'{{label:{L(spr("lead"), T(" Capsule de capture", "green", True))},width:150,tooltip:{{text:"{CAP_DESC}\\nPrix : {CAP_PRIX_TXT}"}},action:{{type:"run_command",command:"trigger commerce set 8090"}}}}',
-         f'{{label:{L(spr("observer"), T(" Améliorer ma Carrière", "light_purple"))},width:150,tooltip:{{text:"Niveau 2 : 8 blocs/s (60 000 Écus). Niveau 3 : 16 blocs/s (180 000 Écus + 10 éclats)."}},action:{{type:"run_command",command:"trigger commerce set 8005"}}}}',
+         f'{{label:{L(spr("observer"), T(" Améliorer ma Carrière", "light_purple"))},width:150,tooltip:{{text:"Niveau 2 : 8 blocs/s (60 000 Écus). Niveau 3 : 16 blocs/s (180 000 Écus + 10 éclats)."}},action:{{type:"run_command",command:"trigger commerce set 8085"}}}}',
          f'{{label:{L(spr("stonecutter"), T(" Améliorer mon Tueur", "red"))},width:150,tooltip:{{text:"Regarde ton Tueur de monstres (6 blocs au plus), puis clique : Tranchant, Butin, Portée, Aura de feu, Expérience."}},action:{{type:"run_command",command:"trigger commerce set 8070"}}}}',
          f'{{label:{L(spr("hopper"), T(" Filtre", "white"))},width:150,tooltip:{{text:"Regarde ton Entonnoir aspirateur ou ta Carrière, puis clique : choisis ce qu’il garde ou non."}},action:{{type:"run_command",command:"trigger commerce set 8020"}}}}',
+         f'{{label:{L(spr("emerald"), T(" Revendre l’objet en main", "green"))},width:150,tooltip:{{text:"Prends en main un objet de l’Atelier (pas encore posé, ou cassé pour le récupérer), puis clique : prix rendu en entier, éclats et améliorations du Tueur compris."}},action:{{type:"run_command",command:"trigger commerce set 8086"}}}}',
          f'{{label:{L(spr("oak_sign"), T(" Les panneaux", "white"))},width:150,tooltip:{{text:"[Privé], [Guilde], [Vente], [SELL] : coffres privés, de guilde, magasins et coffres de vente."}},action:{{type:"run_command",command:"trigger commerce set 8010"}}}}',
          btn(T("Commerce", "white"), 1, 150)]
 w(A + "page.mcfunction", SOLDE(f"{NS}:at") + [f"function {NS}:atelier/page_d with storage {NS}:at"])
@@ -257,7 +258,9 @@ for k, b, nom, col, prix, ecl, desc in GADGETS:
     w(A + f"acheter_{k}.mcfunction", AC)
 ENT += [f"execute if score #v c.t matches 8070..8079 run return run function {NS}:tueur/entree",
         f"execute if score #v c.t matches 8090..8091 run return run function {NS}:capture/entree",
-        f"execute if score #v c.t matches 8005 run return run function {NS}:carriere/ameliorer",
+        # 08/12/2026 : était 8005, déjà pris par l'achat du gadget 5 (Tueur) : on achetait un tueur au lieu d'améliorer
+        f"execute if score #v c.t matches 8085 run return run function {NS}:carriere/ameliorer",
+        f"execute if score #v c.t matches 8086 run return run function {NS}:atelier/revendre",
         f"execute if score #v c.t matches 8010 run return run function {NS}:atelier/panneaux",
         f"execute if score #v c.t matches 8020 run return run function {NS}:atelier/f_viser_tag",
         f"execute if score #v c.t matches 8022 run return run function {NS}:atelier/f_ajouter",
@@ -271,6 +274,32 @@ exec(open(os.path.join(HERE, "carriere.py"), encoding="utf-8").read())
 w(A + "trop_tueurs.mcfunction", ["setblock ~ ~ ~ minecraft:air", GIVE[5], say(f"Tu as déjà {MAX_TUEURS} tueurs de monstres posés. Casse-en un pour poser celui-ci.", "red")])
 exec(open(os.path.join(HERE, "tueur.py"), encoding="utf-8").read())
 exec(open(os.path.join(HERE, "capture.py"), encoding="utf-8").read())
+# 08/12/2026 : revente d'un objet de l'Atelier tenu en main, remboursé en entier (le Tueur avec ses améliorations)
+RVA = [f"execute if items entity @s weapon.mainhand {TENU[k]} run return run function {NS}:atelier/revendre_{k}" for k, *_ in GADGETS]
+RVA += [f'execute if items entity @s weapon.mainhand minecraft:carrot_on_a_stick[minecraft:custom_data~{{commerce_cap:{{plein:1b}}}}] run return run ' + say("Relâche d’abord la créature qui est dans la capsule.", "red"),
+        f'execute if items entity @s weapon.mainhand minecraft:carrot_on_a_stick[minecraft:custom_data~{{commerce_cap:{{}}}}] run return run function {NS}:atelier/revendre_cap',
+        say("Prends en main un objet de l’Atelier (pas posé), puis clique sur Revendre.", "red"),
+        "playsound minecraft:entity.villager.no master @s ~ ~ ~ 0.8 1"]
+w(A + "revendre.mcfunction", RVA)
+FIN_RV = ["item modify entity @s weapon.mainhand {function:\"minecraft:set_count\",count:-1,add:true}",
+          "scoreboard players operation @s c.ecus += #rb c.t", "scoreboard players operation @s c.ta -= #rb c.t",
+          "execute if score @s c.ta matches ..-1 run scoreboard players set @s c.ta 0",
+          "scoreboard players operation @s m.ecl += #re c.t",
+          "playsound minecraft:entity.villager.trade master @s ~ ~ ~ 0.8 1",
+          f"execute store result storage {NS}:t rv.n int 1 run scoreboard players get #rb c.t",
+          f"execute store result storage {NS}:t rv.e int 1 run scoreboard players get #re c.t",
+          f"function {NS}:atelier/revendu with storage {NS}:t rv", f"function {NS}:atelier/page"]
+w(A + "revendu.mcfunction", "$" + say("Revendu : $(n) Écus et $(e) éclats rendus.", "green"))
+for k, b, nom, col, prix, ecl, desc in GADGETS:
+    R = [f"{S} set #rb c.t {prix}", f"{S} set #re c.t {ecl}"]
+    if k == 5:      # Tueur : niveaux lus dans l'objet tenu, coûts cumulés rendus
+        R += [f"function {NS}:tueur/memo_main"]
+        for n, unom, niv, couts, ecls in UPS:
+            for L_ in range(1, len(couts)):
+                R += [f"execute if score @s c.tk{n} matches {L_} run {S} add #rb c.t {sum(couts[1:L_ + 1])}",
+                      f"execute if score @s c.tk{n} matches {L_} run {S} add #re c.t {sum(ecls[1:L_ + 1])}"]
+    w(A + f"revendre_{k}.mcfunction", R + FIN_RV)
+w(A + "revendre_cap.mcfunction", [f"{S} set #rb c.t {CAP_PRIX}", f"{S} set #re c.t 0"] + FIN_RV)
 
 # ---------------------------------------------------------------- les panneaux (8010)
 PAN = [("[Privé]", "green", "Sur un coffre, un coffre piégé ou un tonneau : toi seul peux l’ouvrir (et seulement si personne d’autre n’est à moins de 8 blocs). S’il est cassé ou explose, il revient avec son contenu."),
