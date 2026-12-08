@@ -29,10 +29,14 @@ def J(r):
     return f"@a[distance=..{r},{VIS}]"
 
 
+FORCE = 1.5       # 08/12/2026 : boss sauvages trop faciles, tous les coups scriptés x1,5
+CRANS = (1.0, 1.25, 1.5, 1.8, 2.1)   # palier de difficulté (0 à 2) + phase (1 à 3) - 1
+
+
 def coup(d):
-    """Dégâts au joueur courant, selon le palier de difficulté (#tier : 0, 1, 2)."""
-    a = max(1, round(d * DEGATS_X))
-    return f"function {NS}:sv/coup {{a:{a},b:{round(a * 1.25)},c:{round(a * 1.5)}}}"
+    """Dégâts au joueur courant : cran = palier de difficulté (#tier) + phase - 1, de x1 à x2,1."""
+    a = max(1, d * DEGATS_X * FORCE)
+    return f"function {NS}:sv/coup {{" + ",".join(f"{'abcde'[i]}:{round(a * m)}" for i, m in enumerate(CRANS)) + "}"
 
 
 def marques_joueurs(r):
@@ -67,43 +71,43 @@ def sbire(mob, nom, couleur, pv, extra=""):
 # n : numéro ; mob, echelle : hitbox ; base, par : PV de base et par joueur en plus ; vit : vitesse ; atk : dégâts de mêlée
 # repos / marche : animations de déplacement ; fen : animation de la fenêtre de vulnérabilité (et sa durée en ticks)
 SV = {
-    "forge": dict(n=1, nom="La Forge Colossale", col="gold", bar="red", mob="husk", ech=4.5, base=300, par=130, vit=0.2, atk=9,
-                  rig=modele_forge.forge, anims=modele_forge.FORGE_ANIM, repos="repos", marche="marche", fen=("refroidi", 200),
+    "forge": dict(n=1, nom="La Forge Colossale", col="gold", bar="red", mob="husk", ech=4.5, base=450, par=169, vit=0.2, atk=9,
+                  rig=modele_forge.forge, anims=modele_forge.FORGE_ANIM, repos="repos", marche="marche", fen=("refroidi", 120),
                   coul="[1.0,0.45,0.1]", lum=13,
                   sous="Vide des seaux d'eau près de lui !",
                   astuce="Son cœur brûle : vide des seaux d'eau à moins de 5 blocs de lui pour le mettre à genoux, puis frappe."),
-    "glace": dict(n=2, nom="La Reine des Glaces", col="aqua", bar="blue", mob="husk", ech=3.5, base=220, par=110, vit=0.22, atk=6,
-                  rig=modele_glace.glace, anims=modele_glace.GLACE_ANIM, repos="repos", marche="marche", fen=("figee", 240),
+    "glace": dict(n=2, nom="La Reine des Glaces", col="aqua", bar="blue", mob="husk", ech=3.5, base=330, par=143, vit=0.22, atk=6,
+                  rig=modele_glace.glace, anims=modele_glace.GLACE_ANIM, repos="repos", marche="marche", fen=("figee", 140),
                   coul="[0.6,0.9,1.0]", lum=14,
                   sous="Brise ses 3 éclats à l'arc !",
                   astuce="Trois éclats tournent autour d'elle : casse-les à l'arc (une flèche chacun), elle se fige 12 s."),
-    "kraken": dict(n=3, nom="Le Kraken des Abysses", col="light_purple", bar="purple", mob="husk", ech=3.0, base=250, par=110, vit=0.0, atk=0,
-                   rig=modele_kraken.kraken, anims=modele_kraken.KRAKEN_ANIM, repos="repos", marche=None, fen=("sonne", 200),
+    "kraken": dict(n=3, nom="Le Kraken des Abysses", col="light_purple", bar="purple", mob="husk", ech=3.0, base=375, par=143, vit=0.0, atk=0,
+                   rig=modele_kraken.kraken, anims=modele_kraken.KRAKEN_ANIM, repos="repos", marche=None, fen=("sonne", 120),
                    coul="[0.85,0.35,0.65]", lum=12,
                    sous="Tranche 4 tentacules !",
                    astuce="Le manteau est hors d'atteinte : tranche ses 4 tentacules (bulles), il émerge sonné 10 s."),
-    "horloger": dict(n=4, nom="L'Horloger fou", col="yellow", bar="yellow", mob="husk", ech=3.5, base=200, par=100, vit=0.25, atk=6,
-                     rig=modele_horloger.horloger, anims=modele_horloger.HORLOGER_ANIM, repos="repos", marche="marche", fen=("arrete", 240),
+    "horloger": dict(n=4, nom="L'Horloger fou", col="yellow", bar="yellow", mob="husk", ech=3.5, base=300, par=130, vit=0.25, atk=6,
+                     rig=modele_horloger.horloger, anims=modele_horloger.HORLOGER_ANIM, repos="repos", marche="marche", fen=("arrete", 140),
                      coul="[0.9,0.75,0.35]", lum=13,
                      sous="Casse ses 3 pendules !",
                      astuce="Tant qu'une de ses 3 pendules balance, il se soigne. Casse-les toutes : il s'arrête 12 s."),
-    "jungle": dict(n=5, nom="Le Golem de la Jungle", col="green", bar="green", mob="husk", ech=3.5, base=260, par=120, vit=0.24, atk=10,
-                   rig=modele_jungle.golem, anims=modele_jungle.JUNGLE_ANIM, repos="repos", marche="marche", fen=("sonne", 160),
+    "jungle": dict(n=5, nom="Le Golem de la Jungle", col="green", bar="green", mob="husk", ech=3.5, base=390, par=156, vit=0.24, atk=10,
+                   rig=modele_jungle.golem, anims=modele_jungle.JUNGLE_ANIM, repos="repos", marche="marche", fen=("sonne", 100),
                    coul="[0.25,0.95,0.5]", lum=15,
                    sous="Fais-le foncer dans un mur !",
                    astuce="Sa pierre encaisse presque tout. Quand il charge, place-toi devant un tronc ou un mur : il reste sonné 8 s."),
-    "pharaon": dict(n=6, nom="Le Pharaon maudit", col="gold", bar="yellow", mob="husk", ech=3.0, base=220, par=110, vit=0.21, atk=6,
-                    rig=modele_pharaon.pharaon, anims=modele_pharaon.PHARAON_ANIM, repos="repos", marche="marche", fen=("brule", 160),
+    "pharaon": dict(n=6, nom="Le Pharaon maudit", col="gold", bar="yellow", mob="husk", ech=3.0, base=330, par=143, vit=0.21, atk=6,
+                    rig=modele_pharaon.pharaon, anims=modele_pharaon.PHARAON_ANIM, repos="repos", marche="marche", fen=("brule", 100),
                     coul="[0.95,0.8,0.25]", lum=13,
                     sous="Mets-lui le feu !",
                     astuce="Ses bandelettes absorbent tout : enflamme-le (flèche enflammée, Aura de feu, feu, lave), il prend les coups tant qu'il brûle."),
-    "dragon": dict(n=7, nom="Le Dragon de cuivre", col="dark_aqua", bar="green", mob="phantom", ech=5.0, base=240, par=110, vit=0.0, atk=7,
-                   rig=modele_dragon.dragon, anims=modele_dragon.DRAGON_ANIM, repos="vol", marche=None, fen=("foudroye", 200),
+    "dragon": dict(n=7, nom="Le Dragon de cuivre", col="dark_aqua", bar="green", mob="phantom", ech=5.0, base=360, par=143, vit=0.0, atk=7,
+                   rig=modele_dragon.dragon, anims=modele_dragon.DRAGON_ANIM, repos="vol", marche=None, fen=("foudroye", 120),
                    coul="[0.5,0.95,1.0]", lum=15,
                    sous="Pose un paratonnerre quand il charge !",
                    astuce="Quand il lève la tête et charge la foudre, pose un paratonnerre près de lui : il s'écrase au sol 10 s."),
-    "arbre": dict(n=8, nom="L'Arbre-Mère corrompu", col="dark_purple", bar="purple", mob="husk", ech=5.0, base=320, par=130, vit=0.17, atk=8,
-                  rig=modele_arbre.arbre, anims=modele_arbre.ARBRE_ANIM, repos="repos", marche="marche", fen=("deracine", 240),
+    "arbre": dict(n=8, nom="L'Arbre-Mère corrompu", col="dark_purple", bar="purple", mob="husk", ech=5.0, base=480, par=169, vit=0.17, atk=8,
+                  rig=modele_arbre.arbre, anims=modele_arbre.ARBRE_ANIM, repos="repos", marche="marche", fen=("deracine", 140),
                   coul="[0.75,0.3,1.0]", lum=12,
                   sous="Arrache ses racines (hache) !",
                   astuce="Ses 3 racines-pompes (pustules violettes) le rendent intouchable : arrache-les, à la hache c'est plus rapide."),
@@ -123,7 +127,7 @@ ATTAQUES = {
     "arbre": [("ronces", "ronces", 1, 25, 0), ("chute", "chute", 1, 30, 0), ("spores", "spores", 2, 24, 0), ("rejetons", "rejetons", 3, 20, 0)],
 }
 # temps entre deux attaques (ticks) par phase
-CADENCE = {1: 110, 2: 90, 3: 70}
+CADENCE = {1: 70, 2: 55, 3: 40}   # 08/12/2026 : 110/90/70 avant
 
 # récompense de chaque victoire (pour chaque joueur qui l'a frappé)
 ECUS, XP_CH, ECLATS, XP = 10000, 400, 2, 400
@@ -214,7 +218,7 @@ def generer(ecrire_rp=None):
         "scoreboard objectives add bs.wx dummy", "scoreboard objectives add bs.wy dummy", "scoreboard objectives add bs.wz dummy",
         "scoreboard objectives add bs.seau minecraft.used:minecraft.water_bucket",
         "scoreboard objectives add bs.para minecraft.used:minecraft.lightning_rod",
-        "scoreboard players set #100 bs.w 100", "scoreboard players set #10 bs.w 10", "scoreboard players set #3 bs.w 3",
+        "scoreboard players set #100 bs.w 100", "scoreboard players set #10 bs.w 10", "scoreboard players set #3 bs.w 3", "scoreboard players set #2 bs.w 2",
         "execute unless score #on bs.w matches 0..1 run scoreboard players set #on bs.w 1",
         "execute unless score #chance bs.w matches 0..100 run scoreboard players set #chance bs.w 35",
         "execute unless score #cd bs.w matches -1000000.. run scoreboard players set #cd bs.w 300",
@@ -324,9 +328,13 @@ def generer(ecrire_rp=None):
                 "execute store result storage boss:w hp int 1 run scoreboard players get #max bs.w"]
 
     # dégâts au joueur (palier de difficulté)
-    fn("sv/coup", ["$execute if score #tier bs.w matches 0 run damage @s $(a) minecraft:mob_attack by @e[tag=bs.w.hb,limit=1]",
-                   "$execute if score #tier bs.w matches 1 run damage @s $(b) minecraft:mob_attack by @e[tag=bs.w.hb,limit=1]",
-                   "$execute if score #tier bs.w matches 2.. run damage @s $(c) minecraft:mob_attack by @e[tag=bs.w.hb,limit=1]"])
+    fn("sv/coup", ["scoreboard players operation #cran bs.w = #tier bs.w", "scoreboard players operation #cran bs.w += #ph bs.w",
+                   "scoreboard players remove #cran bs.w 1"] +
+       [f"$execute if score #cran bs.w matches {i}{'..' if i == 4 else ''} run damage @s $({'abcde'[i]}) minecraft:mob_attack by @e[tag=bs.w.hb,limit=1]"
+        for i in range(5)])
+    fn("sv/aura", [f"execute as {J(5)} at @s run {coup(3)}",
+                   f"execute as {J(5)} at @s facing entity {HB} feet run tp @s ^ ^0.3 ^-1.2",
+                   f"execute if entity {J(5)} run particle minecraft:sweep_attack ~ ~1.5 ~ 2 0.5 2 0 6 force"])
     # soin du boss : + #gain PV (plafonné)
     fn("sv/soin", ["execute store result score #hp bs.w run data get entity @s Health",
                    "scoreboard players operation #hp bs.w += #gain bs.w",
@@ -356,6 +364,8 @@ def generer(ecrire_rp=None):
         "scoreboard players operation #pct bs.w = #hp bs.w", "scoreboard players operation #pct bs.w *= #100 bs.w",
         "scoreboard players operation #pct bs.w /= #max bs.w",
         *[f"execute if score #id bs.w matches {b['n']} as {HB} at @s run function {NS}:sv/{k}/seconde" for k, b in SV.items()],
+        "scoreboard players operation #t bs.w = #duree bs.w", "scoreboard players operation #t bs.w %= #2 bs.w",
+        f"execute if score #t bs.w matches 0 unless score #st bs.w matches 1 as {HB} at @s run function {NS}:sv/aura",
         *[f"execute if score #id bs.w matches {b['n']} if score #ph bs.w matches 1 if score #pct bs.w matches ..60 as {HB} at @s run function {NS}:sv/{k}/phase2"
           for k, b in SV.items()],
         *[f"execute if score #id bs.w matches {b['n']} if score #ph bs.w matches 2 if score #pct bs.w matches ..30 as {HB} at @s run function {NS}:sv/{k}/phase3"
@@ -430,7 +440,7 @@ def generer(ecrire_rp=None):
         if b["vit"]:
             attr += f',{{id:"minecraft:movement_speed",base:{b["vit"]}d}}'
         if b["atk"]:
-            attr += f',{{id:"minecraft:attack_damage",base:{round(b["atk"] * DEGATS_X)}d}}'
+            attr += f',{{id:"minecraft:attack_damage",base:{round(b["atk"] * DEGATS_X * FORCE)}d}}'
         extra = ""
         if k == "kraken":
             extra = "NoAI:1b,NoGravity:1b,Invulnerable:1b,"
@@ -970,7 +980,7 @@ def generer_details():
                                    "execute store result storage boss:w r int 1 run random value 8..15",
                                    "function boss:sv/horloger/pendule_m with storage boss:w"])
     fn("sv/horloger/pendule_m", ["$execute rotated $(a) 0 positioned ^ ^ ^$(r) positioned over motion_blocking_no_leaves run function boss:sv/horloger/pendule_poser"])
-    pv_p = "Health:30f,attributes:[{id:\"minecraft:max_health\",base:30d},{id:\"minecraft:scale\",base:1.6d},{id:\"minecraft:knockback_resistance\",base:1d}]"
+    pv_p = "Health:50f,attributes:[{id:\"minecraft:max_health\",base:50d},{id:\"minecraft:scale\",base:1.6d},{id:\"minecraft:knockback_resistance\",base:1d}]"
     fn("sv/horloger/pendule_poser", [
         'summon minecraft:husk ~ ~ ~ {Tags:["bs.w","bs.w.pend"],NoAI:1b,Silent:1b,PersistenceRequired:1b,DeathLootTable:"minecraft:empty",'
         + pv_p + ',CustomName:{"text":"Pendule","color":"yellow"},' + INVIS + ",equipment:{head:" + VIDE + "},drop_chances:{head:0f}}",
@@ -1026,7 +1036,7 @@ def generer_details():
     fn("sv/arbre/pompe_poser", [
         "execute store result storage boss:w pp int 1 run scoreboard players get #n bs.w",
         'summon minecraft:husk ~ ~ ~ {Tags:["bs.w","bs.w.pompe"],NoAI:1b,Silent:1b,PersistenceRequired:1b,DeathLootTable:"minecraft:empty",'
-        'Health:36f,attributes:[{id:"minecraft:max_health",base:36d},{id:"minecraft:scale",base:0.9d},{id:"minecraft:knockback_resistance",base:1d}],'
+        'Health:60f,attributes:[{id:"minecraft:max_health",base:60d},{id:"minecraft:scale",base:0.9d},{id:"minecraft:knockback_resistance",base:1d}],'
         'CustomName:{"text":"Racine-pompe","color":"dark_purple"},' + INVIS + ",equipment:{head:" + VIDE + "},drop_chances:{head:0f}}",
         "function boss:sv/modele_pompe",
         "particle minecraft:block{block_state:\"minecraft:rooted_dirt\"} ~ ~0.5 ~ 0.6 0.3 0.6 0 30"])
