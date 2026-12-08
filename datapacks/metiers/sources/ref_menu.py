@@ -424,13 +424,13 @@ for j, d in jobs.items():
               f'execute if score @s m.{sc}_{j} matches 1 run data modify storage {NS}:fg l_{kk} set value "✔ {lab} serti · clic pour le retirer"',
               f'execute if score @s m.{sc}_{j} matches 1 run data modify storage {NS}:fg k_{kk} set value "green"']
     if j in EFF_J:
-        I += [f'data modify storage {NS}:fg l_eff set value "✔ Efficacité VII"', f'data modify storage {NS}:fg k_eff set value "green"']
+        I += [f'data modify storage {NS}:fg l_eff set value "✔ Efficacité +7 (max)"', f'data modify storage {NS}:fg k_eff set value "green"']
         for n in range(7):
             rom = ["I", "II", "III", "IV", "V", "VI", "VII"][n]
-            I += [f'execute if score @s m.ceff_{j} matches {n} run data modify storage {NS}:fg l_eff set value "Efficacité {rom} · {EFFC[n]}"',
+            I += [f'execute if score @s m.ceff_{j} matches {n} run data modify storage {NS}:fg l_eff set value "Efficacité +{n + 1} · {EFFC[n]}"',
                   f'execute if score @s m.ceff_{j} matches {n} run data modify storage {NS}:fg k_eff set value "red"',
                   f'execute if score @s m.ceff_{j} matches {n} if score @s m.cr_{j} matches {EFFC[n]}.. run data modify storage {NS}:fg k_eff set value "yellow"',
-                  f'execute if score @s m.ceff_{j} matches {n} unless score @s m.{j}_lvl matches {EFFL[n]}.. unless score @s m.{j}_pr matches 1.. run data modify storage {NS}:fg l_eff set value "✖ Efficacité {rom} · niv. {EFFL[n]}"',
+                  f'execute if score @s m.ceff_{j} matches {n} unless score @s m.{j}_lvl matches {EFFL[n]}.. unless score @s m.{j}_pr matches 1.. run data modify storage {NS}:fg l_eff set value "✖ Efficacité +{n + 1} · niv. {EFFL[n]}"',
                   f'execute if score @s m.ceff_{j} matches {n} unless score @s m.{j}_lvl matches {EFFL[n]}.. unless score @s m.{j}_pr matches 1.. run data modify storage {NS}:fg k_eff set value "dark_gray"']
     else:
         I.append(f'data modify storage {NS}:fg l_eff set value "Efficacité : pas pour cet outil"')
@@ -452,7 +452,7 @@ fo = []
 for i, (kk, ic, tipc) in enumerate((("sag", "forge_cristal_sagesse", "+10 % d’XP de métier avec cet outil."),
                                     ("for", "forge_cristal_fortune", "+1 Fortune, Butin ou Chance de la mer."),
                                     ("eco", "forge_cristal_echo", "5 % de chance qu’un gain d’XP rapporte un cristal en plus."),
-                                    ("eff", "forge_cristal_efficacite", "Efficacité de l’outil, jusqu’à VII (niveau 80).")), 11):
+                                    ("eff", "forge_cristal_efficacite", "Efficacité en plus de celle de l’outil, jusqu’à +7 (niveau 80).")), 11):
     fo.append(f'{{label:[{gs(ic)},{{text:" $(l_{kk}) ",color:"$(k_{kk})",italic:false}},{{text:"$(g)",font:"metiers:icones",color:"white"}}],width:320,'
               f'tooltip:{{text:"{tipc}\\nPayé en cristaux du métier de l’outil tenu. Emplacements : 1 au palier 3, 2 au palier 6, 3 au palier 9."}},'
               f'action:{{type:"run_command",command:"trigger metiers set {400 + i}"}}}}')
@@ -566,6 +566,23 @@ for j in JL:
     R += [f"scoreboard players remove @s m.ceff_{j} 1", f"function {NS}:{j}/outil_donner",
           "playsound minecraft:block.grindstone.use master @s ~ ~ ~ 1 1", tr("Un niveau d’Efficacité retiré, cristaux remboursés.", "aqua"), f"function {NS}:forge/outil"]
     w(F + f"forge/retirer_{j}.mcfunction", "\n".join(R))
+
+# 08/12/2026 : l'Efficacité forgée s'AJOUTE à celle de l'outil (avant : max des deux, achats perdus).
+# Migration unique : chaque joueur récupère tous ses cristaux d'Efficacité et repart de 0.
+EFFCUM = [sum(EFFC[:n]) for n in range(8)]
+MG = ["scoreboard players set @s m.ceffv 1", "scoreboard players set #rb m.tmp 0"]
+for j in EFF_J:
+    MG += [f"scoreboard players add @s m.ceff_{j} 0"]
+    for n in range(1, 8):
+        MG += [f"execute if score @s m.ceff_{j} matches {n} run scoreboard players add @s m.cr_{j} {EFFCUM[n]}"]
+    MG += [f"execute if score @s m.ceff_{j} matches 1.. run scoreboard players set #rb m.tmp 1",
+           f"execute if score @s m.ceff_{j} matches 1.. run scoreboard players set @s m.ceff_{j} 0",
+           f"execute if score #rb m.tmp matches 1 if items entity @s container.* {SEL(j)} run function {NS}:{j}/outil_donner",
+           f"execute if score #rb m.tmp matches 1 if items entity @s weapon.offhand {SEL(j)} run function {NS}:{j}/outil_donner",
+           f"execute if score #rb m.tmp matches 1 if items entity @s armor.feet {SEL(j)} run function {NS}:{j}/outil_donner"]
+MG += [f"execute if score #rb m.tmp matches 1 run {tr('Forge corrigée : l’Efficacité achetée s’ajoute maintenant à celle de ton outil. Tes niveaux ont été remis à 0 et tous tes cristaux remboursés.', 'aqua')}"]
+w(F + "forge/eff_migre.mcfunction", "\n".join(MG))
+add_lines(F + "refonte/tick.mcfunction", [f"execute as @a unless score @s m.ceffv matches 1 run function {NS}:forge/eff_migre"])
 
 # ================================================================ skins et cadres
 TGT = [("a", "Armure des Guildes")] + [(j, f"{TOOL[j][1]} de {jobs[j]['name']}") for j in JL if j != "k"]   # truelle : pas de skin 3D

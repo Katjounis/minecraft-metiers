@@ -654,7 +654,7 @@ L += ["scoreboard objectives add m.n_now dummy", "scoreboard objectives add m.n_
 L += [f"scoreboard objectives add m.p_{o} dummy" for o in ("serie", "timer", "mul", "aff", "pluie", "nuit", "ocean", "legok")]
 L += [f"scoreboard objectives add m.p_l{i} dummy" for i in range(1, 11)]
 L += ["scoreboard objectives add m.p_legn dummy"]   # 08/12/2026 : nombre de carnets complétés
-L += ["scoreboard objectives setdisplay list"]   # 08/12/2026 : vide le tab (plus de coordonnées)
+L += ["scoreboard objectives setdisplay list", "scoreboard objectives add m.ceffv dummy"]   # 08/12/2026 : vide le tab (plus de coordonnées)
 L += ["scoreboard objectives add m.b0 dummy", "scoreboard objectives add m.afk dummy", "scoreboard objectives add m.yaw dummy",
       "scoreboard objectives add m.yawp dummy", "scoreboard players set #2000 m.const 2000"]
 L += ["scoreboard objectives add m.arm dummy", "scoreboard objectives add m.acd dummy", "scoreboard objectives add m.aser dummy"]
@@ -1521,7 +1521,7 @@ for j, d in jobs.items():
         bf = tool_ench(j, k).get(FORT_KEY.get(j, ""), 0)
         OP += [f"execute if score @s m.{j}_out matches {k} run scoreboard players set #be m.tmp {be}",
                f"execute if score @s m.{j}_out matches {k} run scoreboard players set #bf m.tmp {bf}"]
-    OP += [f"scoreboard players operation #be m.tmp > @s m.ceff_{j}",
+    OP += [f"scoreboard players operation #be m.tmp += @s m.ceff_{j}",
            f"scoreboard players operation #bf m.tmp += @s m.cfor_{j}",
            f"execute store result storage {NS}:tmp eff int 1 run scoreboard players get #be m.tmp",
            f"execute store result storage {NS}:tmp fort int 1 run scoreboard players get #bf m.tmp",
