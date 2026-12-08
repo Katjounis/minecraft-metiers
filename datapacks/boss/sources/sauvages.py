@@ -175,6 +175,8 @@ def generer(ecrire_rp=None):
     wj(f"data/{NS}/tags/worldgen/biome/sv_neige.json", {"values": [
         "minecraft:snowy_plains", "minecraft:ice_spikes", "minecraft:snowy_taiga", "minecraft:snowy_slopes", "minecraft:frozen_peaks",
         "minecraft:jagged_peaks", "minecraft:grove", "minecraft:frozen_river", "minecraft:snowy_beach", "minecraft:frozen_ocean"]})
+    wj(f"data/{NS}/tags/worldgen/biome/sv_kraken_terre.json", {"values": [
+        "#minecraft:is_beach", "#minecraft:is_river", "minecraft:swamp", "minecraft:mangrove_swamp", "minecraft:stony_shore"]})
     wj(f"data/{NS}/tags/worldgen/biome/sv_montagne.json", {"values": [
         "#minecraft:is_mountain", "minecraft:windswept_hills", "minecraft:windswept_gravelly_hills", "minecraft:windswept_forest"]})
     wj(f"data/{NS}/tags/block/traverse.json", {"values": [
@@ -191,8 +193,8 @@ def generer(ecrire_rp=None):
         "glace": ["execute unless dimension minecraft:overworld run return 0", f"execute unless predicate {NS}:sv_nuit run return 0",
                   f"execute if biome ~ ~ ~ #{NS}:sv_neige run return 1", "return 0"],
         "kraken": ["execute unless dimension minecraft:overworld run return 0",
-                   "execute unless entity @s[y=55,dy=15] run return 0",
-                   "execute if biome ~ ~ ~ #minecraft:is_deep_ocean run return 1", "return 0"],
+                   "execute if entity @s[y=55,dy=15] if biome ~ ~ ~ #minecraft:is_deep_ocean run return 1",
+                   f"execute if predicate {NS}:sv_nuit if biome ~ ~ ~ #{NS}:sv_kraken_terre run return 1", "return 0"],
         "horloger": ["execute unless dimension minecraft:overworld run return 0", f"execute unless predicate {NS}:sv_nuit run return 0",
                      f"execute if predicate {NS}:sv_village run return 1", "return 0"],
         "jungle": ["execute unless dimension minecraft:overworld run return 0", "execute if biome ~ ~ ~ #minecraft:is_jungle run return 1", "return 0"],
@@ -256,35 +258,45 @@ def generer(ecrire_rp=None):
                     "scoreboard players add #y bs.w 6",
                     "execute store result storage boss:w h int 1 run scoreboard players get #y bs.w"])
     fn("sv/pos_sol", '$execute rotated $(a) 0 positioned ^ ^ ^26 run summon minecraft:marker ~ ~ ~ {Tags:["bs.w","bs.w.pos"]}')
+    # 08/12/2026 : sol trouvé avec la carte des hauteurs (sans les feuilles) au lieu de spreadplayers, qui posait le
+    # point sur la cime des arbres (refusé) ; les refus tuent le point sans « return » (avant, « return run kill »
+    # renvoyait 1 et faisait croire à une réussite : rien n'apparaissait, sans message). Jusqu'à 8 essais d'angle.
+    MK = "@e[type=minecraft:marker,tag=bs.w.pos,limit=1]"
     fn("sv/pos_sol_ok", [
-        "execute as @e[type=minecraft:marker,tag=bs.w.pos,limit=1] at @s run spreadplayers ~ ~ 0 3 false @s",
-        f"execute as @e[type=minecraft:marker,tag=bs.w.pos,limit=1] at @s unless block ~ ~ ~ #{NS}:traverse run return run kill @s",
-        f"execute as @e[type=minecraft:marker,tag=bs.w.pos,limit=1] at @s if block ~ ~-1 ~ #{NS}:traverse run return run kill @s",
-        f"execute as @e[type=minecraft:marker,tag=bs.w.pos,limit=1] at @s if block ~ ~ ~ minecraft:water run return run kill @s",
+        f"execute as {MK} at @s positioned over motion_blocking_no_leaves run tp @s ~ ~ ~",
+        f"execute as {MK} at @s unless block ~ ~ ~ #{NS}:traverse run kill @s",
+        f"execute as {MK} at @s if block ~ ~ ~ minecraft:water run kill @s",
+        f"execute as {MK} at @s if block ~ ~-1 ~ #{NS}:traverse run kill @s",
+        f"execute as {MK} at @s unless block ~ ~2 ~ #{NS}:traverse run kill @s",
         "execute if entity @e[type=minecraft:marker,tag=bs.w.pos] run return 1", "return 0"])
     fn("sv/pos_nether", '$execute rotated $(a) 0 positioned ^ ^ ^22 run summon minecraft:marker ~ ~ ~ {Tags:["bs.w","bs.w.pos"]}')
     fn("sv/pos_nether_m", ["$execute as @e[type=minecraft:marker,tag=bs.w.pos,limit=1] at @s run spreadplayers ~ ~ 0 3 under $(h) false @s"])
     fn("sv/pos_nether_ok", [
-        f"execute as @e[type=minecraft:marker,tag=bs.w.pos,limit=1] at @s unless block ~ ~ ~ #{NS}:traverse run return run kill @s",
-        f"execute as @e[type=minecraft:marker,tag=bs.w.pos,limit=1] at @s if block ~ ~-1 ~ #{NS}:traverse run return run kill @s",
-        f"execute as @e[type=minecraft:marker,tag=bs.w.pos,limit=1] at @s unless block ~ ~4 ~ #{NS}:traverse run return run kill @s",
+        f"execute as {MK} at @s unless block ~ ~ ~ #{NS}:traverse run kill @s",
+        f"execute as {MK} at @s if block ~ ~-1 ~ #{NS}:traverse run kill @s",
+        f"execute as {MK} at @s unless block ~ ~4 ~ #{NS}:traverse run kill @s",
         "execute if entity @e[type=minecraft:marker,tag=bs.w.pos] run return 1", "return 0"])
     fn("sv/pos_mer", '$execute positioned ~ 62 ~ rotated $(a) 0 positioned ^ ^ ^16 if block ~ ~ ~ minecraft:water if block ~ ~-6 ~ minecraft:water '
                      'if block ~ ~1 ~ #minecraft:air run summon minecraft:marker ~ 63 ~ {Tags:["bs.w","bs.w.pos"]}')
     for k in ORDRE:
         if k == "forge":
             pos = [f"function {NS}:sv/angle", f"function {NS}:sv/pos_nether with storage boss:w",
-                   f"function {NS}:sv/pos_nether_m with storage boss:w", f"execute unless function {NS}:sv/pos_nether_ok run return 0"]
+                   f"function {NS}:sv/pos_nether_m with storage boss:w", f"execute unless function {NS}:sv/pos_nether_ok run return run function {NS}:sv/placer/{k}_essai"]
         elif k == "kraken":
+            # en mer si possible (surface d'un océan profond), sinon sur la terre ferme
             pos = [f"function {NS}:sv/angle", f"function {NS}:sv/pos_mer with storage boss:w",
-                   "execute unless entity @e[type=minecraft:marker,tag=bs.w.pos] run return 0"]
+                   f"execute unless entity @e[type=minecraft:marker,tag=bs.w.pos] run function {NS}:sv/pos_sol with storage boss:w",
+                   f"execute unless entity @e[type=minecraft:marker,tag=bs.w.pos,y=63,dy=0] unless function {NS}:sv/pos_sol_ok run return run function {NS}:sv/placer/{k}_essai"]
         else:
             pos = [f"function {NS}:sv/angle", f"function {NS}:sv/pos_sol with storage boss:w",
-                   f"execute unless function {NS}:sv/pos_sol_ok run return 0"]
+                   f"execute unless function {NS}:sv/pos_sol_ok run return run function {NS}:sv/placer/{k}_essai"]
         if k == "dragon":
-            pos.append("execute as @e[type=minecraft:marker,tag=bs.w.pos,limit=1] at @s run tp @s ~ ~12 ~")
-        fn(f"sv/placer/{k}", pos + [f"execute at @e[type=minecraft:marker,tag=bs.w.pos,limit=1] run function {NS}:sv/{k}/apparaitre",
-                                    "kill @e[type=minecraft:marker,tag=bs.w.pos]", "return 1"])
+            pos.append(f"execute as {MK} at @s run tp @s ~ ~12 ~")
+        fn(f"sv/placer/{k}", ["kill @e[type=minecraft:marker,tag=bs.w.pos]", "scoreboard players set #essai bs.w 0", f"return run function {NS}:sv/placer/{k}_boucle"])
+        fn(f"sv/placer/{k}_essai", ["kill @e[type=minecraft:marker,tag=bs.w.pos]", "scoreboard players add #essai bs.w 1",
+                                    "execute if score #essai bs.w matches 8.. run return 0", f"return run function {NS}:sv/placer/{k}_boucle"])
+        fn(f"sv/placer/{k}_boucle", pos + [f"execute at {MK} run function {NS}:sv/{k}/apparaitre",
+                                           "kill @e[type=minecraft:marker,tag=bs.w.pos]", "return 1"])
 
     # ------------------------------------------------------------------ difficulté (à la position d'apparition, en tant que joueur)
     fn("sv/difficulte", [
@@ -450,7 +462,7 @@ def generer(ecrire_rp=None):
         fn(f"sv/{k}/apparaitre", apparaitre)
         # forcer (admin) : à côté de soi, sans condition
         fn(f"sv/forcer/{k}", [f"execute if score #id bs.w matches 1.. run return run {dire('@s', ('Un boss sauvage est déjà en vie.', 'gray'))}",
-                              f"execute unless function {NS}:sv/placer/{k} run return run {dire('@s', ('Pas de place ici pour ce boss (sol, eau, plafond).', 'gray'))}",
+                              f"execute unless function {NS}:sv/placer/{k} run return run {dire('@s', ('Pas de place autour de toi pour ce boss (8 essais) : essaie dans un endroit plus dégagé.', 'gray'))}",
                               "return 1"])
 
         # tick : squelette, suivi, mécanique, attaques
