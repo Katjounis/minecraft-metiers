@@ -3,6 +3,7 @@
 # Clic droit sur la face d'un bloc : chaque bloc identique de cette face (même bloc, même état) dans un carré centré
 # sur le bloc visé reçoit une copie posée devant lui, tant que l'inventaire en contient. Taille du carré :
 # 3x3, puis 5x5 au palier 4, 7x7 au palier 7, 9x9 au palier 10, un cran de plus avec la synergie Charpentier (9x9 au plus). Rien n'est cassé : la baguette ne remplit que de l'air, de l'eau ou de l'herbe basse.
+# 08/12/2026 : accroupi + clic droit bascule en mode Ligne : 9 blocs tout droit depuis la face visée (12, 15, 18 aux paliers 4, 7, 10).
 # La copie garde l'orientation (clone), l'objet retiré de l'inventaire est celui que donnerait le bloc au Toucher de soie.
 BG = F + "baguette/"
 NB = f"{NS}:baguette/"
@@ -35,6 +36,8 @@ wj(f"data/{NS}/tags/entity_type/baguette_ignore.json", {"values": [
 w(BG + "clic.mcfunction", "\n".join([
     "execute if score @s m.ocd matches 1.. run return 0",
     "scoreboard players set @s m.ocd 1",
+    # 08/12/2026 : accroupi + clic droit : mode Carré (copie la face) ou Ligne (prolonge tout droit depuis la face)
+    f"execute if predicate {NS}:accroupi run return run function {NB}mode",
     f"execute if entity @s[gamemode=adventure] run return run {tr('La baguette ne marche pas en mode aventure.', 'red')}",
     "kill @e[type=minecraft:marker,tag=metiers.bgair]",
     'summon minecraft:marker ~ ~ ~ {Tags:["metiers.bgair"]}',
@@ -42,6 +45,15 @@ w(BG + "clic.mcfunction", "\n".join([
     f"execute anchored eyes positioned ^ ^ ^ run function {NB}rayon",
     "kill @e[type=minecraft:marker,tag=metiers.bgair]",
     f"execute if score #ok m.tmp matches 0 run title @s actionbar {{\"text\":\"Vise la face d'un bloc à portée.\",\"color\":\"red\"}}"]))
+w(BG + "mode.mcfunction", "\n".join([
+    f"execute if entity @s[tag={NS}.bgl] run return run function {NB}mode_carre",
+    f"tag @s add {NS}.bgl",
+    "playsound minecraft:block.wooden_button.click_on master @s ~ ~ ~ 0.8 1.4",
+    'title @s actionbar [{"text":"Baguette : ","color":"#C08850"},{"text":"mode Ligne","color":"white","bold":true},{"text":" (prolonge tout droit depuis la face visée)","color":"gray"}]']))
+w(BG + "mode_carre.mcfunction", "\n".join([
+    f"tag @s remove {NS}.bgl",
+    "playsound minecraft:block.wooden_button.click_off master @s ~ ~ ~ 0.8 1.2",
+    'title @s actionbar [{"text":"Baguette : ","color":"#C08850"},{"text":"mode Carré","color":"white","bold":true},{"text":" (copie les blocs pareils de la face)","color":"gray"}]']))
 # 07/12/2026 : aperçu. Toutes les 4 ticks, le joueur qui tient la baguette voit (lui seul) le contour des blocs qui seraient
 # posés. Même calcul que le clic (#ap = 1) : la pose est remplacée par des particules, rien n'est posé ni payé.
 w(BG + "apercu.mcfunction", "\n".join([
@@ -103,8 +115,14 @@ w(BG + "touche.mcfunction", "\n".join([
     f"function {NB}stock with storage {NS}:bg",
     "execute if entity @s[gamemode=creative] run scoreboard players set #reste m.tmp 9999",
     f"execute if score #reste m.tmp matches ..0 run return run execute if score #ap m.tmp matches 0 run title @s actionbar {{\"text\":\"Il te faut ce bloc dans ton inventaire.\",\"color\":\"red\"}}",
-    "scoreboard players set #poses m.tmp 0"] +
-    [f"execute if score #hx m.tmp matches {dx} if score #hy m.tmp matches {dy} if score #hz m.tmp matches {dz} run function {NB}face_{nom}"
+    "scoreboard players set #poses m.tmp 0",
+    # mode Ligne : 9 blocs, 12 au palier 4, 15 au palier 7, 18 au palier 10 (Charpentier : un cran de plus)
+    "scoreboard players operation #wl m.tmp = #wr m.tmp", "scoreboard players remove #wl m.tmp 1",
+    "scoreboard players operation #wl m.tmp *= #3 m.const", "scoreboard players add #wl m.tmp 9",
+    "scoreboard players set #lc m.tmp 1"] +
+    [f"execute if entity @s[tag={NS}.bgl] if score #hx m.tmp matches {dx} if score #hy m.tmp matches {dy} if score #hz m.tmp matches {dz} run function {NB}ligne_{nom}"
+     for nom, (dx, dy, dz) in (("est", (1, 0, 0)), ("ouest", (-1, 0, 0)), ("haut", (0, 1, 0)), ("bas", (0, -1, 0)), ("sud", (0, 0, 1)), ("nord", (0, 0, -1)))] +
+    [f"execute unless entity @s[tag={NS}.bgl] if score #hx m.tmp matches {dx} if score #hy m.tmp matches {dy} if score #hz m.tmp matches {dz} run function {NB}face_{nom}"
      for nom, (dx, dy, dz) in (("est", (1, 0, 0)), ("ouest", (-1, 0, 0)), ("haut", (0, 1, 0)), ("bas", (0, -1, 0)), ("sud", (0, 0, 1)), ("nord", (0, 0, -1)))] +
     ["execute if score #ap m.tmp matches 1 if score #poses m.tmp matches 1.. run title @s actionbar [{\"text\":\"Baguette : \",\"color\":\"#C08850\"},{\"score\":{\"name\":\"#poses\",\"objective\":\"m.tmp\"},\"color\":\"white\"},{\"text\":\" blocs au clic droit\",\"color\":\"#C08850\"}]",
      "execute if score #ap m.tmp matches 1 run return 0",
@@ -146,6 +164,19 @@ for nom, n in (("est", (1, 0, 0)), ("ouest", (-1, 0, 0)), ("haut", (0, 1, 0)), (
                  f"unless entity @e[type=!#{NS}:baguette_ignore,dx=0,dy=0,dz=0] "
                  f"run function {NB}pose {{sx:{-t[0]},sy:{-t[1]},sz:{-t[2]}}}")
     w(BG + f"face_{nom}.mcfunction", "\n".join(L))
+
+# 08/12/2026 : mode Ligne : tout droit depuis la face visée, jusqu'au premier obstacle, copie du bloc visé
+LMAX = 18
+for nom, n in (("est", (1, 0, 0)), ("ouest", (-1, 0, 0)), ("haut", (0, 1, 0)), ("bas", (0, -1, 0)), ("sud", (0, 0, 1)), ("nord", (0, 0, -1))):
+    L = []
+    for d in range(1, LMAX + 1):
+        t = [n[i] * d for i in range(3)]
+        pos = f"positioned ~{t[0]} ~{t[1]} ~{t[2]}"
+        cond = f"execute if score #lc m.tmp matches 1 if score #wl m.tmp matches {d}.."
+        L += [f"{cond} {pos} unless block ~ ~ ~ #{NS}:baguette_libre run scoreboard players set #lc m.tmp 0",
+              f"{cond} {pos} if entity @e[type=!#{NS}:baguette_ignore,dx=0,dy=0,dz=0] run scoreboard players set #lc m.tmp 0",
+              f"{cond} if score #reste m.tmp matches 1.. {pos} run function {NB}pose {{sx:{-t[0]},sy:{-t[1]},sz:{-t[2]}}}"]
+    w(BG + f"ligne_{nom}.mcfunction", "\n".join(L))
 
 # ---------------------------------------------------------------- l'ancienne truelle (pinceau) est échangée contre la baguette
 _VT = 'minecraft:brush[minecraft:custom_data~{metiers_outil:"k"}]'
