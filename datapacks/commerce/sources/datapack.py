@@ -11,7 +11,7 @@ from catalogue import ACHAT, CATEGORIES, COULEURS, ITEMS, RARES, VENTE
 ROOT = os.path.join(HERE, "..", "build", "commerce_datapack")
 NS = "commerce"
 F = f"data/{NS}/function/"
-VERSION = 24
+VERSION = 25
 if os.path.exists(ROOT):
     shutil.rmtree(ROOT)
 
@@ -87,10 +87,10 @@ for cat in sorted(ITEMS, key=lambda c: (c in RARES, c)):
                     "rare": cat in RARES, "cat": cat})
 for k, it in enumerate(ITL, 1):
     it["i"] = k
-    it["i3"] = f"{k:03d}"
+    it["i3"] = f"{k:04d}"   # 08/12/2026 : 4 chiffres (plus de 999 objets)
 NIT = len(ITL)
 NCOM = sum(1 for it in ITL if not it["rare"])   # les objets achetables sont les NCOM premiers
-assert all(not it["rare"] for it in ITL[:NCOM]) and NIT < 1000
+assert all(not it["rare"] for it in ITL[:NCOM]) and NIT < 10000
 assert len({it["id"] for it in ITL}) == NIT, "objet en double dans le catalogue"
 H = lambda it: f'#{it["id"]}'   # porteur de score de l'objet
 
@@ -108,9 +108,11 @@ LD = [f"scoreboard objectives add {o} dummy" for o in PLAYER_OBJ + ITEM_OBJ + ["
 LD += ["scoreboard objectives add commerce trigger",
        "scoreboard objectives add c.oeuf minecraft.used:minecraft.villager_spawn_egg",
        "scoreboard objectives add c.craft minecraft.crafted:minecraft.villager_spawn_egg"]
-for c in (2, 5, 7, 10, 12, 100, 105, 250, 500, 1000, 1000000, -1):
+for c in (2, 5, 7, 10, 12, 100, 105, 250, 500, 1000, 10000, 1000000, 10000000, -1):
     LD.append(f"scoreboard players set #{c} c.g {c}")
 LD.append(f"scoreboard players set #achat c.g {ACHAT}")
+# 08/12/2026 : vente illimitée, les ventes ne font plus baisser le prix ; la saturation déjà là est effacée au chargement
+LD += [f"execute if score {H(it)} c.p matches 1.. run scoreboard players set {H(it)} c.p 0" for it in ITL]
 LD.append(f"scoreboard players set #vente c.g {VENTE}")
 for o in ("#dec", "#hr", "#cv", "#t", "#evi", "#evt", "#semp"):
     LD.append(f"scoreboard players add {o} c.g 0")
@@ -363,6 +365,8 @@ w(F + "comptoir/clic.mcfunction", [
 # =====================================================================
 # blocs posables achetés : crédit c.kb lu par Métiers (Bâtisseur : +2 XP par bloc du shop posé)
 _BLOCS = set(json.load(open(os.path.join(HERE, "donnees_26.1.json"), encoding="utf-8")).get("blocs", []))
+from donnees_262 import BLOCS_262
+_BLOCS |= set(BLOCS_262)       # 08/12/2026 : soufre et cinabre (26.2)
 POSABLE = lambda it: it["id"] in _BLOCS and it["cat"] not in (10, 11, 12, 13, 15)
 for it in ITL:
     cn = CATNAME[it["cat"]]
@@ -489,8 +493,8 @@ w(F + "op/crediter.mcfunction", [
     "execute if score @s c.cts matches 100.. run scoreboard players remove @s c.cts 100",
     "scoreboard players operation @s c.tv += #xe c.t"])
 w(F + "op/entree.mcfunction", [
-    "scoreboard players operation #act c.t = #v c.t", "scoreboard players operation #act c.t /= #1000000 c.g",
-    "scoreboard players operation #i c.t = #v c.t", "scoreboard players operation #i c.t %= #1000000 c.g",
+    "scoreboard players operation #act c.t = #v c.t", "scoreboard players operation #act c.t /= #10000000 c.g",
+    "scoreboard players operation #i c.t = #v c.t", "scoreboard players operation #i c.t %= #10000000 c.g",
     "scoreboard players operation #i c.t /= #1000 c.g",
     "scoreboard players operation #q c.t = #v c.t", "scoreboard players operation #q c.t %= #1000 c.g",
     f"execute unless score #i c.t matches 1..{NIT} run return 0",
@@ -502,11 +506,11 @@ w(F + "op/vendre.mcfunction", [
     f"function {NS}:item/charger",
     f"execute store result score #have c.t run function {NS}:op/compter with storage {NS}:t it",
     "execute if score #act c.t matches 3 run scoreboard players operation #q c.t = #have c.t",
-    "execute if score #q c.t matches 641.. run scoreboard players set #q c.t 640",
+    # 08/12/2026 : plus de plafond de 640 par clic ni de baisse du prix quand on vend (vente illimitée) ; seul l'inventaire limite
     "execute if score #q c.t > #have c.t run scoreboard players operation #q c.t = #have c.t",
     f'execute if score #q c.t matches ..0 run return run data modify storage {NS}:t msg set value "Tu n\'en as pas dans ton inventaire (les objets renommés ou spéciaux sont refusés)."',
     "scoreboard players operation #d c.t = #q c.t", "scoreboard players operation #d c.t *= #1000 c.g",
-    "scoreboard players operation #d c.t /= #V c.t",
+    "scoreboard players operation #d c.t /= #V c.t", "scoreboard players set #d c.t 0",
     f"function {NS}:prix/mid", f"function {NS}:prix/bonus", f"function {NS}:prix/vente",
     "scoreboard players operation #tot c.t = #u c.t", "scoreboard players operation #tot c.t *= #q c.t",
     f"execute store result storage {NS}:t it.q int 1 run scoreboard players get #q c.t",
@@ -748,7 +752,29 @@ def _sprite_ajout(iid):
              "nether_brick": "nether_bricks", "red_nether_brick": "red_nether_bricks", "blackstone": "blackstone",
              "polished_blackstone": "polished_blackstone", "polished_blackstone_brick": "polished_blackstone_bricks", "quartz": "quartz_block",
              "smooth_quartz": "smooth_quartz", "purpur": "purpur_block", "end_stone_brick": "end_stone_bricks",
-             "heavy_weighted": "iron_block", "light_weighted": "gold_block", "bamboo_mosaic": "bamboo_planks"}
+             "heavy_weighted": "iron_block", "light_weighted": "gold_block", "bamboo_mosaic": "bamboo_planks",
+             "resin_brick": "resin_bricks"}
+    # 08/12/2026 : soufre et cinabre (26.2), résine, cuivre ciré ou vieilli, étagères, sacs et harnais
+    for b in ("sulfur", "cinnabar"):
+        for pre, tex in ((b, b), (f"polished_{b}", f"polished_{b}"), (f"{b}_brick", f"{b}_bricks")):
+            BASES[pre] = tex
+            if iid in (f"{pre}_stairs", f"{pre}_slab", f"{pre}_wall"):
+                return ["blocks", f"block/{tex}"]
+    if iid.startswith("waxed_"):
+        return SPRITES.get(iid[6:]) or _sprite_ajout(iid[6:])
+    if iid.endswith("_shelf"):
+        return ["blocks", f"block/{iid[:-6]}_planks"]
+    if iid.endswith(("_harness", "_bundle")) or iid in ("resin_clump", "resin_brick", "glistering_melon_slice", "sulfur_spike") \
+            or iid.endswith(("copper_lantern", "copper_chain")):
+        return ["items", "item/" + iid]
+    if iid.endswith(("copper_chest", "copper_golem_statue")):
+        ox = iid.replace("copper_chest", "").replace("copper_golem_statue", "")
+        return ["blocks", f"block/{ox}copper" if ox else "block/copper_block"]
+    FACE2 = {"bee_nest": "bee_nest_front", "sculk_catalyst": "sculk_catalyst_top", "sculk_shrieker": "sculk_shrieker_top",
+             "sculk_sensor": "sculk_sensor_top", "calibrated_sculk_sensor": "calibrated_sculk_sensor_top", "creaking_heart": "creaking_heart",
+             "dried_ghast": "dried_ghast_hydration_0_north"}
+    if iid in FACE2:
+        return ["blocks", "block/" + FACE2[iid]]
     for suf in ("_stairs", "_slab", "_wall", "_fence_gate", "_fence", "_button", "_pressure_plate"):
         if iid.endswith(suf):
             pre = iid[: -len(suf)]
@@ -1152,13 +1178,13 @@ TR = ["scoreboard players operation #v c.t = @s commerce", "scoreboard players s
       f"execute if score #v c.t matches 7100..7399 run return run function {NS}:spawner/entree",
       f"execute if score #v c.t matches 8000..8099 run return run function {NS}:atelier/entree",
       f"execute if score #v c.t matches 7400..7499 run return run function {NS}:filtre/entree",
-      f"execute if score #v c.t matches 4000000..4999999 run return run function {NS}:stat/item_entree",
-      f"execute if score #v c.t matches 5000000..5999999 run return run function {NS}:stat/jour_entree"]
+      f"execute if score #v c.t matches 40000000..49999999 run return run function {NS}:stat/item_entree",
+      f"execute if score #v c.t matches 50000000..59999999 run return run function {NS}:stat/jour_entree"]
 TR += [f"execute if score #v c.t matches {PG(c, p)} run return run function {NS}:page/cat_{c}_{p}" for c in ITEMS for p in range(NPAGES[c])]
 TR += [f"execute if score #v c.t matches {7900 + c} run return run function {NS}:page/tout_{c}" for c in ITEMS if c != 17]
 TR += [f"execute if score #v c.t matches {400 + JIDX[j]} run return run function {NS}:page/cristal_{j}" for j, *_ in JOBS]
 TR += [f"execute if score #v c.t matches 10001..{10000 + NIT} run return run function {NS}:page/item_depuis",
-       f"execute if score #v c.t matches 1000000..3999999 run return run function {NS}:op/entree"]
+       f"execute if score #v c.t matches 10000000..39999999 run return run function {NS}:op/entree"]
 w(F + "trigger/entree.mcfunction", TR)
 for j, *_ in JOBS:
     w(F + f"page/cristal_{j}.mcfunction", [f"function {NS}:cristal/acheter_{j}", f"function {NS}:page/cristaux"])
@@ -1178,7 +1204,7 @@ w(F + "page/verrou_d.mcfunction", "$" + dlg(
 AIDE = [
     ("Écus", "Sur un compte, impossible à perdre ou à voler. Tout le monde voit les fortunes."),
     ("Gagner", "Vendre ce que tu récoltes, paliers de métier (250 x le palier), défis (150 à 1 500), boss (600)."),
-    ("Prix", "Plus le serveur rachète un objet, plus son prix baisse, puis il remonte en une heure de jeu. La revente ne descend pas sous la moitié du prix normal. Acheter coûte au moins 3,3 fois la vente (6,7 fois pour les blocs et les métaux)."),
+    ("Prix", "Vends autant que tu veux : le prix de revente ne baisse pas quand tu vends (seuls les évènements du marché le font bouger). Acheter coûte au moins 3,3 fois la vente (6,7 fois pour les blocs et les métaux)."),
     ("Bonus", "+0,5 % par niveau du métier lié à l’objet, +25 % pendant l’heure du métier."),
     ("Cristaux", "2 500 Écus le premier, +5 % à chaque achat de la semaine."),
     ("Comptoir", "Un par joueur, clic droit pour ouvrir. Mon comptoir le range pour le reposer ailleurs."),
@@ -1464,7 +1490,7 @@ IPG = [f"function {NS}:item/charger", f"data modify storage {NS}:t ip set from s
        f"execute store result storage {NS}:t ip.have int 1 run scoreboard players get #have c.t"]
 for q in TOT + ["tout"]:
     if q == "tout":
-        IPG += ["scoreboard players operation #q c.t = #have c.t", "execute if score #q c.t matches 641.. run scoreboard players set #q c.t 640"]
+        IPG += ["scoreboard players operation #q c.t = #have c.t"]
     else:
         IPG.append(f"scoreboard players set #q c.t {q}")
     IPG += ["scoreboard players operation #d c.t = #q c.t", "scoreboard players operation #d c.t *= #1000 c.g",
@@ -1516,7 +1542,7 @@ for kind in ("a", "v"):
     desc += [T("  l’unité\\nTu en as $(have)$(ev)", "gray"), T("\\nCours 24 h  ", "gray"), "{text:\"\",color:\"$(varc)\",extra:$(sp)}", "{text:\"$(var)\",color:\"$(varc)\",bold:true}", T("\\n$(msg)", "yellow")]
     body = [f'{{type:"minecraft:item",item:{{id:"minecraft:$(id)"}},show_decorations:false,description:{{width:280,contents:{L(*desc)}}}}}']
     vend = lambda q: btn_cmd(L(T(f"Vendre {q}  ", "gold", True), T(f"$(s{q}e),$(s{q}z)$(s{q}c) {ECU}", "white")), f"trigger commerce set 2$(i3){q:03d}",
-                             "Prix total, bonus de métier compris. Le prix baisse un peu à mesure que tu vends.")
+                             "Prix total, bonus de métier compris.")
     ach = lambda q: btn_cmd(L(T(f"Acheter {q}  ", "yellow", True), T(f"$(b{q}e),$(b{q}z)$(b{q}c) {ECU}", "white")), f"trigger commerce set 1$(i3){q:03d}",
                             "Prix total. Le prix monte un peu à mesure que tu achètes.")
     tout = btn_cmd(L(T("Tout vendre ($(have))  ", "gold", True), T(f"$(stoute),$(stoutz)$(stoutc) {ECU}", "white")), "trigger commerce set 3$(i3)000",

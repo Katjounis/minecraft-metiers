@@ -15,6 +15,7 @@ import textwrap as _tw
 A = F + "atelier/"
 ATL = "type=minecraft:marker,tag=commerce.atl"
 MAX_CHARGEURS = 2
+MAX_TUEURS = 2
 #        k, bloc, nom, couleur, prix en Écus, éclats, description
 GADGETS = [(1, "hopper", "Entonnoir aspirateur", "gold", 20000, 0,
             "Attire tous les objets au sol de son chunk et les avale. Pratique sous une ferme ou une zone de minage."),
@@ -24,7 +25,13 @@ GADGETS = [(1, "hopper", "Entonnoir aspirateur", "gold", 20000, 0,
             "Aucun monstre ne reste à moins de 24 blocs : il disparaît sans butin. Les boss et les monstres de spawner ne sont pas touchés."),
            # 07/12/2026 : Carrière (carriere.py)
            (4, "observer", "Carrière", "light_purple", 150000, 10,
-            "Creuse tout son chunk sous elle, couche par couche, et range le butin dans le coffre posé sur elle. 4 blocs par seconde, améliorable. 1 par joueur.")]
+            "Creuse tout son chunk sous elle, couche par couche, et range le butin dans le coffre posé sur elle. 4 blocs par seconde, améliorable. 1 par joueur."),
+           # 08/12/2026 : Tueur de monstres (tueur.py)
+           (5, "stonecutter", "Tueur de monstres", "red", 60000, 3,
+            "Frappe chaque seconde les monstres autour de lui (et les créatures de spawner). Tranchant, Butin, Portée, Aura de feu et Expérience améliorables. 2 par joueur.")]
+CAP_PRIX = 30000
+CAP_PRIX_TXT = "30 000 Écus"
+CAP_DESC = "Clic droit sur un animal ou un villageois : il entre dedans. Clic droit sur un bloc : il ressort, tel quel (nom, métier, échanges). Réutilisable."
 COMPO = {}
 for k, bloc, nom, col, prix, ecl, desc in GADGETS:
     lore = [f'{{text:"{ligne}",color:"gray",italic:false}}' for ligne in _tw.wrap(desc, 42)]
@@ -33,6 +40,7 @@ for k, bloc, nom, col, prix, ecl, desc in GADGETS:
 GIVE = {k: "give @s minecraft:{b}[{c}]".format(b=b, c=COMPO[k].replace('"minecraft:', "minecraft:").replace('":', "=")) for k, b, *_ in GADGETS}
 ITEM = {k: f'{{id:"minecraft:{b}",count:1,components:{{{COMPO[k]}}}}}' for k, b, *_ in GADGETS}
 TENU = {k: f"minecraft:{b}[minecraft:custom_data~{{atelier:{k}}}]" for k, b, *_ in GADGETS}
+TENU_TUEUR = TENU[5]
 
 # entités chassées par la lanterne
 MONSTRES = ["zombie", "husk", "drowned", "zombie_villager", "skeleton", "stray", "bogged", "spider", "cave_spider", "creeper", "witch",
@@ -40,13 +48,13 @@ MONSTRES = ["zombie", "husk", "drowned", "zombie_villager", "skeleton", "stray",
             "hoglin", "blaze", "ghast", "wither_skeleton", "parched"]
 wj(f"data/{NS}/tags/entity_type/atelier_monstres.json", {"values": [{"id": f"minecraft:{m}", "required": False} for m in MONSTRES]})
 
-w(A + "load.mcfunction", [f"function {NS}:carriere/load", "scoreboard objectives add c.atid dummy", "scoreboard objectives add c.atsel dummy", f"{S} add #atn c.g 0",
+w(A + "load.mcfunction", [f"function {NS}:carriere/load", f"function {NS}:tueur/load", f"function {NS}:capture/load", "scoreboard objectives add c.atid dummy", "scoreboard objectives add c.atsel dummy", f"{S} add #atn c.g 0",
                           f"scoreboard objectives add c.atl dummy", "scoreboard objectives add c.atx dummy", "scoreboard objectives add c.atz dummy"] +
   [f"scoreboard objectives add c.au{k} minecraft.used:minecraft.{b}" for k, b, *_ in GADGETS])
 
 # ---------------------------------------------------------------- chaque tick : pose, puis objet tenu
 TK = [f"execute as @a[scores={{c.au{k}=1..}}] at @s run function {NS}:atelier/pose_{k}" for k, *_ in GADGETS]
-TK += [f"execute as @a run function {NS}:atelier/memo",
+TK += [f"execute as @a run function {NS}:atelier/memo", f"function {NS}:capture/tick",
        f"{S} add #at10 c.g 1", f"execute if score #at10 c.g matches 10.. run function {NS}:atelier/dix"]
 w(A + "tick.mcfunction", TK)
 MEMO = [f"{S} set @s c.atl 0"]
@@ -55,6 +63,7 @@ for k, b, *_ in GADGETS:
 for k, b, *_ in GADGETS:
     # main gauche : seulement si la main droite ne tient pas un bloc du même type (sinon c'est lui qui est posé)
     MEMO.append(f"execute if items entity @s weapon.offhand {TENU[k]} unless items entity @s weapon.mainhand minecraft:{b} run return run {S} set @s c.atl {k}")
+MEMO.insert(0, f"execute if items entity @s weapon.* {TENU_TUEUR} run function {NS}:tueur/memo")
 w(A + "memo.mcfunction", MEMO)
 
 for k, b, nom, col, prix, ecl, desc in GADGETS:
@@ -75,6 +84,11 @@ for k, b, nom, col, prix, ecl, desc in GADGETS:
              f"tag @e[{ATL},tag=commerce.atn,distance=..0.3] remove commerce.atn"]
     if k == 2:
         INST += ["forceload add ~ ~"]
+    if k == 5:
+        INST = [f"{S} set #n c.t 0", f"{S} operation #o c.t = @s m.id",
+                f"execute as @e[{ATL},tag=commerce.atl5] if score @s c.own = #o c.t run {S} add #n c.t 1",
+                f"execute if score #n c.t matches {MAX_TUEURS}.. run return run function {NS}:atelier/trop_tueurs"] + INST + [
+                f"execute as @e[{ATL},tag=commerce.atl5,distance=..0.3] run function {NS}:tueur/installer"]
     if k == 4:
         INST = [f"{S} set #n c.t 0", f"{S} operation #o c.t = @s m.id",
                 f"execute as @e[{ATL},tag=commerce.atl4] if score @s c.own = #o c.t run {S} add #n c.t 1",
@@ -201,28 +215,31 @@ w(A + "chasser.mcfunction", ["particle minecraft:poof ~ ~1 ~ 0.3 0.5 0.3 0.02 8"
 
 # ---------------------------------------------------------------- chaque seconde : le bloc est-il toujours là ?
 w(A + "seconde.mcfunction", [f"execute as @e[{ATL},tag=commerce.atl{k}] at @s unless block ~ ~ ~ minecraft:{b} run function {NS}:atelier/casse_{k}"
-                             for k, b, *_ in GADGETS] + [f"function {NS}:carriere/seconde"])
+                             for k, b, *_ in GADGETS] + [f"function {NS}:carriere/seconde", f"function {NS}:tueur/seconde"])
 for k, b, nom, *_ in GADGETS:
     w(A + f"casse_{k}.mcfunction", [
         f'kill @e[type=minecraft:item,distance=..2,nbt={{Item:{{id:"minecraft:{b}"}}}},nbt=!{{Item:{{components:{{"minecraft:custom_data":{{}}}}}}}},limit=1,sort=nearest]',
         f"summon minecraft:item ~ ~ ~ {{Item:{ITEM[k]},PickupDelay:10s}}"] + (["forceload remove ~ ~"] if k == 2 else []) +
-        ([f"function {NS}:carriere/sauver"] if k == 4 else []) + [
+        ([f"function {NS}:carriere/sauver"] if k == 4 else []) + ([f"function {NS}:tueur/casse"] if k == 5 else []) + [
         "particle minecraft:smoke ~ ~0.5 ~ 0.3 0.3 0.3 0.02 10", "kill @s"])
 
 # ---------------------------------------------------------------- page et achats (8000 à 8099)
 ACTS = []
+COURT = {1: "Entonnoir aspirateur", 2: "Chargeur de chunk", 3: "Lanterne anti-monstres", 4: "Carrière", 5: "Tueur de monstres"}
 for k, b, nom, col, prix, ecl, desc in GADGETS:
     cout = f"{prix:,}".replace(",", " ") + " Écus" + (f" + {ecl} éclats de boss" if ecl else "")
-    ACTS.append(f'{{label:{L(spr(b), T("  " + nom, col, True))},width:300,tooltip:{{text:"{desc}\\nPrix : {cout}"}},'
+    ACTS.append(f'{{label:{L(spr(b), T(" " + COURT[k], col, True))},width:150,tooltip:{{text:"{desc}\\nPrix : {cout}"}},'
                 f'action:{{type:"run_command",command:"trigger commerce set {8000 + k}"}}}}')
-ACTS += [f'{{label:{L(spr("observer"), T("  Améliorer ma Carrière", "light_purple"))},width:300,tooltip:{{text:"Niveau 2 : 8 blocs/s (60 000 Écus). Niveau 3 : 16 blocs/s (180 000 Écus + 10 éclats)."}},action:{{type:"run_command",command:"trigger commerce set 8005"}}}}']
-ACTS += [f'{{label:{L(spr("hopper"), T("  Filtre de l’entonnoir ou de la carrière", "white"))},width:300,tooltip:{{text:"Regarde ton Entonnoir aspirateur ou ta Carrière, puis clique : choisis ce qu’il garde ou non."}},action:{{type:"run_command",command:"trigger commerce set 8020"}}}}',
-         f'{{label:{L(spr("oak_sign"), T("  Les panneaux [Privé], [SELL]...", "white"))},width:300,tooltip:{{text:"Coffres privés, de guilde, magasins et coffres de vente."}},action:{{type:"run_command",command:"trigger commerce set 8010"}}}}',
-         btn(T("Commerce", "white"), 1, 300)]
+ACTS += [f'{{label:{L(spr("lead"), T(" Capsule de capture", "green", True))},width:150,tooltip:{{text:"{CAP_DESC}\\nPrix : {CAP_PRIX_TXT}"}},action:{{type:"run_command",command:"trigger commerce set 8090"}}}}',
+         f'{{label:{L(spr("observer"), T(" Améliorer ma Carrière", "light_purple"))},width:150,tooltip:{{text:"Niveau 2 : 8 blocs/s (60 000 Écus). Niveau 3 : 16 blocs/s (180 000 Écus + 10 éclats)."}},action:{{type:"run_command",command:"trigger commerce set 8005"}}}}',
+         f'{{label:{L(spr("stonecutter"), T(" Améliorer mon Tueur", "red"))},width:150,tooltip:{{text:"Regarde ton Tueur de monstres (6 blocs au plus), puis clique : Tranchant, Butin, Portée, Aura de feu, Expérience."}},action:{{type:"run_command",command:"trigger commerce set 8070"}}}}',
+         f'{{label:{L(spr("hopper"), T(" Filtre", "white"))},width:150,tooltip:{{text:"Regarde ton Entonnoir aspirateur ou ta Carrière, puis clique : choisis ce qu’il garde ou non."}},action:{{type:"run_command",command:"trigger commerce set 8020"}}}}',
+         f'{{label:{L(spr("oak_sign"), T(" Les panneaux", "white"))},width:150,tooltip:{{text:"[Privé], [Guilde], [Vente], [SELL] : coffres privés, de guilde, magasins et coffres de vente."}},action:{{type:"run_command",command:"trigger commerce set 8010"}}}}',
+         btn(T("Commerce", "white"), 1, 150)]
 w(A + "page.mcfunction", SOLDE(f"{NS}:at") + [f"function {NS}:atelier/page_d with storage {NS}:at"])
 w(A + "page_d.mcfunction", "$" + dlg(T("Atelier", "gold", True),
     [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\nObjets utiles du serveur. Clique pour acheter, prix au survol. Cassés, ils te reviennent.", "gray"))}}}'],
-    ACTS, cols=1))
+    ACTS, cols=2))
 ENT = [f"execute if score #v c.t matches 8000 run return run function {NS}:atelier/page"]
 for k, b, nom, col, prix, ecl, desc in GADGETS:
     ENT.append(f"execute if score #v c.t matches {8000 + k} run return run function {NS}:atelier/acheter_{k}")
@@ -234,7 +251,9 @@ for k, b, nom, col, prix, ecl, desc in GADGETS:
            "playsound minecraft:entity.villager.yes master @s ~ ~ ~ 0.8 1.2", say(f"Acheté : {nom}. Pose-le où tu veux.", "green"),
            f"function {NS}:atelier/page"]
     w(A + f"acheter_{k}.mcfunction", AC)
-ENT += [f"execute if score #v c.t matches 8005 run return run function {NS}:carriere/ameliorer",
+ENT += [f"execute if score #v c.t matches 8070..8079 run return run function {NS}:tueur/entree",
+        f"execute if score #v c.t matches 8090..8091 run return run function {NS}:capture/entree",
+        f"execute if score #v c.t matches 8005 run return run function {NS}:carriere/ameliorer",
         f"execute if score #v c.t matches 8010 run return run function {NS}:atelier/panneaux",
         f"execute if score #v c.t matches 8020 run return run function {NS}:atelier/f_viser_tag",
         f"execute if score #v c.t matches 8022 run return run function {NS}:atelier/f_ajouter",
@@ -245,6 +264,9 @@ w(A + "f_viser_tag.mcfunction", ["tag @s add commerce.atvis", f"function {NS}:at
 w(A + "entree.mcfunction", ENT)
 w(A + "trop_carrieres.mcfunction", ["setblock ~ ~ ~ minecraft:air", GIVE[4], say("Tu as déjà une Carrière posée. Casse-la pour la déplacer ici.", "red")])
 exec(open(os.path.join(HERE, "carriere.py"), encoding="utf-8").read())
+w(A + "trop_tueurs.mcfunction", ["setblock ~ ~ ~ minecraft:air", GIVE[5], say(f"Tu as déjà {MAX_TUEURS} tueurs de monstres posés. Casse-en un pour poser celui-ci.", "red")])
+exec(open(os.path.join(HERE, "tueur.py"), encoding="utf-8").read())
+exec(open(os.path.join(HERE, "capture.py"), encoding="utf-8").read())
 
 # ---------------------------------------------------------------- les panneaux (8010)
 PAN = [("[Privé]", "green", "Sur un coffre, un coffre piégé ou un tonneau : toi seul peux l’ouvrir (et seulement si personne d’autre n’est à moins de 8 blocs). S’il est cassé ou explose, il revient avec son contenu."),

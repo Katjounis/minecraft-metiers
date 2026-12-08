@@ -10,7 +10,8 @@ sys.path.insert(0, HERE)
 from catalogue import ITEMS, RARES, CUISSON, COUPE
 
 D = json.load(open(os.path.join(HERE, "donnees_26.1.json"), encoding="utf-8"))
-NOMS = set(D["items"])
+from donnees_262 import ITEMS_262
+NOMS = set(D["items"]) | set(ITEMS_262)
 prix, achetable, err = {}, set(), []
 for cat, lst in ITEMS.items():
     for iid, nom, p, vol, mj in lst:

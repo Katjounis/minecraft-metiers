@@ -18,11 +18,13 @@ SOLDE = 1.0   # exactement le coût des ingrédients : avec 0,95, les recettes c
 
 def ajouter(ITEMS, CUISSON, COULEURS, BOIS, NETHER_BOIS):
     D = json.load(open(os.path.join(HERE, "donnees_26.1.json"), encoding="utf-8"))
-    NOMS = set(D["items"])
+    from donnees_262 import ITEMS_262
+    NOMS = set(D["items"]) | set(ITEMS_262)
     prix = {r[0]: r[2] for c in ITEMS for r in ITEMS[c]}
     nom_de = {r[0]: r[1] for c in ITEMS for r in ITEMS[c]}
     vol_de = {r[0]: r[3] for c in ITEMS for r in ITEMS[c]}
     AJ = []          # (cat, id, nom, prix ou AUTO, volume, métier)
+    REC_SUP = []     # recettes absentes des données (sac teint, cuivre vieilli ou ciré) : (résultat, nombre, ingrédients)
     COUPE = []       # découpe à la scie à pierre : (résultat, nombre, ingrédient)
 
     def A(cat, iid, nom, p=AUTO, vol=512, mj=""):
@@ -233,12 +235,101 @@ def ajouter(ITEMS, CUISSON, COULEURS, BOIS, NETHER_BOIS):
     A(14, "milk_bucket", "Seau de lait", prix["bucket"], 64, "e")
     A(14, "lava_bucket", "Seau de lave", round(prix["bucket"] + 0.4, 2), 64, "m")
 
+    # ------------------------------------------------ 08/12/2026 : soufre et cinabre (26.2), et ce qui manquait encore
+    # Soufre et cinabre : naturels (grottes de soufre), prix fixés comme le tuf et la calcite ; les variantes à la scie
+    # à pierre (1 pour 1, dalle 2 pour 1). Le soufre puissant vaut 9 soufres, le pic de soufre un quart (4 pics = 1 soufre).
+    for base, nom, nb, p in (("sulfur", "Soufre", "soufre", 0.16), ("cinnabar", "Cinabre", "cinabre", 0.20)):
+        A(1, base, nom, p, 2048, "m")
+        for pre, n_m, n_de, src in ((base, nom, nb, base), (f"polished_{base}", f"{nom} poli", f"{nb} poli", f"polished_{base}"),
+                                    (f"{base}_brick", f"Briques de {nb}", f"briques de {nb}", f"{base}_bricks")):
+            if pre != base:
+                A(1, src, n_m); COUPE.append((src, 1, base))
+            A(1, f"{pre}_stairs", f"Escalier en {n_de}"); COUPE.append((f"{pre}_stairs", 1, src))
+            A(1, f"{pre}_slab", f"Dalle en {n_de}", vol=1024); COUPE.append((f"{pre}_slab", 2, src))
+            A(1, f"{pre}_wall", f"Muret en {n_de}"); COUPE.append((f"{pre}_wall", 1, src))
+        A(1, f"chiseled_{base}", f"{nom} sculpté"); COUPE.append((f"chiseled_{base}", 1, base))
+    A(1, "potent_sulfur", "Soufre puissant", round(9 * 0.16, 2), 256, "m")
+    A(1, "sulfur_spike", "Pic de soufre", 0.04, 1024, "m")
+    # résine (jardin pâle) : la boule se ramasse sur le cœur de grinceur, la brique se cuit
+    A(1, "resin_clump", "Boule de résine", 0.30, 1024, "b")
+    A(1, "resin_block", "Bloc de résine", vol=256)
+    A(1, "resin_brick", "Brique de résine"); CUISSON.append(("resin_brick", "resin_clump"))
+    A(1, "resin_bricks", "Briques de résine")
+    A(1, "resin_brick_stairs", "Escalier en briques de résine"); COUPE.append(("resin_brick_stairs", 1, "resin_bricks"))
+    A(1, "resin_brick_slab", "Dalle en briques de résine", vol=1024); COUPE.append(("resin_brick_slab", 2, "resin_bricks"))
+    A(1, "resin_brick_wall", "Muret en briques de résine"); COUPE.append(("resin_brick_wall", 1, "resin_bricks"))
+    A(1, "chiseled_resin_bricks", "Briques de résine sculptées"); COUPE.append(("chiseled_resin_bricks", 1, "resin_bricks"))
+    A(1, "amethyst_cluster", "Amas d'améthyste", 2.0, 256, "m")
+    A(1, "large_amethyst_bud", "Grand bourgeon d'améthyste", 1.5, 256, "m")
+    A(1, "medium_amethyst_bud", "Bourgeon d'améthyste moyen", 1.2, 256, "m")
+    A(1, "small_amethyst_bud", "Petit bourgeon d'améthyste", 1.0, 256, "m")
+    A(4, "bamboo_mosaic_stairs", "Escalier en mosaïque de bambou")
+    A(4, "bamboo_mosaic_slab", "Dalle en mosaïque de bambou", vol=1024)
+    A(4, "creaking_heart", "Cœur de grinceur", 6.0, 64, "b")
+    A(2, "sculk_sensor", "Capteur de sculk", 3.0, 128, "x")
+    A(2, "calibrated_sculk_sensor", "Capteur de sculk calibré", vol=128)
+    A(2, "sculk_catalyst", "Catalyseur de sculk", 10.0, 64, "x")
+    A(2, "sculk_shrieker", "Hurleur de sculk", 8.0, 64, "x")
+    A(9, "dried_ghast", "Ghast desséché", 30.0, 16, "x")
+    A(16, "golden_dandelion", "Pissenlit doré", vol=128)
+    A(10, "bee_nest", "Nid d'abeilles", 4.0, 64, "e")
+    A(10, "glistering_melon_slice", "Tranche de pastèque scintillante", vol=256)
+    A(12, "turtle_egg", "Œuf de tortue", 5.0, 64, "p")
+    for c, n in CO:
+        A(12, f"dead_{c}_coral", f"Corail {n} mort", 0.30, 512, "p")
+        A(12, f"dead_{c}_coral_fan", f"Gorgone {n} morte", 0.30, 512, "p")
+    # seaux de poisson : le seau plus le poisson (on ne gagne rien à les remplir)
+    for iid, nom, poisson, px in (("cod_bucket", "Seau de morue", "cod", None), ("salmon_bucket", "Seau de saumon", "salmon", None),
+                                  ("tropical_fish_bucket", "Seau de poisson tropical", "tropical_fish", None),
+                                  ("pufferfish_bucket", "Seau de poisson-globe", "pufferfish", None),
+                                  ("axolotl_bucket", "Seau d'axolotl", None, 12.0), ("tadpole_bucket", "Seau de têtard", None, 4.0)):
+        A(12, iid, nom, round(prix["bucket"] + (prix[poisson] if poisson else px), 2), 32, "p")
+    A(2, "powder_snow_bucket", "Seau de neige poudreuse", round(prix["bucket"] + 4 * prix["snow_block"], 2), 32)
+    A(13, "jack_o_lantern", "Citrouille-lanterne", vol=128, mj="f")
+    # étagères, bateaux à coffre, harnais (fantôme heureux), sacs de couleur
+    for ess, nom, *_ in BOIS:
+        de = ("d’" if nom[0] in "aeiouéè" else "de ") + nom
+        A(14, f"{ess}_shelf", f"Étagère {de}", vol=64)
+        if ess == "bamboo":
+            A(14, "bamboo_chest_raft", "Radeau à coffre en bambou", vol=16)
+        else:
+            A(14, f"{ess}_chest_boat", f"Bateau à coffre {de}", vol=16)
+    for ess, nom, *_ in NETHER_BOIS:
+        A(14, f"{ess}_shelf", f"Étagère {nom}", vol=64)
+    for c, m, f, d in COULEURS:
+        A(14, f"{c}_harness", f"Harnais {m}", vol=16)
+        A(14, f"{c}_bundle", f"Sac {m}", vol=64); REC_SUP.append((f"{c}_bundle", 1, ["bundle", f"{c}_dye"]))
+    A(14, "tnt_minecart", "Wagonnet à TNT", vol=32)
+    # cuivre : variantes oxydées (même prix que le neuf), cirées (+ rayon de miel), coffres et statues
+    OBJ_CU = [("copper_bars", "Barreaux en cuivre", "m"), ("copper_chain", "Chaîne en cuivre", "f"), ("copper_lantern", "Lanterne en cuivre", "f"),
+              ("copper_bulb", "Ampoule en cuivre", "f"), ("copper_door", "Porte en cuivre", "f"), ("copper_trapdoor", "Trappe en cuivre", "f"),
+              ("lightning_rod", "Paratonnerre", "m"), ("copper_chest", "Coffre en cuivre", "m")]
+    A(8, "copper_chest", "Coffre en cuivre", vol=64)
+    for pre, m, f in OX[1:]:
+        for iid, nom, g in OBJ_CU:
+            A(8, f"{pre}{iid}", nom + (m if g == "m" else f), prix.get(iid) or AUTO, 256)
+            REC_SUP.append((f"{pre}{iid}", 1, [iid]))
+    FEM = {"Statue", "Grille", "Dalle", "Ampoule", "Porte", "Trappe", "Chaîne", "Lanterne"}
+    for pre, m, f in OX:
+        A(8, f"{pre}copper_golem_statue", f"Statue de golem de cuivre{f}", 40.0, 16, "m")
+        bloc = f"{pre}copper" if pre else "copper_block"
+        for iid in [bloc, f"{pre}cut_copper", f"{pre}chiseled_copper", f"{pre}copper_grate", f"{pre}cut_copper_stairs",
+                    f"{pre}cut_copper_slab", f"{pre}copper_golem_statue"] + [f"{pre}{x}" for x, *_ in OBJ_CU]:
+            nom_b = next((a[2] for a in AJ if a[1] == iid), None) or nom_de.get(iid)
+            if nom_b:
+                mot = nom_b.split()[0]
+                acc = "cirée" if mot in FEM else "cirés" if mot == "Barreaux" else "ciré"
+                A(8, f"waxed_{iid}", f"{nom_b} {acc}", AUTO, 256)
+                REC_SUP.append((f"waxed_{iid}", 1, [iid, "honeycomb"]))
+
     # ------------------------------------------------ prix automatiques
     REC = {}
     for res, n, ings in D["recettes"]:
         REC.setdefault(res, []).append((n, ings))
     for res, n, ing in COUPE:
         REC.setdefault(res, []).append((n, [ing]))
+    for res, n, ings in REC_SUP:
+        REC.setdefault(res, []).append((n, ings))
     for res, ing in CUISSON:
         REC.setdefault(res, []).append((1, [ing, "_fuel"]))
     connus = dict(prix)

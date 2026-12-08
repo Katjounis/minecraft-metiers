@@ -40,7 +40,7 @@ for it in ITL:
 w(V + "vendre.mcfunction", [
     f"function {NS}:item/charger",
     "scoreboard players operation #d c.t = #q c.t", "scoreboard players operation #d c.t *= #1000 c.g",
-    "scoreboard players operation #d c.t /= #V c.t",
+    "scoreboard players operation #d c.t /= #V c.t", "scoreboard players set #d c.t 0",   # 08/12/2026 : vente illimitée
     f"function {NS}:prix/mid", f"function {NS}:prix/bonus", f"function {NS}:prix/vente",
     "scoreboard players operation #tot c.t = #u c.t", "scoreboard players operation #tot c.t *= #q c.t",
     # commission de 10 %

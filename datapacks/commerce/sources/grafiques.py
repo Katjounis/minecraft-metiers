@@ -244,7 +244,7 @@ w(F + "gr/ligne_pas.mcfunction", [
     f"execute store result storage {GR} a.k int 1 run scoreboard players get #ago c.t",
     f"data modify storage {GR} a.t set from storage {GR} axt", f"function {NS}:gr/pioche with storage {GR} a",
     f"data modify storage {GR} a.ax set from storage {GR} a.ch", f"data modify storage {GR} a.ch set from storage {GR} a.ch2",
-    "scoreboard players operation #c c.t = #ago c.t", "scoreboard players operation #c c.t *= #1000 c.g",
+    "scoreboard players operation #c c.t = #ago c.t", "scoreboard players operation #c c.t *= #10000 c.g",
     "scoreboard players operation #c c.t += #gclk c.t",
     f"execute store result storage {GR} a.c int 1 run scoreboard players get #c c.t",
     f"execute if score #gclk c.t matches 1.. run function {NS}:gr/app_c with storage {GR} a",
@@ -285,7 +285,7 @@ w(F + "gr/barres_pas.mcfunction", [
     f"execute store result storage {GR} a.k int 1 run scoreboard players get #ago c.t",
     f'data modify storage {GR} a.t set value "AXB"', f"function {NS}:gr/pioche with storage {GR} a",
     f"data modify storage {GR} a.ax set from storage {GR} a.ch",
-    "scoreboard players operation #c c.t = #ago c.t", "scoreboard players operation #c c.t *= #1000 c.g",
+    "scoreboard players operation #c c.t = #ago c.t", "scoreboard players operation #c c.t *= #10000 c.g",
     "scoreboard players operation #c c.t += #gclk c.t",
     f"execute store result storage {GR} a.c int 1 run scoreboard players get #c c.t",
     f"execute if score #gclk c.t matches 1.. run function {NS}:gr/app2_c with storage {GR} a",
@@ -293,13 +293,13 @@ w(F + "gr/barres_pas.mcfunction", [
     "scoreboard players add #gk c.t 1",
     f"data remove storage {GR} W1[0]", f"data remove storage {GR} W2[0]", f"function {NS}:gr/barres_pas"])
 
-# ---------------------------------------------------------------- graphiques d'un objet : 4000000 + vue x 1000 + objet
+# ---------------------------------------------------------------- graphiques d'un objet : 40000000 + vue x 10000 + objet (08/12/2026 : objets jusqu'à 9999)
 VUES = [(1, "Cours 24 h"), (2, "Cours 14 jours"), (3, "Ventes par jour"), (4, "Ventes par semaine")]
 C_V, C_A = "#F2B33D", "#5BC8E8"
 w(F + "stat/item_entree.mcfunction", [
-    "scoreboard players operation #gv c.t = #v c.t", "scoreboard players operation #gv c.t /= #1000 c.g",
+    "scoreboard players operation #gv c.t = #v c.t", "scoreboard players operation #gv c.t /= #10000 c.g",
     "scoreboard players operation #gv c.t %= #1000 c.g",
-    "scoreboard players operation #i c.t = #v c.t", "scoreboard players operation #i c.t %= #1000 c.g",
+    "scoreboard players operation #i c.t = #v c.t", "scoreboard players operation #i c.t %= #10000 c.g",
     f"execute unless score #i c.t matches 1..{len(ITL)} run return 0",
     "execute unless score #gv c.t matches 1..4 run scoreboard players set #gv c.t 1",
     f"function {NS}:stat/item"])
@@ -310,9 +310,9 @@ IT = [f"function {NS}:item/charger", f"data modify storage {GR} p set from stora
 for v, _ in VUES:
     IT += [f'data modify storage {GR} p.k{v} set value "white"',
            f'execute if score #gv c.t matches {v} run data modify storage {GR} p.k{v} set value "gold"',
-           "scoreboard players operation #x c.t = #i c.t", f"scoreboard players add #x c.t {4000000 + v * 1000}",
+           "scoreboard players operation #x c.t = #i c.t", f"scoreboard players add #x c.t {40000000 + v * 10000}",
            f"execute store result storage {GR} p.g{v} int 1 run scoreboard players get #x c.t"]
-IT += ["scoreboard players operation #x c.t = #i c.t", "scoreboard players add #x c.t 5000000",
+IT += ["scoreboard players operation #x c.t = #i c.t", "scoreboard players add #x c.t 50000000",
        f"execute store result storage {GR} clkj int 1 run scoreboard players get #x c.t"]
 for v, _ in VUES:
     IT.append(f"execute if score #gv c.t matches {v} run function {NS}:stat/item_v{v} with storage {NS}:t it")
@@ -400,7 +400,7 @@ w(F + "stat/global_v2.mcfunction", [
     f"execute store result storage {GR} G1[-1] int 1 run scoreboard players get #jvE c.g",
     f"execute store result storage {GR} G2[-1] int 1 run scoreboard players get #jaE c.g"] + GCOUL + [
     f'data modify storage {GR} u set value "j"', f'data modify storage {GR} u0 set value "aujourd’hui"',
-    f"data modify storage {GR} clk set value 5000000",
+    f"data modify storage {GR} clk set value 50000000",
     f'data modify storage {GR} ti set value "Écus échangés par jour"',
     f'data modify storage {GR} lg set value "clique un jour : ce qui s’est vendu"',
     f"function {NS}:gr/barres"])
@@ -422,12 +422,12 @@ w(F + "stat/global_d.mcfunction", "$" + dlg(
     [btn_cmd(T(nom, f"$(k{v})", True), f"trigger commerce set {80 + v}") for v, nom in GVUES]
     + [btn(T("Bourse", "light_purple"), 20, 160), btn(T("Accueil", "white"), 1, 160)]))
 
-# ---------------------------------------------------------------- détail d'un jour : 5000000 + jours écoulés x 1000 + objet (0 = tout le marché)
+# ---------------------------------------------------------------- détail d'un jour : 50000000 + jours écoulés x 10000 + objet (0 = tout le marché)
 w(F + "stat/jour_entree.mcfunction", [
-    "scoreboard players operation #gj c.t = #v c.t", "scoreboard players operation #gj c.t /= #1000 c.g",
+    "scoreboard players operation #gj c.t = #v c.t", "scoreboard players operation #gj c.t /= #10000 c.g",
     "scoreboard players operation #gj c.t %= #1000 c.g",
     f"execute if score #gj c.t matches {NJ + 1}.. run scoreboard players set #gj c.t {NJ}",
-    "scoreboard players operation #i c.t = #v c.t", "scoreboard players operation #i c.t %= #1000 c.g",
+    "scoreboard players operation #i c.t = #v c.t", "scoreboard players operation #i c.t %= #10000 c.g",
     f"execute if score #i c.t matches 0 run return run function {NS}:stat/jour_global",
     f"execute if score #i c.t matches 1..{len(ITL)} run function {NS}:stat/jour_item"])
 w(F + "stat/jour_global_0.mcfunction", ["scoreboard players set #gj c.t 0", f"function {NS}:stat/jour_global"])
@@ -437,12 +437,12 @@ def nav(prefix_i):
     """Valeurs de trigger : jour d'avant, jour d'après (bornés)."""
     return ["scoreboard players operation #x c.t = #gj c.t", "scoreboard players add #x c.t 1",
             f"execute if score #x c.t matches {NJ + 1}.. run scoreboard players set #x c.t {NJ}",
-            "scoreboard players operation #x c.t *= #1000 c.g", f"scoreboard players operation #x c.t += {prefix_i}",
-            "scoreboard players add #x c.t 5000000", f"execute store result storage {GR} d.av int 1 run scoreboard players get #x c.t",
+            "scoreboard players operation #x c.t *= #10000 c.g", f"scoreboard players operation #x c.t += {prefix_i}",
+            "scoreboard players add #x c.t 50000000", f"execute store result storage {GR} d.av int 1 run scoreboard players get #x c.t",
             "scoreboard players operation #x c.t = #gj c.t", "scoreboard players remove #x c.t 1",
             "execute if score #x c.t matches ..-1 run scoreboard players set #x c.t 0",
-            "scoreboard players operation #x c.t *= #1000 c.g", f"scoreboard players operation #x c.t += {prefix_i}",
-            "scoreboard players add #x c.t 5000000", f"execute store result storage {GR} d.ap int 1 run scoreboard players get #x c.t",
+            "scoreboard players operation #x c.t *= #10000 c.g", f"scoreboard players operation #x c.t += {prefix_i}",
+            "scoreboard players add #x c.t 50000000", f"execute store result storage {GR} d.ap int 1 run scoreboard players get #x c.t",
             f'data modify storage {GR} d.lab set value "Aujourd’hui (en cours)"',
             f"execute store result storage {GR} d.nj int 1 run scoreboard players get #gj c.t",
             f"execute if score #gj c.t matches 1 run data modify storage {GR} d.lab set value \"Hier\"",
@@ -517,8 +517,8 @@ for key, obj in (("TV", "c.dv"), ("TA", "c.da")):
         f"data modify storage {GR} tl set from storage {NS}:t it",
         f"execute store result storage {GR} tl.q int 1 run scoreboard players get #m c.t",
         f"execute store result storage {GR} tl.r int 1 run scoreboard players get #rk c.t",
-        "scoreboard players operation #x c.t = #gj c.t", "scoreboard players operation #x c.t *= #1000 c.g",
-        "scoreboard players operation #x c.t += #i c.t", "scoreboard players add #x c.t 5000000",
+        "scoreboard players operation #x c.t = #gj c.t", "scoreboard players operation #x c.t *= #10000 c.g",
+        "scoreboard players operation #x c.t += #i c.t", "scoreboard players add #x c.t 50000000",
         f"execute store result storage {GR} tl.c int 1 run scoreboard players get #x c.t",
         f"function {NS}:stat/top_ligne_{key.lower()} with storage {GR} tl"])
     col = C_V if key == "TV" else C_A
