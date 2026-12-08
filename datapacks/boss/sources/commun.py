@@ -52,6 +52,8 @@ def titre(cible, t, sous=None, couleur="white", sous_couleur="gray"):
     if sous:
         out.append(f"title {cible} subtitle {js({'text': sous, 'color': sous_couleur})}")
     out.append(f"title {cible} title {js({'text': t, 'color': couleur, 'bold': True})}")
+    # 08/12/2026 : le solde du Commerce occupe le titre avec une durée infinie ; sans ça le texte restait à l'écran.
+    out.append(f"schedule function {NS}:titre_fin 90t replace")
     return out
 
 

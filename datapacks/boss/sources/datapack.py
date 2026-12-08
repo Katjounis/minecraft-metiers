@@ -1168,6 +1168,8 @@ import habits
 habits.ecrire_rp(RP, NS, ecrire_rp)
 habits.ecrire_dp(fn, NS)
 # 07/12/2026 : 8 boss sauvages qui apparaissent dans le monde (sources/sauvages.py)
+fn("titre_fin", ['title @a subtitle {"text":""}', "title @a clear",
+                 "execute as @a unless score @s c.hudv matches -2 run scoreboard players set @s c.hudv -1"])
 import sauvages
 sauvages.generer()
 sauvages.generer_details()

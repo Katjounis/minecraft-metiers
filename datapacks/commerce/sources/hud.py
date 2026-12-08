@@ -163,7 +163,8 @@ HM += ["scoreboard players operation #d c.t = @s c.cts", "scoreboard players ope
 HM += [f'execute if score #d c.t matches {d} run data modify storage {NS}:h c1 set value "{DIG[d]}"' for d in range(10)]
 HM += ["scoreboard players operation #d c.t = @s c.cts", "scoreboard players operation #d c.t %= #10 c.g"]
 HM += [f'execute if score #d c.t matches {d} run data modify storage {NS}:h c0 set value "{DIG[d]}"' for d in range(10)]
-HM += ["title @s times 0 2000000000 0", f"function {NS}:hud/titre with storage {NS}:h"]
+# 08/12/2026 : le sous-titre d'un autre pack (boss...) restait affiché à vie sous le solde : on le vide à chaque mise à jour
+HM += ["title @s times 0 2000000000 0", "title @s subtitle {text:\"\"}", f"function {NS}:hud/titre with storage {NS}:h"]
 w(H_ + "maj.mcfunction", HM)
 TXT = (f'[{{text:"",font:"commerce:hud",color:"#FEFEFD",shadow_color:0,extra:['
        f'{{text:"{CH["box"]}{CH["neg"]}{CH["coin"]}{CH["sp"]}"}},'
