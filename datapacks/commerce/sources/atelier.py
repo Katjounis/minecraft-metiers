@@ -3,6 +3,7 @@
 # Exécuté par datapack.py (partage w, F, NS, S, T, L, say, btn, dlg, SOLDE, SOLDE_TXT, spr, VIDE).
 #
 #   Entonnoir aspirateur : un entonnoir qui attire à lui tous les objets au sol de son chunk (toutes les 10 ticks).
+#     08/12/2026 : débit achetable x2, x4, x8 (bouton dans son Filtre) ; plusieurs entonnoirs d'un chunk se partagent les objets.
 #   Lanterne anti-monstres : aucun monstre ne reste dans un rayon de 24 blocs (il disparaît sans butin), sauf les
 #                            boss, créatures nommées ou de spawner (tout ce qui a PersistenceRequired).
 #   Chargeur de chunk : garde son chunk chargé même sans joueur (fours, entonnoirs, redstone). 2 par joueur au plus.
@@ -53,22 +54,28 @@ MONSTRES = ["zombie", "husk", "drowned", "zombie_villager", "skeleton", "stray",
 wj(f"data/{NS}/tags/entity_type/atelier_monstres.json", {"values": [{"id": f"minecraft:{m}", "required": False} for m in MONSTRES]})
 
 w(A + "load.mcfunction", [f"function {NS}:carriere/load", f"function {NS}:tueur/load", f"function {NS}:capture/load", "scoreboard objectives add c.atid dummy", "scoreboard objectives add c.atsel dummy", f"{S} add #atn c.g 0",
-                          f"scoreboard objectives add c.atl dummy", "scoreboard objectives add c.atx dummy", "scoreboard objectives add c.atz dummy"] +
+                          f"scoreboard objectives add c.atl dummy", "scoreboard objectives add c.atx dummy", "scoreboard objectives add c.atz dummy", "scoreboard objectives add c.atd dummy", "scoreboard objectives add c.atdh dummy"] +
   [f"scoreboard objectives add c.au{k} minecraft.used:minecraft.{b}" for k, b, *_ in GADGETS])
 
 # ---------------------------------------------------------------- chaque tick : pose, puis objet tenu
 TK = [f"execute as @a[scores={{c.au{k}=1..}}] at @s run function {NS}:atelier/pose_{k}" for k, *_ in GADGETS]
 TK += [f"execute as @a run function {NS}:atelier/memo", f"function {NS}:capture/tick",
-       f"{S} add #at10 c.g 1", f"execute if score #at10 c.g matches 10.. run function {NS}:atelier/dix"]
+       f"{S} add #at10 c.g 1", f"execute if score #at10 c.g matches 10.. run function {NS}:atelier/dix",
+       # 08/12/2026 : débit de l'entonnoir (x2, x4, x8) : on remet son délai de transfert à 0
+       f"{S} add #at4 c.g 1", f"execute if score #at4 c.g matches 4.. run {S} set #at4 c.g 0",
+       f"execute as @e[{ATL},tag=commerce.atl1,scores={{c.atd=1..}}] at @s run function {NS}:atelier/debit_tick"]
 w(A + "tick.mcfunction", TK)
 MEMO = [f"{S} set @s c.atl 0"]
 for k, b, *_ in GADGETS:
-    MEMO.append(f"execute if items entity @s weapon.mainhand {TENU[k]} run return run {S} set @s c.atl {k}")
+    MEMO.append(f"execute if items entity @s weapon.mainhand {TENU[k]} run return run {S} set @s c.atl {k}" if k != 1 else
+                f"execute if items entity @s weapon.mainhand {TENU[k]} run return run function {NS}:atelier/memo1")
 for k, b, *_ in GADGETS:
     # main gauche : seulement si la main droite ne tient pas un bloc du même type (sinon c'est lui qui est posé)
     MEMO.append(f"execute if items entity @s weapon.offhand {TENU[k]} unless items entity @s weapon.mainhand minecraft:{b} run return run {S} set @s c.atl {k}")
 MEMO.insert(0, f"execute if items entity @s weapon.* {TENU_TUEUR} run function {NS}:tueur/memo")
 w(A + "memo.mcfunction", MEMO)
+w(A + "memo1.mcfunction", [f"{S} set @s c.atl 1",
+                           'execute store result score @s c.atdh run data get entity @s SelectedItem.components."minecraft:custom_data".debit'])
 
 for k, b, nom, col, prix, ecl, desc in GADGETS:
     w(A + f"pose_{k}.mcfunction", [f"{S} set @s c.au{k} 0", f"execute unless score @s c.atl matches {k} run return 0",
@@ -86,6 +93,9 @@ for k, b, nom, col, prix, ecl, desc in GADGETS:
              f"{S} operation @e[{ATL},tag=commerce.atn,distance=..0.3] c.own = @s m.id",
              f"execute as @e[{ATL},tag=commerce.atn,distance=..0.3] run function {NS}:atelier/chunk",
              f"tag @e[{ATL},tag=commerce.atn,distance=..0.3] remove commerce.atn"]
+    if k == 1:
+        INST.insert(-1, f"execute if score @s c.atl matches 1 run {S} operation @e[{ATL},tag=commerce.atn,distance=..0.3] c.atdh = @s c.atdh")
+        INST.insert(-1, f"execute as @e[{ATL},tag=commerce.atn,distance=..0.3] run {S} operation @s c.atd = @s c.atdh")
     if k == 2:
         # 08/12/2026 : 3 x 3 chunks (le sien et ses 8 voisins) : les créatures d'un spawner qui débordent sur le chunk
         # d'à côté, ou un entonnoir / coffre [SELL] juste de l'autre côté de la limite, continuent de tourner.
@@ -117,26 +127,34 @@ w(A + "chunk.mcfunction", [
 # ---------------------------------------------------------------- toutes les 10 ticks : aspirer, chasser
 w(A + "dix.mcfunction", [
     f"{S} set #at10 c.g 0",
+    # un tas marqué qui n'est plus sur un entonnoir (poussé, entonnoir cassé) redevient libre
+    f"execute as @e[type=minecraft:item,tag=commerce.aspi] at @s unless entity @e[{ATL},tag=commerce.atl1,distance=..1.6] run tag @s remove commerce.aspi",
     f"execute as @e[{ATL},tag=commerce.atl1] at @s run function {NS}:atelier/aspirer_debut",
     f"execute as @e[{ATL},tag=commerce.atl3] at @s as @e[type=#{NS}:atelier_monstres,distance=..24,tag=!commerce.spm] unless data entity @s {{PersistenceRequired:1b}} run function {NS}:atelier/chasser"])
 # les objets du chunk viennent se poser sur l'entonnoir (au-dessus, là où il aspire)
-w(A + "aspirer.mcfunction", "$tp @e[type=minecraft:item,x=$(x),y=-64,z=$(z),dx=15,dy=448,dz=15,distance=1..] ~ ~0.7 ~")
+# 08/12/2026 : 12 tas au plus par entonnoir et par passage, pris au hasard et marqués : plusieurs entonnoirs du même chunk
+# se partagent le butin au lieu que le dernier prenne tout.
+w(A + "aspirer.mcfunction", f"$execute as @e[type=minecraft:item,x=$(x),y=-64,z=$(z),dx=15,dy=448,dz=15,distance=1..,tag=!commerce.aspi,limit=12,sort=random] run function {NS}:atelier/aspirer_un")
+w(A + "aspirer_un.mcfunction", ["tp @s ~ ~0.7 ~", "tag @s add commerce.aspi"])
 # 06/12/2026 : filtre de l'entonnoir (data.m : 0 tout, 1 seulement la liste, 2 tout sauf la liste ; data.f : [{i:"stone"}])
 w(A + "aspirer_debut.mcfunction", [
     f"execute unless score @s c.atid matches 1.. run function {NS}:atelier/donner_id",
-    f"{S} set #am c.t 0", "execute store result score #am c.t run data get entity @s data.m",
+    f"{S} set #am c.t 0", f"{S} set #pris c.t 0", "execute store result score #am c.t run data get entity @s data.m",
     f"data modify storage {NS}:t AF set value []", f"data modify storage {NS}:t AF set from entity @s data.f",
     f"execute unless data storage {NS}:t AF[0] if score #am c.t matches 1 run return 0",
     f"execute unless data storage {NS}:t AF[0] run return run function {NS}:atelier/aspirer with entity @s data",
     f"execute if score #am c.t matches 0 run return run function {NS}:atelier/aspirer with entity @s data",
     f"function {NS}:atelier/aspirer_filtre with entity @s data"])
 w(A + "donner_id.mcfunction", [f"{S} add #atn c.g 1", f"{S} operation @s c.atid = #atn c.g"])
-w(A + "aspirer_filtre.mcfunction", f"$execute as @e[type=minecraft:item,x=$(x),y=-64,z=$(z),dx=15,dy=448,dz=15,distance=1..] run function {NS}:atelier/aspirer_tri")
+w(A + "aspirer_filtre.mcfunction", f"$execute as @e[type=minecraft:item,x=$(x),y=-64,z=$(z),dx=15,dy=448,dz=15,distance=1..,tag=!commerce.aspi,sort=random] run function {NS}:atelier/aspirer_tri")
 w(A + "aspirer_tri.mcfunction", [
+    "execute if score #pris c.t matches 12.. run return 0",
     f"data modify storage {NS}:t ai set value {{}}", f"data modify storage {NS}:t ai.i set string entity @s Item.id 10",
     f"{S} set #in c.t 0", f"function {NS}:atelier/aspirer_tri_m with storage {NS}:t ai",
-    "execute if score #am c.t matches 1 if score #in c.t matches 1 run tp @s ~ ~0.7 ~",
-    "execute if score #am c.t matches 2 if score #in c.t matches 0 run tp @s ~ ~0.7 ~"])
+    f"execute if score #am c.t matches 1 if score #in c.t matches 1 run {S} add #pris c.t 1",
+    f"execute if score #am c.t matches 2 if score #in c.t matches 0 run {S} add #pris c.t 1",
+    f"execute if score #am c.t matches 1 if score #in c.t matches 1 run function {NS}:atelier/aspirer_un",
+    f"execute if score #am c.t matches 2 if score #in c.t matches 0 run function {NS}:atelier/aspirer_un"])
 w(A + "aspirer_tri_m.mcfunction", f'$execute if data storage {NS}:t AF[{{i:"$(i)"}}] run scoreboard players set #in c.t 1')
 
 # ---------------------------------------------------------------- réglage du filtre (8020 à 8079)
@@ -157,7 +175,9 @@ w(A + "f_trouve.mcfunction", [f"execute unless score @s c.atid matches 1.. run f
 w(A + "f_charger.mcfunction", [
     f"data modify storage {NS}:t AF set value []", f"{S} set #am c.t 0", f"{S} operation #sel c.t = @s c.atsel",
     f"execute as @e[{ATL}] if score @s c.atid = #sel c.t run function {NS}:atelier/f_charger_m"])
-w(A + "f_charger_m.mcfunction", [f"data modify storage {NS}:t AF set from entity @s data.f",
+w(A + "f_charger_m.mcfunction", [f"execute store success score #e1 c.t if entity @s[tag=commerce.atl1]",
+                                  f"{S} set #deb c.t 0", f"{S} operation #deb c.t = @s c.atd",
+                                  f"data modify storage {NS}:t AF set from entity @s data.f",
                                   "execute store result score #am c.t run data get entity @s data.m", f"{S} set #ok c.t 1"])
 w(A + "f_sauver.mcfunction", [
     f"{S} operation #sel c.t = @s c.atsel",
@@ -166,7 +186,8 @@ w(A + "f_sauver_m.mcfunction", [f"data modify entity @s data.f set from storage 
                                  "execute store result entity @s data.m int 1 run scoreboard players get #am c.t"])
 MODES = [("Tout garder", "gray", "La liste est ignorée : il garde tout."), ("Seulement ces objets", "green", "Il ne garde que les objets de la liste."),
          ("Tout sauf ces objets", "red", "Il garde tout, sauf les objets de la liste (la carrière détruit le reste).")]
-FP = [f"{S} set #ok c.t 0", f"function {NS}:atelier/f_charger",
+DEBIT_PRIX = [25000, 60000, 120000]      # 08/12/2026 : débit x2, x4, x8
+FP = [f"{S} set #ok c.t 0", f"{S} set #e1 c.t 0", f"function {NS}:atelier/f_charger",
       "execute if score #ok c.t matches 0 run return run " + say("Cet entonnoir n’existe plus.", "red"),
       f"function {NS}:filtre/noms",
       f"data modify storage {NS}:t pf set value {{A:[]}}"]
@@ -176,9 +197,33 @@ FP += [f"data modify storage {NS}:t W set from storage {NS}:t AF", f"{S} set #fk
        f"execute store result storage {NS}:t pf.n int 1 if data storage {NS}:t AF[]",
        f'data modify storage {NS}:t pf.A append value {{label:{T("+ Ajouter l’objet en main", "green", True)},width:150,tooltip:{{text:"Prends l’objet en main, puis clique ici."}},action:{{type:"run_command",command:"trigger commerce set 8022"}}}}',
        f'data modify storage {NS}:t pf.A append value {{label:{T("Vider la liste", "red")},width:150,action:{{type:"run_command",command:"trigger commerce set 8024"}}}}',
-       f'data modify storage {NS}:t pf.A append value {{label:{T("Atelier", "white")},width:150,action:{{type:"run_command",command:"trigger commerce set 8000"}}}}',
+       f'data modify storage {NS}:t pf.A append value {{label:{T("Atelier", "white")},width:150,action:{{type:"run_command",command:"trigger commerce set 8000"}}}}'] + [
+       f'execute if score #e1 c.t matches 1 if score #deb c.t matches {n} run data modify storage {NS}:t pf.A append value {{label:{L(T("Débit x" + str(2 ** n) + " → x" + str(2 ** (n + 1)), "gold", True), T(" · " + f"{DEBIT_PRIX[n]:,}".replace(",", " ") + " Écus", "white"))},width:310,tooltip:{{text:"L’entonnoir fait passer les objets plus vite (de base : 2,5 objets par seconde). Le débit reste dans l’entonnoir si tu le casses."}},action:{{type:"run_command",command:"trigger commerce set 8087"}}}}'
+       for n in range(3)] + [
+       f'execute if score #e1 c.t matches 1 if score #deb c.t matches 3.. run data modify storage {NS}:t pf.A append value {{label:{T("Débit x8 (maximum)", "gold", True)},width:310,action:{{type:"run_command",command:"trigger commerce set 8020"}}}}',
        f"function {NS}:atelier/f_page_d with storage {NS}:t pf"]
 w(A + "f_page.mcfunction", FP)
+w(A + "debit.mcfunction", [
+    f"{S} set #ok c.t 0", f"{S} set #e1 c.t 0", f"function {NS}:atelier/f_charger",
+    "execute if score #ok c.t matches 0 run return run " + say("Cet entonnoir n’existe plus.", "red"),
+    "execute if score #e1 c.t matches 0 run return run " + say("Le débit ne s’achète que pour un Entonnoir aspirateur.", "red"),
+    "execute if score #deb c.t matches 3.. run return run " + say("Débit déjà au maximum (x8).", "gray")] + [
+    f"execute if score #deb c.t matches {n} unless score @s c.ecus matches {DEBIT_PRIX[n]}.. run return run " + say(f"Il te faut {DEBIT_PRIX[n]:,} Écus.".replace(",", " "), "red")
+    for n in range(3)] + [
+    f"execute if score #deb c.t matches {n} run {S} remove @s c.ecus {DEBIT_PRIX[n]}" for n in range(3)] + [
+    f"execute if score #deb c.t matches {n} run {S} add @s c.ta {DEBIT_PRIX[n]}" for n in range(3)] + [
+    f"{S} operation #sel c.t = @s c.atsel",
+    f"execute as @e[{ATL},tag=commerce.atl1] if score @s c.atid = #sel c.t run {S} add @s c.atd 1",
+    "playsound minecraft:block.anvil.use master @s ~ ~ ~ 0.6 1.4",
+    say("Débit de l’entonnoir amélioré.", "green"),
+    f"function {NS}:atelier/f_page"])
+w(A + "debit_tick.mcfunction", [
+    "execute if score @s c.atd matches 3.. run return run data modify block ~ ~ ~ TransferCooldown set value 0",
+    "execute if score @s c.atd matches 2 if score #at4 c.g matches 0 run return run data modify block ~ ~ ~ TransferCooldown set value 0",
+    "execute if score @s c.atd matches 2 if score #at4 c.g matches 2 run return run data modify block ~ ~ ~ TransferCooldown set value 0",
+    "execute if score @s c.atd matches 1 if score #at4 c.g matches 0 run data modify block ~ ~ ~ TransferCooldown set value 0"])
+w(A + "debit_objet.mcfunction",
+  'execute store result entity @e[type=minecraft:item,distance=..1,limit=1,sort=nearest] Item.components."minecraft:custom_data".debit int 1 run scoreboard players get @s c.atd')
 w(A + "f_boucle.mcfunction", [
     f"execute unless data storage {NS}:t W[0] run return 0",
     f"data modify storage {NS}:t fe set value {{}}", f"data modify storage {NS}:t fe.i set from storage {NS}:t W[0].i",
@@ -228,6 +273,7 @@ for k, b, nom, *_ in GADGETS:
     w(A + f"casse_{k}.mcfunction", [
         f'kill @e[type=minecraft:item,distance=..2,nbt={{Item:{{id:"minecraft:{b}"}}}},nbt=!{{Item:{{components:{{"minecraft:custom_data":{{}}}}}}}},limit=1,sort=nearest]',
         f"summon minecraft:item ~ ~ ~ {{Item:{ITEM[k]},PickupDelay:10s}}"] + (["forceload remove ~-16 ~-16 ~16 ~16", f"execute as @e[{ATL},tag=commerce.atl2] at @s run forceload add ~-16 ~-16 ~16 ~16"] if k == 2 else []) +
+        ([f"execute if score @s c.atd matches 1.. run function {NS}:atelier/debit_objet"] if k == 1 else []) +
         ([f"function {NS}:carriere/sauver"] if k == 4 else []) + ([f"function {NS}:tueur/casse"] if k == 5 else []) + [
         "particle minecraft:smoke ~ ~0.5 ~ 0.3 0.3 0.3 0.02 10", "kill @s"])
 
@@ -265,6 +311,7 @@ ENT += [f"execute if score #v c.t matches 8070..8079 run return run function {NS
         # 08/12/2026 : était 8005, déjà pris par l'achat du gadget 5 (Tueur) : on achetait un tueur au lieu d'améliorer
         f"execute if score #v c.t matches 8085 run return run function {NS}:carriere/ameliorer",
         f"execute if score #v c.t matches 8086 run return run function {NS}:atelier/revendre",
+        f"execute if score #v c.t matches 8087 run return run function {NS}:atelier/debit",
         f"execute if score #v c.t matches 8010 run return run function {NS}:atelier/panneaux",
         f"execute if score #v c.t matches 8020 run return run function {NS}:atelier/f_viser_tag",
         f"execute if score #v c.t matches 8022 run return run function {NS}:atelier/f_ajouter",
@@ -296,6 +343,9 @@ FIN_RV = ["item modify entity @s weapon.mainhand {function:\"minecraft:set_count
 w(A + "revendu.mcfunction", "$" + say("Revendu : $(n) Écus et $(e) éclats rendus.", "green"))
 for k, b, nom, col, prix, ecl, desc in GADGETS:
     R = [f"{S} set #rb c.t {prix}", f"{S} set #re c.t {ecl}"]
+    if k == 1:      # 08/12/2026 : débit de l'entonnoir remboursé
+        R += ['execute store result score #d c.t run data get entity @s SelectedItem.components."minecraft:custom_data".debit'] + [
+              f"execute if score #d c.t matches {n}.. run {S} add #rb c.t {DEBIT_PRIX[n - 1]}" for n in (1, 2, 3)]
     if k == 5:      # Tueur : niveaux lus dans l'objet tenu, coûts cumulés rendus
         R += [f"function {NS}:tueur/memo_main"]
         for n, unom, niv, couts, ecls in UPS:
