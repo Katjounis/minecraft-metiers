@@ -20,7 +20,7 @@ MAX_TUEURS = 2
 GADGETS = [(1, "hopper", "Entonnoir aspirateur", "gold", 20000, 0,
             "Attire tous les objets au sol de son chunk et les avale. Pratique sous une ferme ou une zone de minage."),
            (2, "lodestone", "Chargeur de chunk", "aqua", 80000, 5,
-            f"Garde son chunk chargé même quand personne n'est là : fours, entonnoirs et redstone continuent. {MAX_CHARGEURS} par joueur."),
+            f"Garde son chunk et les 8 autour chargés même quand personne n'est là : spawners, fours, entonnoirs et redstone continuent. {MAX_CHARGEURS} par joueur."),
            (3, "lantern", "Lanterne anti-monstres", "yellow", 15000, 0,
             "Aucun monstre ne reste à moins de 24 blocs : il disparaît sans butin. Les boss et les monstres de spawner ne sont pas touchés."),
            # 07/12/2026 : Carrière (carriere.py)
@@ -83,7 +83,9 @@ for k, b, nom, col, prix, ecl, desc in GADGETS:
              f"execute as @e[{ATL},tag=commerce.atn,distance=..0.3] run function {NS}:atelier/chunk",
              f"tag @e[{ATL},tag=commerce.atn,distance=..0.3] remove commerce.atn"]
     if k == 2:
-        INST += ["forceload add ~ ~"]
+        # 08/12/2026 : 3 x 3 chunks (le sien et ses 8 voisins) : les créatures d'un spawner qui débordent sur le chunk
+        # d'à côté, ou un entonnoir / coffre [SELL] juste de l'autre côté de la limite, continuent de tourner.
+        INST += ["forceload add ~-16 ~-16 ~16 ~16"]
     if k == 5:
         INST = [f"{S} set #n c.t 0", f"{S} operation #o c.t = @s m.id",
                 f"execute as @e[{ATL},tag=commerce.atl5] if score @s c.own = #o c.t run {S} add #n c.t 1",
@@ -215,11 +217,13 @@ w(A + "chasser.mcfunction", ["particle minecraft:poof ~ ~1 ~ 0.3 0.5 0.3 0.02 8"
 
 # ---------------------------------------------------------------- chaque seconde : le bloc est-il toujours là ?
 w(A + "seconde.mcfunction", [f"execute as @e[{ATL},tag=commerce.atl{k}] at @s unless block ~ ~ ~ minecraft:{b} run function {NS}:atelier/casse_{k}"
-                             for k, b, *_ in GADGETS] + [f"function {NS}:carriere/seconde", f"function {NS}:tueur/seconde"])
+                             for k, b, *_ in GADGETS] + [f"function {NS}:carriere/seconde", f"function {NS}:tueur/seconde",
+   # chargeurs déjà posés (avant le 08/12/2026, un seul chunk) : on les passe en 3 x 3, et on le garde si un admin a vidé les forceload
+   f"execute as @e[{ATL},tag=commerce.atl2] at @s run forceload add ~-16 ~-16 ~16 ~16"])
 for k, b, nom, *_ in GADGETS:
     w(A + f"casse_{k}.mcfunction", [
         f'kill @e[type=minecraft:item,distance=..2,nbt={{Item:{{id:"minecraft:{b}"}}}},nbt=!{{Item:{{components:{{"minecraft:custom_data":{{}}}}}}}},limit=1,sort=nearest]',
-        f"summon minecraft:item ~ ~ ~ {{Item:{ITEM[k]},PickupDelay:10s}}"] + (["forceload remove ~ ~"] if k == 2 else []) +
+        f"summon minecraft:item ~ ~ ~ {{Item:{ITEM[k]},PickupDelay:10s}}"] + (["forceload remove ~-16 ~-16 ~16 ~16", f"execute as @e[{ATL},tag=commerce.atl2] at @s run forceload add ~-16 ~-16 ~16 ~16"] if k == 2 else []) +
         ([f"function {NS}:carriere/sauver"] if k == 4 else []) + ([f"function {NS}:tueur/casse"] if k == 5 else []) + [
         "particle minecraft:smoke ~ ~0.5 ~ 0.3 0.3 0.3 0.02 10", "kill @s"])
 
