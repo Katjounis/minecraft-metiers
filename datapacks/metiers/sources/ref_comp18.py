@@ -183,7 +183,7 @@ w(C + "p_miracle.mcfunction", "scoreboard players add @s m.cr_p 5\nplaysound min
 w(C + "c_rage.mcfunction", "scoreboard players operation @s m.rage += @s s.kl2\nexecute if score @s m.rage matches 6.. run scoreboard players set @s m.rage 5\n"
   "scoreboard players set @s m.ragt 10")
 # Fermier : poudre d'os qui fait mûrir d'un coup (rayon vers le bloc visé)
-CR_MAX = [("wheat", 7), ("carrots", 7), ("potatoes", 7), ("beetroots", 3), ("torchflower_crop", 2), ("pitcher_crop", 4), ("sweet_berry_bush", 3)]
+CR_MAX = [("wheat", 7), ("carrots", 7), ("potatoes", 7), ("beetroots", 3), ("torchflower_crop", 1), ("pitcher_crop", 4), ("sweet_berry_bush", 3)]
 w(C + "f_os.mcfunction", f"scoreboard players set #pas m.tmp 0\nexecute anchored eyes positioned ^ ^ ^0.2 run function {NS}:comp/f_os_rayon")
 w(C + "f_os_rayon.mcfunction", "\n".join(
     ["scoreboard players add #pas m.tmp 1"] +

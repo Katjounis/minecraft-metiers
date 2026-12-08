@@ -12,6 +12,7 @@
 # disparaît (cassé, explosion), le bloc ordinaire lâché est retiré et l'objet de l'Atelier revient à sa place :
 # impossible de le perdre, ou de le casser pour récupérer une magnétite ou un entonnoir normal.
 import textwrap as _tw
+import re
 A = F + "atelier/"
 ATL = "type=minecraft:marker,tag=commerce.atl"
 MAX_CHARGEURS = 2
@@ -37,7 +38,10 @@ for k, bloc, nom, col, prix, ecl, desc in GADGETS:
     lore = [f'{{text:"{ligne}",color:"gray",italic:false}}' for ligne in _tw.wrap(desc, 42)]
     COMPO[k] = (f'"minecraft:custom_name":{{text:"{nom}",color:"{col}",italic:false}},"minecraft:lore":[{",".join(lore)}],'
                 f'"minecraft:custom_data":{{atelier:{k}}},"minecraft:enchantment_glint_override":true')
-GIVE = {k: "give @s minecraft:{b}[{c}]".format(b=b, c=COMPO[k].replace('"minecraft:', "minecraft:").replace('":', "=")) for k, b, *_ in GADGETS}
+# 08/12/2026 : on ne remplace que les clés de composants (avant : tout « ": », y compris dans une ligne de lore qui
+# commençait par « : », ce qui cassait la commande give de la Lanterne)
+_cles = lambda c: re.sub(r'"(minecraft:[a-z_]+)":', r"\1=", c)
+GIVE = {k: "give @s minecraft:{b}[{c}]".format(b=b, c=_cles(COMPO[k])) for k, b, *_ in GADGETS}
 ITEM = {k: f'{{id:"minecraft:{b}",count:1,components:{{{COMPO[k]}}}}}' for k, b, *_ in GADGETS}
 TENU = {k: f"minecraft:{b}[minecraft:custom_data~{{atelier:{k}}}]" for k, b, *_ in GADGETS}
 TENU_TUEUR = TENU[5]
@@ -281,7 +285,7 @@ RVA += [f'execute if items entity @s weapon.mainhand minecraft:carrot_on_a_stick
         say("Prends en main un objet de l’Atelier (pas posé), puis clique sur Revendre.", "red"),
         "playsound minecraft:entity.villager.no master @s ~ ~ ~ 0.8 1"]
 w(A + "revendre.mcfunction", RVA)
-FIN_RV = ["item modify entity @s weapon.mainhand {function:\"minecraft:set_count\",count:-1,add:true}",
+FIN_RV = ["item modify entity @s weapon.mainhand {function:\"minecraft:set_count\",type:\"minecraft:set_count\",count:-1,add:true}",
           "scoreboard players operation @s c.ecus += #rb c.t", "scoreboard players operation @s c.ta -= #rb c.t",
           "execute if score @s c.ta matches ..-1 run scoreboard players set @s c.ta 0",
           "scoreboard players operation @s m.ecl += #re c.t",

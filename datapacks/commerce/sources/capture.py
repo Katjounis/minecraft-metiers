@@ -95,9 +95,9 @@ PR += [f"function {NS}:capture/remplir with storage {SC} c",
        f"tellraw {P} " + L(PREFIX, T("Capturé ! Clic droit sur un bloc pour le relâcher.", "green"))]
 w(CP + "prendre.mcfunction", PR)
 w(CP + "remplir.mcfunction",
-  f'$item modify entity {P} weapon.mainhand [{{function:"minecraft:copy_custom_data",source:{{type:"minecraft:storage",source:"{SC}"}},'
+  f'$item modify entity {P} weapon.mainhand [{{function:"minecraft:copy_custom_data",type:"minecraft:copy_custom_data",source:{{type:"minecraft:storage",source:"{SC}"}},'
   'ops:[{source:"c",target:"commerce_cap",op:"replace"}]},'
-  '{function:"minecraft:set_components",components:{"minecraft:item_model":"minecraft:$(id)_spawn_egg",'
+  '{function:"minecraft:set_components",type:"minecraft:set_components",components:{"minecraft:item_model":"minecraft:$(id)_spawn_egg",'
   '"minecraft:lore":[{text:"Contient : $(nom)",color:"green",italic:false},{text:"Clic droit sur un bloc pour la relâcher.",color:"dark_gray",italic:false}]}}]')
 
 # ---------------------------------------------------------------- relâcher (exécuté par le joueur)
@@ -128,7 +128,7 @@ w(CP + "sortir.mcfunction", [
     f"execute as @e[type=#{NS}:capturables,tag=commerce.capn,distance=..2,limit=1] run function {NS}:capture/marquer",
     "particle minecraft:portal ~ ~0.6 ~ 0.4 0.5 0.4 0.3 40",
     "playsound minecraft:entity.enderman.teleport player @a[distance=..16] ~ ~ ~ 0.6 1.2",
-    f"item modify entity @s weapon.mainhand {{function:\"minecraft:set_components\",components:{{\"minecraft:custom_data\":{VIDE_CAP},"
+    f"item modify entity @s weapon.mainhand {{function:\"minecraft:set_components\",type:\"minecraft:set_components\",components:{{\"minecraft:custom_data\":{VIDE_CAP},"
     f"\"minecraft:item_model\":\"minecraft:lead\",\"minecraft:lore\":{LORE_VIDE}}}}}",
     "tellraw @s " + L(PREFIX, T("Relâché.", "green"))])
 w(CP + "invoquer.mcfunction", '$summon minecraft:$(id) ~ ~ ~ {Tags:["commerce.capn"]}')

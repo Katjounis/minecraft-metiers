@@ -192,7 +192,7 @@ w(O_ + "impact.mcfunction", "\n".join(
      f"execute as @a if score @s m.id = #o m.tmp run tag @s add {NS}.proprio"] +
     [f"execute if entity @s[tag={NS}.p_{k}] run function {NS}:objets/impact_{k}" for k in LANCES] + ["kill @s"]))
 BO = []
-for c, mx in (("wheat", 7), ("carrots", 7), ("potatoes", 7), ("beetroots", 3), ("nether_wart", 3), ("sweet_berry_bush", 3), ("torchflower_crop", 2)):
+for c, mx in (("wheat", 7), ("carrots", 7), ("potatoes", 7), ("beetroots", 3), ("nether_wart", 3), ("sweet_berry_bush", 3), ("torchflower_crop", 1)):
     BO.append(f"fill ~-3 ~-2 ~-3 ~3 ~2 ~3 minecraft:{c}[age={mx}] replace minecraft:{c}")
 BO += ["particle minecraft:happy_villager ~ ~0.5 ~ 2.5 0.8 2.5 0 120", "playsound minecraft:item.bone_meal.use master @a ~ ~ ~ 1 0.8"]
 w(O_ + "impact_bombe.mcfunction", "\n".join(BO))
