@@ -609,7 +609,7 @@ def _annexe(tag, i, mob_scale, pv, nom, couleur, extra=""):
     return (f'summon minecraft:husk ~ ~ ~ {{Tags:["bs.w","{tag}","{tag}{i}"],NoAI:1b,NoGravity:1b,Silent:1b,PersistenceRequired:1b,'
             f'DeathLootTable:"minecraft:empty",Health:{pv}f,CustomName:{js({"text": nom, "color": couleur})},'
             f'attributes:[{{id:"minecraft:max_health",base:{pv}d}},{{id:"minecraft:scale",base:{mob_scale}d}},{{id:"minecraft:knockback_resistance",base:1d}}],'
-            f'{INVIS},equipment:{{head:{VIDE}}},drop_chances:{{head:0f}}{extra}}}')
+            f'{INVIS},Glowing:1b,equipment:{{head:{VIDE}}},drop_chances:{{head:0f}}{extra}}}')
 
 
 INIT, MECA, SECONDE, FEN_DEBUT, FEN_FIN, FIN_TOUT = {}, {}, {}, {}, {}, {}
@@ -771,6 +771,10 @@ PENDANT[("kraken", "tourbillon")] = [
     f"execute if score #t bs.w matches 0 as {J(14)} run ride @s dismount",
     f"execute if score #t bs.w matches 0 as {J(3.5)} at @s run {coup(5)}"]
 PHASE[("kraken", 2)] = []
+SECONDE["kraken"] = [
+    "execute store result score #nt bs.w if entity @e[tag=bs.w.t]",
+    "execute if score #st bs.w matches 0 run title @a[distance=..40] actionbar [" + js({"text": "Le manteau est intouchable : tranche les tentacules en surbrillance (", "color": "light_purple"})
+    + ',{"score":{"name":"#nt","objective":"bs.w"},"color":"white","bold":true},' + js({"text": " restants)", "color": "light_purple"}) + "]"]
 
 # ------------------------------------------------------------------------------------------------ Horloger fou
 INIT["horloger"] = ["function boss:sv/horloger/pendules"]
