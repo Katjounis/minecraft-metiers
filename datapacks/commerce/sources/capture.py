@@ -50,8 +50,8 @@ wj(f"data/{NS}/tags/block/capture_vide.json", {"values": ["#minecraft:air", "min
                                                          "#minecraft:flowers", "#minecraft:saplings", "minecraft:short_grass", "minecraft:fern"]})
 # clic sur une créature qui réagit (villageois, cheval...) : progrès
 wj(f"data/{NS}/advancement/capture_clic.json", {"criteria": {"c": {"trigger": "minecraft:player_interacted_with_entity", "conditions": {
-    "item": {"items": "minecraft:carrot_on_a_stick", "predicates": {"minecraft:custom_data": "{commerce_cap:{}}"}},
-    "entity": {"type": "minecraft:entity_properties", "entity": "this", "predicate": {"type": "#" + f"{NS}:capturables"}}}}},
+    # pas de condition sur la créature (format refusé en 26.x) : la fonction vérifie elle-même le type
+    "item": {"items": "minecraft:carrot_on_a_stick", "predicates": {"minecraft:custom_data": "{commerce_cap:{}}"}}}}},
     "rewards": {"function": f"{NS}:capture/clic_creature"}})
 w(CP + "clic_creature.mcfunction", [
     f"advancement revoke @s only {NS}:capture_clic",
