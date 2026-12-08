@@ -103,8 +103,13 @@ w(CP + "remplir.mcfunction",
 # ---------------------------------------------------------------- relâcher (exécuté par le joueur)
 w(CP + "lacher.mcfunction", [
     f"data remove storage {SC} r",
-    f'data modify storage {SC} r set from entity @s SelectedItem.components."minecraft:custom_data".commerce_cap',
-    f"execute unless data storage {SC} r.id run return 0",
+    # 08/12/2026 : SelectedItem n'est plus lisible sur le joueur en 26.x ; on recopie l'objet tenu dans un item_display
+    # temporaire et on lit ses données là.
+    'summon minecraft:item_display ~ ~ ~ {Tags:["commerce.capd"]}',
+    "item replace entity @n[type=minecraft:item_display,tag=commerce.capd] contents from entity @s weapon.mainhand",
+    f'data modify storage {SC} r set from entity @n[type=minecraft:item_display,tag=commerce.capd] item.components."minecraft:custom_data".commerce_cap',
+    "kill @e[type=minecraft:item_display,tag=commerce.capd]",
+    f"execute unless data storage {SC} r.id run return run tellraw @s " + L(PREFIX, T("Capsule illisible : signale-le à un admin.", "red")),
     f"{S} set #ray c.t 0", "tag @s add commerce.capj",
     f"execute anchored eyes positioned ^ ^ ^ run function {NS}:capture/viser",
     "tag @s remove commerce.capj"])
@@ -116,17 +121,21 @@ w(CP + "viser.mcfunction", [
     "tellraw @s " + L(PREFIX, T("Vise un bloc (à 5 blocs au plus) pour la relâcher.", "gray"))])
 w(CP + "sortir.mcfunction", [
     f"execute unless block ~ ~ ~ #{NS}:capture_vide run return run tellraw @s " + L(PREFIX, T("Pas de place ici.", "red")),
-    f'data modify storage {SC} r.e.Tags append value "commerce.capn"',
+    # 08/12/2026 : on n'injecte plus toutes les données dans la commande summon (une seule donnée refusée et rien ne
+    # sortait) : on invoque une créature neuve puis on lui recopie ses données avec data modify ... merge.
     f"function {NS}:capture/invoquer with storage {SC} r",
-    f"execute as @e[type=#{NS}:capturables,tag=commerce.capn,limit=1] run function {NS}:capture/marquer",
+    f"execute unless entity @e[type=#{NS}:capturables,tag=commerce.capn,distance=..2] run return run tellraw @s " + L(PREFIX, T("Impossible de la faire sortir ici.", "red")),
+    f"execute as @e[type=#{NS}:capturables,tag=commerce.capn,distance=..2,limit=1] run function {NS}:capture/marquer",
     "particle minecraft:portal ~ ~0.6 ~ 0.4 0.5 0.4 0.3 40",
     "playsound minecraft:entity.enderman.teleport player @a[distance=..16] ~ ~ ~ 0.6 1.2",
     f"item modify entity @s weapon.mainhand {{function:\"minecraft:set_components\",components:{{\"minecraft:custom_data\":{VIDE_CAP},"
     f"\"minecraft:item_model\":\"minecraft:lead\",\"minecraft:lore\":{LORE_VIDE}}}}}",
     "tellraw @s " + L(PREFIX, T("Relâché.", "green"))])
-# la créature ressort avec ses données, plus un tag pour la retrouver tout de suite
-w(CP + "invoquer.mcfunction", "$summon minecraft:$(id) ~ ~ ~ $(e)")
-w(CP + "marquer.mcfunction", ["tag @s remove commerce.capn", "tag @s add commerce.cap", f"scoreboard players operation @s c.capo = @p[tag=commerce.capj] m.id"])
+w(CP + "invoquer.mcfunction", '$summon minecraft:$(id) ~ ~ ~ {Tags:["commerce.capn"]}')
+w(CP + "marquer.mcfunction", [
+    f"data modify entity @s {{}} merge from storage {SC} r.e",
+    "tag @s remove commerce.capn", "tag @s add commerce.cap",
+    f"scoreboard players operation @s c.capo = @p[tag=commerce.capj] m.id"])
 
 # ---------------------------------------------------------------- achat (8090)
 w(CP + "acheter.mcfunction", [
