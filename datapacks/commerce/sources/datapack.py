@@ -1282,13 +1282,13 @@ w(F + "page/marche_d.mcfunction",
 
 # « Tout vendre » de tout l'inventaire : confirmation (7990) puis vente (7991). Les objets que l'on garde souvent en main
 # (pioche en diamant, canne à pêche, cisailles, totem) restent ; les objets renommés, de métier ou spéciaux aussi (FILTRE).
-GARDES = {"diamond_pickaxe", "fishing_rod", "shears", "totem_of_undying"}
+GARDES = {"diamond_pickaxe", "fishing_rod", "shears"}   # 08/12/2026 : totem retiré (il se vend ; à garder : le filtre)
 # 06/12/2026 : confirmation à trois boutons, avec le filtre (objets que « Tout vendre » ne touche jamais, filtre.py)
 w(F + "page/tout_inventaire_confirmer.mcfunction",
   'dialog show @s {type:"minecraft:multi_action",title:' + T("Tout vendre ?", "gold", True) + ',can_close_with_escape:true,pause:false,'
   'body:[{type:"minecraft:plain_message",width:300,contents:' + L(
       T("Tout ce que ton inventaire contient et que le marché rachète sera vendu au prix du jour, toutes catégories confondues.\\n\\n", "white"),
-      T("Gardés : objets renommés, outils de métier, reliques, ta pioche en diamant, ta canne à pêche, tes cisailles, tes totems, et tout ce que tu as mis dans ton filtre.", "gray")) + '}],'
+      T("Gardés : objets renommés, outils de métier, reliques, ta pioche en diamant, ta canne à pêche, tes cisailles, et tout ce que tu as mis dans ton filtre (mets-y le totem si tu veux garder les tiens).", "gray")) + '}],'
   'actions:[{label:' + T("Tout vendre", "gold", True) + ',width:150,action:{type:"run_command",command:"trigger commerce set 7991"}},'
   '{label:' + T("Mon filtre", "aqua", True) + ',width:150,tooltip:{text:"Les objets à ne jamais vendre avec Tout vendre."},action:{type:"run_command",command:"trigger commerce set 7400"}},'
   '{label:' + T("Annuler", "white") + ',width:150,action:{type:"run_command",command:"trigger commerce set 9"}}],columns:3}')
