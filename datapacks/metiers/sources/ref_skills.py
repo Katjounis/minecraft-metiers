@@ -88,7 +88,7 @@ wj(f"data/{NS}/predicate/accroupi.json", {"type": "minecraft:entity_properties",
 SAPLING = {"oak_log": "oak_sapling", "spruce_log": "spruce_sapling", "birch_log": "birch_sapling", "jungle_log": "jungle_sapling",
            "acacia_log": "acacia_sapling", "dark_oak_log": "dark_oak_sapling", "mangrove_log": "mangrove_propagule",
            "cherry_log": "cherry_sapling", "pale_oak_log": "pale_oak_sapling", "crimson_stem": "crimson_fungus", "warped_stem": "warped_fungus"}
-AT = ["scoreboard players set #sum m.tmp 0"]
+AT = ["scoreboard players set #abgros m.tmp 0", "scoreboard players set #sum m.tmp 0"]
 AT += [f"scoreboard players operation #sum m.tmp += @s a.{l}" for l in LOGS]
 AT += [f'execute if score @s a.{l} matches 1.. run data modify storage {NS}:bois pousse set value "{SAPLING[l]}"' for l in LOGS]
 AT += [f"scoreboard players set @s a.{l} 0" for l in LOGS]
@@ -106,12 +106,16 @@ execute if block ~ ~ ~ #minecraft:air if block ~ ~-1 ~ #minecraft:dirt align xyz
 execute if block ~ ~ ~ #minecraft:air if block ~ ~-1 ~ #minecraft:nylium align xyz positioned ~0.5 ~ ~0.5 run return run function {NS}:b/replante/poser with storage {NS}:bois
 execute if score #pas m.tmp matches ..55 positioned ^ ^ ^0.1 run function {NS}:b/replante/rayon
 """)
-w(F + "b/replante/poser.mcfunction", "$setblock ~ ~ ~ minecraft:$(pousse)\nparticle minecraft:happy_villager ~ ~0.3 ~ 0.3 0.3 0.3 0 8")
+import ref_replante as _rp
+for _k, _v in _rp.F.items():
+    w(F + _k + ".mcfunction", _v)
 _p = os.path.join(ROOT, F, "b/abattage/bloc.mcfunction")
 _t = open(_p, encoding="utf-8").read().replace(
     'setblock ~ ~ ~ minecraft:air destroy\n',
     'setblock ~ ~ ~ minecraft:air destroy\nexecute if entity @s[tag=metiers.sk.b4] run fill ~-2 ~-2 ~-2 ~2 ~2 ~2 minecraft:air replace #minecraft:leaves[persistent=false] destroy\n', 1)
 open(_p, "w", encoding="utf-8").write(_t)
+_p = os.path.join(ROOT, F, "b/abattage/demarrer.mcfunction")
+open(_p, "w", encoding="utf-8").write("\n".join(_rp.DEM_TETE) + "\n" + open(_p, encoding="utf-8").read())
 add_lines(F + "b/abattage/demarrer.mcfunction", [
     "execute if entity @s[tag=metiers.sk.b6] if score #n m.tmp matches 4.. run effect give @s minecraft:strength 20 1 true",
     "execute if entity @s[tag=metiers.sk.b6] if score #n m.tmp matches 4.. run effect give @s minecraft:haste 20 1 true"])

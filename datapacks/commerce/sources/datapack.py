@@ -6,12 +6,12 @@ import os, sys, json, shutil, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from catalogue import ACHAT, CATEGORIES, COULEURS, ITEMS, RARES, VENTE
+from catalogue import ACHAT, CATEGORIES, COULEURS, ITEMS, RARES, VENTE, ACHETABLES_RARES
 
 ROOT = os.path.join(HERE, "..", "build", "commerce_datapack")
 NS = "commerce"
 F = f"data/{NS}/function/"
-VERSION = 25
+VERSION = 26
 if os.path.exists(ROOT):
     shutil.rmtree(ROOT)
 
@@ -84,7 +84,8 @@ ITL = []
 for cat in sorted(ITEMS, key=lambda c: (c in RARES, c)):
     for iid, nom, prix, vol, mj in ITEMS[cat]:
         ITL.append({"id": iid, "n": nom, "b": round(prix * 100 * (1 if cat in RARES else VENTE)), "V": vol, "mj": JIDX.get(mj, 0),
-                    "rare": cat in RARES, "cat": cat})
+                    "rare": cat in RARES and iid not in ACHETABLES_RARES, "cat": cat})
+ITL.sort(key=lambda it: it["rare"])     # 08/12/2026 : les achetables d'abord (tri stable : l'ordre des catégories reste)
 for k, it in enumerate(ITL, 1):
     it["i"] = k
     it["i3"] = f"{k:04d}"   # 08/12/2026 : 4 chiffres (plus de 999 objets)
@@ -1353,7 +1354,6 @@ def court(n, maxi=21):
     return n if len(n) <= maxi else n[:maxi - 1].rstrip() + "…"
 
 for c in ITEMS:
-    rare = c in RARES
     for p in range(NPAGES[c]):
         its = CATIT[c][p * PAGE:(p + 1) * PAGE]
         CL = SOLDE(f"{NS}:cp")
@@ -1369,6 +1369,7 @@ for c in ITEMS:
                      btn(T("Marché", "yellow"), 9, 160)]
         for it in its:
             k = it["i"]
+            rare = it["rare"]
             tip = f"Vente : $(ve{k}),$(vz{k})$(vc{k}) Écus l’unité" + ("" if rare else f"\\nAchat : $(ae{k}),$(az{k})$(ac{k}) Écus l’unité") + f"\\nTendance sur 1 h : $(t{k})"
             acts.append(btn(L(spr(it["id"]), T("  " + court(it["n"]), "white")), 10000 + k, 160, it["n"] + "\\n" + tip))
         if len(its) % 2:
@@ -1424,7 +1425,7 @@ for li, l in enumerate(ALPHA):
         acts = []
         for it in its:
             k = it["i"]
-            rare = it["cat"] in RARES
+            rare = it["rare"]
             tip = f"Vente : $(ve{k}),$(vz{k})$(vc{k}) Écus l’unité" + ("" if rare else f"\\nAchat : $(ae{k}),$(az{k})$(ac{k}) Écus l’unité") + f"\\nTendance sur 1 h : $(t{k})"
             acts.append(btn(L(spr(it["id"]), T("  " + court(it["n"]), "white")), 10000 + k, 160, it["n"] + "\\n" + tip))
         if len(its) % 2:

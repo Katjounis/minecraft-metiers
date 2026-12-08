@@ -7,7 +7,7 @@
 import os, sys, json
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from catalogue import ITEMS, RARES, CUISSON, COUPE
+from catalogue import ITEMS, RARES, CUISSON, COUPE, ACHETABLES_RARES
 
 D = json.load(open(os.path.join(HERE, "donnees_26.1.json"), encoding="utf-8"))
 from donnees_262 import ITEMS_262
@@ -18,7 +18,7 @@ for cat, lst in ITEMS.items():
         if iid not in NOMS: err.append(f"id inconnu en 26.1 : {iid}")
         if iid in prix: err.append(f"doublon : {iid}")
         prix[iid] = p
-        if cat not in RARES: achetable.add(iid)
+        if cat not in RARES or iid in ACHETABLES_RARES: achetable.add(iid)
 MARGE, FUEL = 1.05, 0.125
 
 

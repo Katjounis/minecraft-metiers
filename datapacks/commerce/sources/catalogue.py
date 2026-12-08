@@ -39,10 +39,19 @@ CATEGORIES = [
     (12, "Pêche", "salmon", "aqua", "Poissons et ressources de l'océan"),
     (13, "Cuisine", "bread", "yellow", "Plats cuits et préparés"),
     (14, "Utilitaires", "lantern", "#F1CF4E", "Éclairage, rangement, rails, redstone, outils"),
-    (15, "Trésors", "diamond", "light_purple", "Vente seulement : le serveur ne les revend pas"),
-    (17, "Butin de boss", "nether_star", "gold", "Vente seulement : butin des boss de Métiers, et vente des reliques"),
+    (15, "Trésors", "diamond", "light_purple", "Éponges, coquillages, têtes... ; diamant et netherite en vente seulement"),
+    (17, "Butin de boss", "nether_star", "gold", "Butin des boss de Métiers (disques, TNT, toiles... s’achètent), vente des reliques"),
 ]
 RARES = {15, 17}
+# 08/12/2026 : objets de ces catégories que le serveur revend quand même (décoration, utilitaires). Restent en vente
+# seulement : diamant, netherite, débris antiques, carapace de shulker, totem, crâne de wither, étoile du Nether,
+# tête de dragon, noyau lourd, pomme dorée enchantée, livres enchantés, fiole sinistre, gabarit, pioche en diamant.
+ACHETABLES_RARES = {"sponge", "wet_sponge", "emerald", "emerald_block", "echo_shard", "nautilus_shell", "heart_of_the_sea",
+                    "ghast_tear", "skeleton_skull", "zombie_head", "creeper_head", "piglin_head", "dragon_breath", "goat_horn",
+                    "sniffer_egg", "experience_bottle", "tnt", "fire_charge", "cobweb",
+                    "music_disc_cat", "music_disc_blocks", "music_disc_chirp", "music_disc_far", "music_disc_mall",
+                    "music_disc_mellohi", "music_disc_stal", "music_disc_strad", "music_disc_ward", "music_disc_wait",
+                    "music_disc_pigstep", "music_disc_otherside"}
 
 COULEURS = [  # id, masculin, féminin, prix de la teinture
     ("white", "blanc", "blanche", 0.12), ("orange", "orange", "orange", 0.15), ("magenta", "magenta", "magenta", 0.15),
