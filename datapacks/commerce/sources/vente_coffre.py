@@ -52,9 +52,14 @@ w(V + "vendre.mcfunction", [
     f"function {NS}:item/sauver", f"function {NS}:op/crediter", f"function {NS}:stat/vente with storage {NS}:t it",
     "scoreboard players operation #ssum c.t += #tot c.t", f"{S} add #sn c.t 1"])
 w(V + "vider.mcfunction", "$item replace block ~ ~ ~ container.$(s) with minecraft:air")
+# 08/12/2026 : on cumule les ventes (en centimes, c.sacc) et on n'affiche qu'à partir de 100 Écus, puis on repart de zéro
 w(V + "annonce.mcfunction", [
+    "scoreboard players operation @s c.sacc += #ssum c.t",
+    "execute if score @s c.sacc matches ..9999 run return 0",
+    "scoreboard players operation #ssum c.t = @s c.sacc", "scoreboard players set @s c.sacc 0",
     "scoreboard players operation #ssum c.t /= #100 c.g",
-    f'execute if score #ssum c.t matches 1.. run title @s actionbar {L(T("[SELL] ", "gold", True), "{score:{name:\"#ssum\",objective:\"c.t\"},color:\"yellow\",bold:true}", T(" Écus", "gold"))}'])
+    f'title @s actionbar {L(T("[SELL] ", "gold", True), T("+", "yellow", True), "{score:{name:\"#ssum\",objective:\"c.t\"},color:\"yellow\",bold:true}", T(" Écus vendus", "gold"))}',
+    "playsound minecraft:entity.experience_orb.pickup master @s ~ ~ ~ 0.4 1.6"])
 
 # panneau [SELL] : reconnu par prive/panneau (#pv = 4), puis toutes les moitiés du coffre passent en vente
 w(F + "prive/sell.mcfunction", [

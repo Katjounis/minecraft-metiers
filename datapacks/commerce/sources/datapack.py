@@ -11,7 +11,7 @@ from catalogue import ACHAT, CATEGORIES, COULEURS, ITEMS, RARES, VENTE, ACHETABL
 ROOT = os.path.join(HERE, "..", "build", "commerce_datapack")
 NS = "commerce"
 F = f"data/{NS}/function/"
-VERSION = 26
+VERSION = 27
 if os.path.exists(ROOT):
     shutil.rmtree(ROOT)
 
@@ -103,7 +103,7 @@ wj("data/minecraft/tags/function/load.json", {"values": [f"{NS}:load"]})
 wj("data/minecraft/tags/function/tick.json", {"values": [f"{NS}:tick"]})
 
 PLAYER_OBJ = ["c.ecus", "c.cts", "c.deb", "c.cmpt", "c.ser", "c.own", "c.nom", "c.init", "c.vu", "c.tv", "c.ta", "c.ncr"]
-PLAYER_OBJ += [f"c.pp_{j}" for j, *_ in JOBS] + [f"c.dd_{j}" for j, *_ in JOBS] + ["c.dall", "c.wd", "c.wk", "c.bk", "c.init2", "c.kb"]
+PLAYER_OBJ += [f"c.pp_{j}" for j, *_ in JOBS] + [f"c.dd_{j}" for j, *_ in JOBS] + ["c.dall", "c.wd", "c.wk", "c.bk", "c.init2", "c.kb", "c.sacc"]
 ITEM_OBJ = ["c.p", "c.h", "c.vs", "c.as", "c.ev", "c.x", "c.jv", "c.ja"]
 LD = [f"scoreboard objectives add {o} dummy" for o in PLAYER_OBJ + ITEM_OBJ + ["c.t", "c.g"]]
 LD += ["scoreboard objectives add commerce trigger",
