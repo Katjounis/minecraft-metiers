@@ -348,7 +348,7 @@ def team_prefix2(j, t, st, fr):
         parts.append({"text": "✦ ", "color": "gold", "bold": True})
     elif fr:
         parts.append(gj(f"cadre_{CADRES[fr - 1]}_g"))
-    sty = dict(tier_style(j, t)); sty["text"] = f"{TIERS[t][0]}"
+    sty = dict(tier_style(j, t)); sty["text"] = f"{TIERS[t][0]} {jobs[j]['name']}"
     parts.append(gj(f"metier_{j}"))
     parts.append({"text": " ", "color": "white"})
     parts.append(sty)

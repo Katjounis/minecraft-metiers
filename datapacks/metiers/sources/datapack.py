@@ -654,6 +654,7 @@ L += ["scoreboard objectives add m.n_now dummy", "scoreboard objectives add m.n_
 L += [f"scoreboard objectives add m.p_{o} dummy" for o in ("serie", "timer", "mul", "aff", "pluie", "nuit", "ocean", "legok")]
 L += [f"scoreboard objectives add m.p_l{i} dummy" for i in range(1, 11)]
 L += ["scoreboard objectives add m.p_legn dummy"]   # 08/12/2026 : nombre de carnets complétés
+L += ["scoreboard objectives setdisplay list"]   # 08/12/2026 : vide le tab (plus de coordonnées)
 L += ["scoreboard objectives add m.b0 dummy", "scoreboard objectives add m.afk dummy", "scoreboard objectives add m.yaw dummy",
       "scoreboard objectives add m.yawp dummy", "scoreboard players set #2000 m.const 2000"]
 L += ["scoreboard objectives add m.arm dummy", "scoreboard objectives add m.acd dummy", "scoreboard objectives add m.aser dummy"]
