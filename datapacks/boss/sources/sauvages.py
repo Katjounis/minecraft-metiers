@@ -732,12 +732,12 @@ def _tentacules():
     return [f"execute positioned ~ ~ ~ run {_annexe('bs.w.t', i, 1.6, '$(tp)', 'Tentacule', 'light_purple')}" for i in range(4)]
 
 
-INIT["kraken"] = [PIVOT, "scoreboard players set #c bs.w 12", "scoreboard players operation #tpv bs.w = #max bs.w",
+INIT["kraken"] = [PIVOT, "execute store result entity @s Rotation[0] float 1 run random value 0..359", "scoreboard players set #c bs.w 12", "scoreboard players operation #tpv bs.w = #max bs.w",
                   "scoreboard players operation #tpv bs.w /= #c bs.w", "execute if score #tpv bs.w matches ..19 run scoreboard players set #tpv bs.w 20",
                   "execute store result storage boss:w tp int 1 run scoreboard players get #tpv bs.w",
                   "function boss:sv/kraken/tentacules with storage boss:w"]
 MECA["kraken"] = [
-    f"execute if score #st bs.w matches 0 run rotate @s facing entity @p[distance=..40,{VIS}] feet",
+    # 08/12/2026 : il ne pivote plus vers les joueurs (ses tentacules tournaient avec lui, impossibles à viser)
     *_tp_orbite("bs.w.t", 5, 0.2, ANG_T),
     "execute at @e[tag=bs.w.t] run particle minecraft:bubble_pop ~ ~0.6 ~ 0.4 0.3 0.4 0 2",
     "execute at @e[tag=bs.w.t] run particle minecraft:dust{color:[0.85,0.35,0.65],scale:1.2} ~ ~1.2 ~ 0.3 0.4 0.3 0 1",
