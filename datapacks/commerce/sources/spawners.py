@@ -68,7 +68,7 @@ S = "scoreboard players"
 SPI = "type=minecraft:interaction,tag=commerce.spi"
 SPMK = "type=minecraft:marker,tag=commerce.sp"
 egg = lambda m: f'{{object:"atlas",atlas:"minecraft:items",sprite:"minecraft:item/{m}_spawn_egg"}}'
-OBJ = ["c.spid", "c.spc", "c.spm", "c.lv1", "c.lv2", "c.lv3", "c.lv4", "c.lv5", "c.spd", "c.sdt"]
+OBJ = ["c.spid", "c.spc", "c.spm", "c.lv1", "c.lv2", "c.lv3", "c.lv4", "c.lv5", "c.spd", "c.sdt", "c.spv"]
 
 # ---------------------------------------------------------------- table des créatures (storage commerce:sp M[k-1])
 ENT = []
@@ -206,7 +206,7 @@ w(F + "spawner/clic_i.mcfunction", [
     "scoreboard players operation #sid c.t = @s c.spid",
     f"execute on target run function {NS}:spawner/ouvrir",
     "data remove entity @s interaction"])
-w(F + "spawner/ouvrir.mcfunction", ["scoreboard players operation @s c.spc = #sid c.t", f"function {NS}:spawner/menu"])
+w(F + "spawner/ouvrir.mcfunction", ["scoreboard players operation @s c.spc = #sid c.t", f"{S} set @s c.spv 0", f"function {NS}:spawner/menu"])
 # retrouve le spawner courant du joueur (à 10 blocs au plus) : #trouve, #own, #m, #l1..#l4, tag commerce.sel
 w(F + "spawner/trouver.mcfunction", [
     "scoreboard players operation #sid c.t = @s c.spc", f"{S} set #trouve c.t 0",
@@ -269,6 +269,7 @@ w(F + "spawner/menu.mcfunction", MN)
 w(F + "spawner/nom_proprio.mcfunction", f"$data modify storage {SPU} own set from storage {NS}:j l[{{id:$(id)}}].nom")
 ACT_SP = [btn_cmd(L(T("$(n" + str(n) + ")", "$(k" + str(n) + ")", True), T("$(c" + str(n) + ")", "gold")), f"trigger commerce set {7300 + n}", "$(t" + str(n) + ")") for n in range(1, 6)]
 ACT_SP += [btn_cmd(T("Ramasser le spawner", "$(kr)", True), "trigger commerce set 7310", "Le reprend dans ton inventaire, avec ses améliorations (propriétaire seulement)."),
+           btn_cmd(T("Revendre (tout remboursé)", "$(kr)", True), "trigger commerce set 7312", "Rend le prix du spawner et de toutes ses améliorations, autonomie comprise. Deux clics pour confirmer (propriétaire seulement)."),
            btn_cmd(T("Mode d’emploi", "white"), "trigger commerce set 7000")]
 w(F + "spawner/menu_d.mcfunction", "$" + dlg(
     T("Spawner : $(nom)", "light_purple", True),
@@ -335,6 +336,45 @@ w(F + "spawner/ramasser.mcfunction", [
     f"kill @e[{SPMK},tag=commerce.sel,limit=1]",
     "playsound minecraft:item.bundle.insert master @s ~ ~ ~ 1 0.8",
     say("Spawner ramassé, avec ses améliorations.", "green")])
+# 08/12/2026 : revente au marché, remboursement total : prix du spawner + améliorations payées (COUT cumulés) + autonomie
+COUTCUM = [sum(COUT[1:L_ + 1]) for L_ in range(4)]      # % du prix payés pour arriver au niveau L_
+RV = [f"function {NS}:spawner/trouver",
+      f"execute if score #trouve c.t matches 0 run return run {LOIN}",
+      f'execute if score #pro c.t matches 0 run return run function {NS}:spawner/msg {{m:"Seul le propriétaire peut revendre ce spawner."}}',
+      f"function {NS}:spawner/prix",
+      f"{S} set #pc c.t 100"]
+for n in range(1, 5):
+    RV += [f"execute if score #l{n} c.t matches {L_} run {S} add #pc c.t {COUTCUM[L_]}" for L_ in (1, 2, 3)]
+RV += [f"execute if score #l5 c.t matches 1.. run {S} add #pc c.t {AUTO}",
+       "scoreboard players operation #rb c.t = #pp c.t", "scoreboard players operation #rb c.t *= #pc c.t",
+       "scoreboard players operation #rb c.t /= #100 c.g",
+       # premier clic : on annonce le montant ; second clic sur le même spawner : on revend
+       f"{S} set #cf c.t 0", f"execute if score @s c.spv = @s c.spc run {S} set #cf c.t 1",
+       f"execute if score #cf c.t matches 0 run function {NS}:spawner/revendre_conf",
+       f"execute if score #cf c.t matches 0 run return run function {NS}:spawner/menu",
+       f"{S} set @s c.spv 0",
+       "scoreboard players operation @s c.ecus += #rb c.t", "scoreboard players operation @s c.ta -= #rb c.t",
+       "execute if score @s c.ta matches ..-1 run scoreboard players set @s c.ta 0",
+       f"execute at @e[{SPMK},tag=commerce.sel,limit=1] run kill @e[{SPI},distance=..0.8]",
+       f"execute at @e[{SPMK},tag=commerce.sel,limit=1] run setblock ~ ~ ~ minecraft:air",
+       f"execute at @e[{SPMK},tag=commerce.sel,limit=1] run kill @e[type=minecraft:item,distance=..2,nbt={{Item:{{id:\"minecraft:spawner\"}}}}]",
+       f"execute at @e[{SPMK},tag=commerce.sel,limit=1] run particle minecraft:poof ~ ~ ~ 0.3 0.3 0.3 0.02 20",
+       f"kill @e[{SPMK},tag=commerce.sel,limit=1]",
+       "playsound minecraft:entity.villager.trade master @s ~ ~ ~ 0.8 1",
+       "playsound minecraft:entity.experience_orb.pickup master @s ~ ~ ~ 1 0.8",
+       f"execute store result storage {SP} rv.n int 1 run scoreboard players get #rb c.t",
+       f"function {NS}:spawner/revendu with storage {SP} rv"]
+w(F + "spawner/revendre.mcfunction", RV)
+w(F + "spawner/revendre_conf.mcfunction", [
+    "scoreboard players operation @s c.spv = @s c.spc",
+    f"execute store result storage {SP} rv.n int 1 run scoreboard players get #rb c.t",
+    f"function {NS}:spawner/revendre_msg with storage {SP} rv",
+    "playsound minecraft:block.note_block.pling master @s ~ ~ ~ 0.7 1.2"])
+w(F + "spawner/revendre_msg.mcfunction",
+  f'$data modify storage {NS}:t msg set value "Revente : $(n) Écus rendus. Clique encore sur Revendre pour confirmer."')
+w(F + "spawner/revendu.mcfunction",
+  "$" + say("Spawner revendu : $(n) Écus remboursés (prix et améliorations).", "green"))
+
 w(F + "spawner/donner.mcfunction",
   '$give @s minecraft:spawner[minecraft:custom_name={text:"Spawner : $(nom)",color:"light_purple",bold:true,italic:false},'
   'minecraft:lore=[{text:"Vitesse $(v)/3  ·  Quantité $(q)/3",color:"gray",italic:false},{text:"Portée $(p)/3  ·  Capacité $(c)/3",color:"gray",italic:false},{text:"Autonomie : $(at)",color:"gray",italic:false},'
@@ -395,7 +435,7 @@ w(F + "spawner/aide.mcfunction", dlg(
      ill("chest", "Capacité", f"S’arrête à {CAP[0]} créatures autour, jusqu’à {CAP[3]}."),
      ill("lodestone", "Autonomie", f"Achat à part ({AUTO} % du prix du spawner), puis on/off dans son menu : il tourne sans joueur à côté et ses créatures ne disparaissent plus. Son chunk doit rester chargé : pose un Chargeur de chunk (Atelier)."),
      ill("iron_sword", "XP de métier", "Ses créatures donnent la moitié de l’XP de Chasseur. Les animaux ne se reproduisent pas et les moutons restent tondus : pas d’XP d’Éleveur."),
-     ill("obsidian", "Incassable, à toi", "Personne ne peut le miner ; s’il explose, il revient. Toi seul l’améliores et le ramasses (bouton du menu), améliorations gardées.")],
+     ill("obsidian", "Incassable, à toi", "Personne ne peut le miner ; s’il explose, il revient. Toi seul l’améliores, le ramasses (améliorations gardées) ou le revends (prix et améliorations remboursés).")],
     [btn(T("Spawners", "light_purple", True), 70, 160), btn(T("Accueil", "white"), 1, 160)]))
 
 # ---------------------------------------------------------------- aiguillage (appelé par trigger/entree pour 70, 700.., 7000..)
@@ -405,7 +445,8 @@ RT += [f"execute if score #v c.t matches {7100 + k} run return run function {NS}
 RT += [f"execute if score #v c.t matches {7200 + k} run return run function {NS}:spawner/acheter_{k}" for k in range(1, NSP + 1)]
 RT += [f"execute if score #v c.t matches {7300 + n} run return run function {NS}:spawner/ameliorer_{n}" for n in range(1, 6)]
 RT += [f"execute if score #v c.t matches 7310 run return run function {NS}:spawner/ramasser",
-       f"execute if score #v c.t matches 7311 run return run function {NS}:spawner/menu"]
+       f"execute if score #v c.t matches 7311 run return run function {NS}:spawner/menu",
+       f"execute if score #v c.t matches 7312 run return run function {NS}:spawner/revendre"]
 w(F + "spawner/entree.mcfunction", RT)
 w(F + "spawner/desinstaller.mcfunction", [f"kill @e[{SPI}]", f"kill @e[{SPMK}]"] + [f"scoreboard objectives remove {o}" for o in OBJ + ["c.spu"]])
 w(F + "admin/spawner.mcfunction", [f'function {NS}:spawner/donner {{nom:"Zombie",m:9,v:0,q:0,p:0,c:0,a:0,at:"non"}}', say("Spawner de zombie donné (admin).", "gold")])
