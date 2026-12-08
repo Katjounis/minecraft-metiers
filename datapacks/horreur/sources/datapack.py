@@ -131,10 +131,10 @@ for c in CREATURES:
 
 # ---------------------------------------------------------------------------------------------
 # Chargement, boucles
-objs = ["hr.tmp", "hr.cfg", "hr.cd", "hr.vie", "hr.age", "hr.etat", "hr.t", "hr.r", "hr.tot", "hr.cw", "hr.an", "hr.af"] + [f"hr.k.{i}" for i in IDS]
+objs = ["hr.rx", "hr.ry", "hr.rz", "hr.rd", "hr.gm", "hr.tmp", "hr.cfg", "hr.cd", "hr.vie", "hr.age", "hr.etat", "hr.t", "hr.r", "hr.tot", "hr.cw", "hr.an", "hr.af"] + [f"hr.k.{i}" for i in IDS]
 w(F + "load.mcfunction", "\n".join(
     [f"scoreboard objectives add {o} dummy" for o in objs]
-    + ["scoreboard objectives add bestiaire trigger",
+    + ["scoreboard objectives add bestiaire trigger", "scoreboard objectives add hr.mort deathCount", "scoreboard players add #ar hr.cfg 0",
        "execute unless score #init hr.cfg matches 1 run function horreur:config/defaut",
        # version 2 des réglages (apparitions plus fréquentes) : remplace les anciennes chances une fois
        "execute unless score #ver hr.cfg matches 2.. run function horreur:config/defaut",
@@ -234,7 +234,8 @@ execute if score #nuit hr.tmp matches 0 if score #np hr.tmp matches 1 run functi
 execute if score #sang hr.cfg matches 1 run function horreur:sang/seconde
 execute if entity @a run scoreboard players add #semh hr.cfg 1
 execute if score #semh hr.cfg matches 10080.. run function horreur:contrat/nouveau
-execute unless entity @e[tag=hr.c.croque] run bossbar set horreur:boss visible false""")
+execute unless entity @e[tag=hr.c.croque] run bossbar set horreur:boss visible false
+function horreur:arene/seconde""")
 
 w(F + "c/vie.mcfunction", """
 execute if entity @s[tag=hr.c.croque] if score #nuit hr.tmp matches 1 run return 0
@@ -807,16 +808,16 @@ tellraw @a [{PREF},{{"selector":"@s","color":"gold"}},{{"text":" a vaincu {PALIE
 playsound minecraft:ui.toast.challenge_complete master @a ~ ~ ~ 1 0.6""")
 
 # ---------------------------------------------------------------------------------------------
-# Nuit de sang : une nuit sur huit, créatures 4 fois plus fréquentes, 3 min d'attente au lieu de 10, butin doublé,
+# Nuit de sang : une nuit sur seize (08/12/2026, avant une sur huit), créatures 4 fois plus fréquentes, 3 min d'attente au lieu de 10, butin doublé,
 # le Croque-mitaine sort vers minuit près d'un joueur au hasard
 w(F + "sang/crepuscule.mcfunction", """
-execute store result score #r hr.tmp run random value 1..8
+execute store result score #r hr.tmp run random value 1..16
 execute if score #r hr.tmp matches 1 run function horreur:sang/debut""")
 w(F + "sang/debut.mcfunction", """
 scoreboard players set #sang hr.cfg 1
 scoreboard players set #bossfait hr.cfg 0
 scoreboard players set @a hr.cd 0
-tellraw @a [{"text":"☠ La Nuit de sang commence... ","color":"dark_red","bold":true},{"text":"Les créatures sont quatre fois plus nombreuses et leur butin est doublé, les monstres envahissent la surface et personne ne pourra dormir. Vers minuit, le Croque-mitaine sortira de l'ombre.","color":"red","bold":false}]
+tellraw @a [{"text":"☠ La Nuit de sang commence... ","color":"dark_red","bold":true},{"text":"Les créatures sont quatre fois plus nombreuses et leur butin est doublé, les monstres envahissent la surface et personne ne pourra dormir. Vers minuit, le Croque-mitaine pourrait sortir de l'ombre...","color":"red","bold":false}]
 execute as @a at @s run playsound minecraft:entity.wither.spawn master @s ~ ~ ~ 0.6 0.5
 function horreur:sang/ambiance""")
 # 06/12/2026 : écran rouge, monstres en masse, pas de sommeil
@@ -864,9 +865,15 @@ scoreboard players add #sv hr.tmp 1
 execute if score #sv hr.tmp matches 5.. run function horreur:sang/vague
 execute as @a[gamemode=!spectator] at @s if dimension minecraft:overworld run particle minecraft:dust{color:[0.7,0.02,0.02],scale:1.6} ~ ~6 ~ 10 3 10 0 25
 execute if score #minuit hr.tmp matches 1 if score #bossfait hr.cfg matches 0 as @r[gamemode=!spectator] at @s if dimension minecraft:overworld run function horreur:sang/boss""")
+# 08/12/2026 : le Croque-mitaine ne sort plus à chaque Nuit de sang (#ch_arene %, 40 par défaut) ; quand il sort, tout le
+# monde est emmené dans son arène (dimension horreur:cauchemar), comme les boss du pack Boss.
 w(F + "sang/boss.mcfunction", """
-function horreur:spawn/croque
-execute if entity @e[tag=hr.c.croque] run scoreboard players set #bossfait hr.cfg 1""")
+scoreboard players set #bossfait hr.cfg 1
+execute unless score #ch_arene hr.cfg matches 0.. run scoreboard players set #ch_arene hr.cfg 40
+execute store result score #r hr.tmp run random value 1..100
+execute if score #r hr.tmp > #ch_arene hr.cfg run return run tellraw @a {"text":"Minuit sonne... le Croque-mitaine reste dans l'ombre cette nuit.","color":"dark_gray","italic":true}
+function horreur:arene/annonce""")
+exec(open(os.path.join(ICI, "arene.py"), encoding="utf-8").read())
 w(F + "sang.mcfunction", "# Admin : lance une Nuit de sang (la nuit en cours)\nfunction horreur:sang/debut")
 
 # ---------------------------------------------------------------------------------------------

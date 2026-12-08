@@ -23,7 +23,7 @@ Toutes les créatures sont maintenant des squelettes d'item_display articulés (
 | **Le Loup-garou** | Surface, les nuits de pleine lune | Rapide, hurle avant de charger, ses morsures font saigner (Wither). |
 | **Le Feu follet** | Marais et mangroves, la nuit | Flamme bleue volante (vex), traverse les murs, s'enfuit quand on la suit, son contact glace. |
 | **Le Rôdeur des grottes** | Sous terre | Disparaît dès qu'on le regarde et réapparaît dans le dos du joueur. |
-| **Le Croque-mitaine** (boss) | Seulement pendant une Nuit de sang, vers minuit | 800 PV, barre de boss, se téléporte dans le dos, appelle des ombres, éteint la lumière. |
+| **Le Croque-mitaine** (boss) | Seulement pendant une Nuit de sang, vers minuit, 40 % de chance, dans son arène | 800 PV, barre de boss, se téléporte dans le dos, appelle des ombres, éteint la lumière. |
 
 Le pack est « effrayant mais équitable » : aucun bloc n'est cassé ni modifié.
 
@@ -41,7 +41,8 @@ Réglages du 23/11/2026 (Samuel) : environ une rencontre par nuit et par joueur 
 
 ## Nuit de sang, primes, contrats (23/11/2026)
 
-- **Nuit de sang** : une nuit sur huit, annoncée à tout le serveur. Créatures 4 fois plus fréquentes, 3 min d'attente au lieu de 10, butin doublé, pluie de particules rouges, et le Croque-mitaine sort vers minuit près d'un joueur au hasard. Admin : `/function horreur:sang`.
+- **Nuit de sang** : une nuit sur seize (une sur huit avant le 08/12/2026), annoncée à tout le serveur. Créatures 4 fois plus fréquentes, 3 min d'attente au lieu de 10, butin doublé, pluie de particules rouges. Admin : `/function horreur:sang`.
+- **Arène du Croque-mitaine** (08/12/2026, `sources/arene.py`) : à minuit d'une Nuit de sang, 40 % de chance qu'il sorte. Préavis de 10 s, puis tous les joueurs non spectateurs sont emmenés dans la Fosse aux cauchemars (dimension `horreur:cauchemar`, plate-forme ronde de 45 blocs au-dessus du vide), en mode aventure. K.O. à 4 cœurs ou en tombant : renvoyé chez soi sans perte. Victoire : 20 s pour ramasser le butin, puis retour de tout le monde là où il était. Fuite au bout de 10 min. Admin : `horreur:arene/forcer`, `horreur:arene/annuler`, `horreur:arene/chance {p:40}`.
 - **Primes en Écus** (pack Commerce) à chaque victoire, de 200 (Feu follet) à 10 000 (Croque-mitaine) depuis le 24/11/2026, +25 % dès 10 victoires sur la créature, +50 % dès 50, +100 % dès 100, et doublées pendant la Nuit de sang ; le bouton « Vendre mes trophées » du bestiaire les rachète 5 fois la prime.
 - **Contrat de chasse** : chaque semaine de jeu (2 h 48 avec des joueurs connectés), une créature recherchée ; la première victoire de chaque joueur paie 5 fois la prime.
 - **Classement** des victoires dans le bestiaire (pseudos lus dans le registre du pack Commerce).
