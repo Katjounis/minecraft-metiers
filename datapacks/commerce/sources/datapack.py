@@ -1485,7 +1485,7 @@ w(F + "hist/barres.mcfunction", HB)
 w(F + "hist/charger.mcfunction", [f"data modify storage {NS}:t H set value []", f"$data modify storage {NS}:t H set from storage {NS}:hist $(id)"])
 
 # ---------------------------------------------------------------- un objet : prix totaux écrits sur les boutons
-TOT = [1, 16, 64]
+TOT = [1, 16, 64, 320, 640]      # 09/12/2026 : achat par 5 et 10 stacks (640 = plafond par clic)
 IPG = [f"function {NS}:item/charger", f"data modify storage {NS}:t ip set from storage {NS}:t it",
        f"execute store result score #have c.t run function {NS}:op/compter with storage {NS}:t it",
        f"execute store result storage {NS}:t ip.have int 1 run scoreboard players get #have c.t"]
@@ -1551,7 +1551,8 @@ for kind in ("a", "v"):
     retour = btn_cmd(T("Retour : $(cn)", "white"), "trigger commerce set $(cb)")
     graph = btn_cmd(L('{object:"atlas",atlas:"minecraft:items",sprite:"minecraft:item/clock_00"}', T("  Graphiques", "aqua", True)), "trigger commerce set 4003$(i3)", "Ventes par jour et par semaine, cours sur 24 h et sur 14 jours.")
     if kind == "a":
-        acts = [vend(1), ach(1), vend(16), ach(16), vend(64), ach(64), tout, graph, retour, btn_cmd(T("Marché", "yellow"), "trigger commerce set 9")]
+        # colonne de gauche : vendre ; de droite : acheter (jusqu'à 10 stacks d'un coup)
+        acts = [vend(1), ach(1), vend(16), ach(16), vend(64), ach(64), tout, ach(320), graph, ach(640), retour, btn_cmd(T("Marché", "yellow"), "trigger commerce set 9")]
     else:
         acts = [vend(1), vend(16), vend(64), tout, graph, retour]
     w(F + f"page/item_{kind}.mcfunction", "$" + dlg('{text:"$(n)",color:"gold",bold:true}', body, acts))
