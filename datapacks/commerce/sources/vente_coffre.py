@@ -2,23 +2,40 @@
 # Coffre [SELL] (06/12/2026) : un panneau « [SELL] » posé sur un coffre, un coffre piégé ou un tonneau le protège
 # comme un coffre [Privé] (prive.py), et tout ce qui y entre (à la main ou par un entonnoir) est vendu au marché
 # chaque seconde, au prix du jour moins 10 % de commission (bonus de métier compris, comme une vente à la main).
-# Le propriétaire doit être connecté : sinon les objets attendent dans le coffre. Les objets renommés, enchantés
+# 09/12/2026 : vend aussi quand le propriétaire est déconnecté (il faut juste qu'un joueur soit là pour que le monde tourne). Les objets renommés, enchantés
 # ou spéciaux (composants), et ceux que le marché ne rachète pas, restent dans le coffre.
 # Exécuté par datapack.py (partage w, F, NS, S, ITL, GARDES, T, L, say).
 V = F + "vc/"
 PAR_SECONDE = 6          # piles vendues par seconde et par moitié de coffre
 
 w(V + "seconde.mcfunction", [f"execute as @e[type=minecraft:marker,tag=commerce.sell] at @s run function {NS}:vc/coffre"])
+# 09/12/2026 : vente même quand le propriétaire est déconnecté. La vente se fait au nom du marqueur (il prend une copie des
+# niveaux de métier du propriétaire pour le bonus), puis les Écus passent sur le compte du propriétaire par son nom
+# (registre commerce:j), ce qui marche aussi hors ligne.
+COPIE = [f"m.{j}_lvl" for j in "bfmcpenxtk"] + ["m.syn", "m.tmb", "c.gn"]
+PAIE = ["c.ecus", "c.tv", "c.cts"]      # c.a_com (journal) suit c.ecus tout seul
 w(V + "coffre.mcfunction", [
     f"{S} operation #o c.t = @s c.own",
+    f"data modify storage {NS}:t vo set value {{}}",
+    f"execute store result storage {NS}:t vo.id int 1 run {S} get @s c.own",
+    f"function {NS}:vc/nom with storage {NS}:t vo",
+    f"execute unless data storage {NS}:t vo.n run return 0",
     f"execute as @a if score @s m.id = #o c.t run tag @s add commerce.sellj",
-    "execute unless entity @a[tag=commerce.sellj] run return 0",
     f"data modify storage {NS}:t SW set value []",
     f"data modify storage {NS}:t SW set from block ~ ~ ~ Items",
+    f"execute unless data storage {NS}:t SW[0] run return run tag @a remove commerce.sellj",
     f"{S} set #sn c.t 0", f"{S} set #ssum c.t 0",
-    f"execute if data storage {NS}:t SW[0] as @a[tag=commerce.sellj,limit=1] run function {NS}:vc/boucle",
+    f"function {NS}:vc/copier with storage {NS}:t vo",
+    f"function {NS}:vc/boucle",
+    f"function {NS}:vc/payer with storage {NS}:t vo",
     f"execute if score #ssum c.t matches 1.. as @a[tag=commerce.sellj,limit=1] run function {NS}:vc/annonce",
     "tag @a remove commerce.sellj"])
+w(V + "nom.mcfunction", f"$data modify storage {NS}:t vo.n set from storage {NS}:j l[{{id:$(id)}}].nom")
+w(V + "copier.mcfunction", [f"{S} set @s {o} 0" for o in COPIE] + [f"${S} operation @s {o} = $(n) {o}" for o in COPIE] +
+  [f"{S} set @s {o} 0" for o in PAIE])
+w(V + "payer.mcfunction", [f"${S} add $(n) {o} 0" for o in PAIE] + [f"${S} operation $(n) {o} += @s {o}" for o in PAIE] + [
+    f"$execute if score $(n) c.cts matches 100.. run {S} add $(n) c.ecus 1",
+    f"$execute if score $(n) c.cts matches 100.. run {S} remove $(n) c.cts 100"] + [f"{S} set @s {o} 0" for o in PAIE + ["c.a_com"]])
 w(V + "boucle.mcfunction", [
     f"execute unless data storage {NS}:t SW[0] run return 0",
     f"execute if score #sn c.t matches {PAR_SECONDE}.. run return 0",
@@ -64,4 +81,4 @@ w(V + "annonce.mcfunction", [
 # panneau [SELL] : reconnu par prive/panneau (#pv = 4), puis toutes les moitiés du coffre passent en vente
 w(F + "prive/sell.mcfunction", [
     "execute as @e[type=minecraft:marker,tag=commerce.prive_c] if score @s c.grp = #gid c.g run tag @s add commerce.sell",
-    say("Coffre [SELL] : tout ce qui y entre est vendu au marché chaque seconde (prix du jour moins 10 %), tant que tu es connecté. Toi seul peux l’ouvrir. Casse le panneau pour l’arrêter.", "green")])
+    say("Coffre [SELL] : tout ce qui y entre est vendu au marché chaque seconde (prix du jour moins 10 %), même quand tu es déconnecté. Toi seul peux l’ouvrir. Casse le panneau pour l’arrêter.", "green")])

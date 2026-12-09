@@ -192,15 +192,21 @@ FP = [f"{S} set #ok c.t 0", f"{S} set #e1 c.t 0", f"function {NS}:atelier/f_char
       f"function {NS}:filtre/noms",
       f"data modify storage {NS}:t pf set value {{A:[]}}"]
 for m, (nm, col, tip) in enumerate(MODES):
-    FP.append(f'execute if score #am c.t matches {m} run data modify storage {NS}:t pf.A append value {{label:{L(T("Mode : ", "white"), T(nm, col, True))},width:310,tooltip:{{text:"{tip} Clique pour changer."}},action:{{type:"run_command",command:"trigger commerce set 8023"}}}}')
+    FP.append(f'execute if score #am c.t matches {m} run data modify storage {NS}:t pf.A append value {{label:{T(nm, col, True)},width:150,tooltip:{{text:"Mode du filtre. {tip} Clique pour changer."}},action:{{type:"run_command",command:"trigger commerce set 8023"}}}}')
+FP += [
+              f'execute if score #e1 c.t matches 1 if score #deb c.t matches {n} run data modify storage {NS}:t pf.A append value {{label:{L(T("Débit → x" + str(2 ** (n + 1)), "gold", True), T(" " + f"{DEBIT_PRIX[n] // 1000} k", "white"))},width:150,tooltip:{{text:"L’entonnoir fait passer les objets plus vite (de base : 2,5 objets par seconde). Le débit reste dans l’entonnoir si tu le casses."}},action:{{type:"run_command",command:"trigger commerce set 8087"}}}}'
+       for n in range(3)] + [
+       f'execute if score #e1 c.t matches 1 if score #deb c.t matches 3.. run data modify storage {NS}:t pf.A append value {{label:{T("Débit x8 (max)", "gold", True)},width:150,action:{{type:"run_command",command:"trigger commerce set 8020"}}}}']
+# sans débit (Carrière) : une case vide pour garder Mode seul sur sa ligne
+FP += [f'execute if score #e1 c.t matches 0 run data modify storage {NS}:t pf.A append value {{label:{{text:"",color:"dark_gray"}},width:150}}']
 FP += [f"data modify storage {NS}:t W set from storage {NS}:t AF", f"{S} set #fk c.t 8030", f"function {NS}:atelier/f_boucle",
        f"execute store result storage {NS}:t pf.n int 1 if data storage {NS}:t AF[]",
+       # nombre d'objets impair : une case vide, pour que Ajouter / Vider restent sur la même ligne
+       f"execute store result score #fn c.t if data storage {NS}:t AF[]", f"{S} set #deux c.t 2", "scoreboard players operation #fn c.t %= #deux c.t",
+       f'execute if score #fn c.t matches 1 run data modify storage {NS}:t pf.A append value {{label:{{text:"",color:"dark_gray"}},width:150}}',
        f'data modify storage {NS}:t pf.A append value {{label:{T("+ Ajouter l’objet en main", "green", True)},width:150,tooltip:{{text:"Prends l’objet en main, puis clique ici."}},action:{{type:"run_command",command:"trigger commerce set 8022"}}}}',
        f'data modify storage {NS}:t pf.A append value {{label:{T("Vider la liste", "red")},width:150,action:{{type:"run_command",command:"trigger commerce set 8024"}}}}',
-       f'data modify storage {NS}:t pf.A append value {{label:{T("Atelier", "white")},width:150,action:{{type:"run_command",command:"trigger commerce set 8000"}}}}'] + [
-       f'execute if score #e1 c.t matches 1 if score #deb c.t matches {n} run data modify storage {NS}:t pf.A append value {{label:{L(T("Débit x" + str(2 ** n) + " → x" + str(2 ** (n + 1)), "gold", True), T(" · " + f"{DEBIT_PRIX[n]:,}".replace(",", " ") + " Écus", "white"))},width:310,tooltip:{{text:"L’entonnoir fait passer les objets plus vite (de base : 2,5 objets par seconde). Le débit reste dans l’entonnoir si tu le casses."}},action:{{type:"run_command",command:"trigger commerce set 8087"}}}}'
-       for n in range(3)] + [
-       f'execute if score #e1 c.t matches 1 if score #deb c.t matches 3.. run data modify storage {NS}:t pf.A append value {{label:{T("Débit x8 (maximum)", "gold", True)},width:310,action:{{type:"run_command",command:"trigger commerce set 8020"}}}}',
+       f'data modify storage {NS}:t pf.A append value {{label:{T("Atelier", "white")},width:150,action:{{type:"run_command",command:"trigger commerce set 8000"}}}}',
        f"function {NS}:atelier/f_page_d with storage {NS}:t pf"]
 w(A + "f_page.mcfunction", FP)
 w(A + "debit.mcfunction", [
@@ -278,23 +284,35 @@ for k, b, nom, *_ in GADGETS:
         "particle minecraft:smoke ~ ~0.5 ~ 0.3 0.3 0.3 0.02 10", "kill @s"])
 
 # ---------------------------------------------------------------- page et achats (8000 à 8099)
-ACTS = []
+# 09/12/2026 : page refaite, une ligne par objet (3 colonnes) : [nom · prix → acheter] [réglage] [amélioration].
+# Les cases sans action restent vides pour que tout reste aligné.
 COURT = {1: "Entonnoir aspirateur", 2: "Chargeur de chunk", 3: "Lanterne anti-monstres", 4: "Carrière", 5: "Tueur de monstres"}
+def _k(n):
+    return (f"{n // 1000} k" if n % 1000 == 0 else f"{n:,}".replace(",", " "))
+VIDE = '{label:{text:"·",color:"dark_gray"},width:100}'
+def _b(label, col, cmd, tip):
+    return f'{{label:{T(label, col)},width:100,tooltip:{{text:"{tip}"}},action:{{type:"run_command",command:"trigger commerce set {cmd}"}}}}'
+REGL = {1: (_b("Filtre", "white", 8020, "Regarde ton Entonnoir aspirateur (6 blocs au plus), puis clique : ce qu’il garde ou non."),
+            _b("Débit", "gold", 8020, "Regarde ton Entonnoir aspirateur, puis clique : le débit x2, x4, x8 s’achète en bas de sa page.")),
+        4: (_b("Filtre", "white", 8020, "Regarde ta Carrière (6 blocs au plus), puis clique : ce qu’elle garde ou détruit."),
+            _b("Améliorer", "light_purple", 8085, "Niveau 2 : 8 blocs/s (60 000 Écus). Niveau 3 : 16 blocs/s (180 000 Écus + 10 éclats).")),
+        5: (VIDE, _b("Améliorer", "red", 8070, "Regarde ton Tueur (6 blocs au plus), puis clique : Tranchant, Butin, Portée, Aura de feu, Expérience."))}
+ACTS = []
 for k, b, nom, col, prix, ecl, desc in GADGETS:
     cout = f"{prix:,}".replace(",", " ") + " Écus" + (f" + {ecl} éclats de boss" if ecl else "")
-    ACTS.append(f'{{label:{L(spr(b), T(" " + COURT[k], col, True))},width:150,tooltip:{{text:"{desc}\\nPrix : {cout}"}},'
+    court = _k(prix) + (f" + {ecl} ✦" if ecl else "")
+    ACTS.append(f'{{label:{L(spr(b), T(" " + COURT[k], col, True), T("  " + court, "gray"))},width:220,tooltip:{{text:"{desc}\\nPrix : {cout}\\nClique pour l’acheter."}},'
                 f'action:{{type:"run_command",command:"trigger commerce set {8000 + k}"}}}}')
-ACTS += [f'{{label:{L(spr("lead"), T(" Capsule de capture", "green", True))},width:150,tooltip:{{text:"{CAP_DESC}\\nPrix : {CAP_PRIX_TXT}"}},action:{{type:"run_command",command:"trigger commerce set 8090"}}}}',
-         f'{{label:{L(spr("observer"), T(" Améliorer ma Carrière", "light_purple"))},width:150,tooltip:{{text:"Niveau 2 : 8 blocs/s (60 000 Écus). Niveau 3 : 16 blocs/s (180 000 Écus + 10 éclats)."}},action:{{type:"run_command",command:"trigger commerce set 8085"}}}}',
-         f'{{label:{L(spr("stonecutter"), T(" Améliorer mon Tueur", "red"))},width:150,tooltip:{{text:"Regarde ton Tueur de monstres (6 blocs au plus), puis clique : Tranchant, Butin, Portée, Aura de feu, Expérience."}},action:{{type:"run_command",command:"trigger commerce set 8070"}}}}',
-         f'{{label:{L(spr("hopper"), T(" Filtre", "white"))},width:150,tooltip:{{text:"Regarde ton Entonnoir aspirateur ou ta Carrière, puis clique : choisis ce qu’il garde ou non."}},action:{{type:"run_command",command:"trigger commerce set 8020"}}}}',
-         f'{{label:{L(spr("emerald"), T(" Revendre l’objet en main", "green"))},width:150,tooltip:{{text:"Prends en main un objet de l’Atelier (pas encore posé, ou cassé pour le récupérer), puis clique : prix rendu en entier, éclats et améliorations du Tueur compris."}},action:{{type:"run_command",command:"trigger commerce set 8086"}}}}',
-         f'{{label:{L(spr("oak_sign"), T(" Les panneaux", "white"))},width:150,tooltip:{{text:"[Privé], [Guilde], [Vente], [SELL] : coffres privés, de guilde, magasins et coffres de vente."}},action:{{type:"run_command",command:"trigger commerce set 8010"}}}}',
-         btn(T("Commerce", "white"), 1, 150)]
-w(A + "page.mcfunction", SOLDE(f"{NS}:at") + [f"function {NS}:atelier/page_d with storage {NS}:at"])
+    ACTS += list(REGL.get(k, (VIDE, VIDE)))
+ACTS += [f'{{label:{L(spr("lead"), T(" Capsule de capture", "green", True), T("  " + _k(CAP_PRIX), "gray"))},width:220,tooltip:{{text:"{CAP_DESC}\\nPrix : {CAP_PRIX_TXT}\\nClique pour l’acheter."}},action:{{type:"run_command",command:"trigger commerce set 8090"}}}}',
+         VIDE, VIDE,
+         f'{{label:{L(spr("emerald"), T(" Revendre l’objet en main", "green"))},width:220,tooltip:{{text:"Prends en main un objet de l’Atelier (pas posé, ou cassé pour le récupérer), puis clique : prix rendu en entier, éclats, débit et améliorations du Tueur compris."}},action:{{type:"run_command",command:"trigger commerce set 8086"}}}}',
+         f'{{label:{T("Panneaux", "white")},width:100,tooltip:{{text:"[Privé], [Guilde], [Vente], [SELL] : coffres privés, de guilde, magasins et coffres de vente."}},action:{{type:"run_command",command:"trigger commerce set 8010"}}}}',
+         btn(T("Commerce", "white"), 1, 100)]
+w(A + "page.mcfunction", SOLDE(f"{NS}:at") + ["playsound minecraft:item.book.page_turn player @s ~ ~ ~ 0.7 1", f"function {NS}:atelier/page_d with storage {NS}:at"])
 w(A + "page_d.mcfunction", "$" + dlg(T("Atelier", "gold", True),
-    [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\nObjets utiles du serveur. Clique pour acheter, prix au survol. Cassés, ils te reviennent.", "gray"))}}}'],
-    ACTS, cols=2))
+    [f'{{type:"minecraft:plain_message",width:440,contents:{L(SOLDE_TXT, T("\\nClique sur un objet pour l’acheter (prix et détails au survol). Pour Filtre, Débit et Améliorer, regarde d’abord ton objet posé, à 6 blocs au plus. Cassé, un objet te revient avec ses réglages.", "gray"))}}}'],
+    ACTS, cols=3))
 ENT = [f"execute if score #v c.t matches 8000 run return run function {NS}:atelier/page"]
 for k, b, nom, col, prix, ecl, desc in GADGETS:
     ENT.append(f"execute if score #v c.t matches {8000 + k} run return run function {NS}:atelier/acheter_{k}")
@@ -359,7 +377,7 @@ w(A + "revendre_cap.mcfunction", [f"{S} set #rb c.t {CAP_PRIX}", f"{S} set #re c
 PAN = [("[Privé]", "green", "Sur un coffre, un coffre piégé ou un tonneau : toi seul peux l’ouvrir (et seulement si personne d’autre n’est à moins de 8 blocs). S’il est cassé ou explose, il revient avec son contenu."),
        ("[Guilde]", "aqua", "Comme [Privé], mais tous les membres de ta guilde (Métiers) peuvent l’ouvrir."),
        ("[Vente]", "gold", "Ton magasin : tu choisis un prix à l’unité, les autres joueurs font clic droit sur le panneau pour acheter l’objet de la première case non vide. L’argent arrive sur ton compte."),
-       ("[SELL]", "yellow", "Coffre de vente automatique : tout ce qui y entre (à la main ou par entonnoir) est vendu au marché chaque seconde, au prix du jour moins 10 %, tant que tu es connecté. Les objets renommés ou que le marché ne rachète pas restent dedans.")]
+       ("[SELL]", "yellow", "Coffre de vente automatique : tout ce qui y entre (à la main ou par entonnoir) est vendu au marché chaque seconde, au prix du jour moins 10 %, même quand tu es déconnecté. Les objets renommés ou que le marché ne rachète pas restent dedans.")]
 _txt = [T("Écris le mot sur la première ligne d’un panneau posé contre le coffre (ou dessus). Casse le panneau pour enlever l’effet.\\n\\n", "gray")]
 for mot, col, d in PAN:
     _txt += [T(mot + "  ", col, True), T(d + "\\n\\n", "white")]
