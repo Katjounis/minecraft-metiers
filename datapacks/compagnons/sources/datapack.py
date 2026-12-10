@@ -114,7 +114,7 @@ CAPS = {
     5: [(5, "Aimant", "Les objets à 10 blocs viennent jusqu’à toi."), (10, "Chant apaisant", "Régénération toutes les 10 s près de lui."),
         (20, "Fortune", "Chance I en permanence."),
         (30, "Ange gardien", "Sous 3 cœurs : absorption, régénération et résistance (toutes les 5 min).")],
-    6: [(5, "Rempart", "+4 d'armure pour toi près de lui. De base, il chasse aussi les creepers."), (10, "Frappe sismique", "Toutes les 8 s, les monstres collés à lui sont projetés."),
+    6: [(5, "Rempart", "+4 d'armure pour toi près de lui. De base, il foudroie aussi les creepers à 10 blocs."), (10, "Frappe sismique", "Toutes les 8 s, les monstres collés à lui sont projetés."),
         (20, "Peau de fer", "Il encaisse beaucoup moins de dégâts."), (30, "Titan", "Il grandit encore et te donne de l’absorption chaque minute.")],
     7: [(5, "Nuage protecteur", "+4 d'armure quand tu le montes."), (10, "Rafale", "Il vole 25 % plus vite."),
         (20, "Vol de nuit", "Vision nocturne quand tu le montes."), (30, "Nuée", "Régénération et résistance au feu quand tu le montes.")],
@@ -438,22 +438,25 @@ CAP[6] = [  # golem
     f"{L(6, 20)} run effect give @s minecraft:resistance 2 1 true",
     "scoreboard players set #60 cp.t 60", f"{S} operation #m cp.t = #s cp.tk", f"{S} operation #m cp.t %= #60 cp.t",
     f"{L(6, 30)} if score #m cp.t matches 0 run effect give @a[tag=cp.moi,distance=..16] minecraft:absorption 60 1 true"]
-# exécuté par le golem compagnon, chaque seconde, quand un creeper est à 16 blocs ou moins :
-# on le met en colère contre le creeper le plus proche (il va le chercher et le frapper), et s'il est déjà au contact
-# on frappe à sa place pour être sûr qu'il le tue avant l'explosion.
+# exécuté par le golem compagnon, chaque seconde, quand un creeper est à 16 blocs ou moins.
+# 10/12/2026 (v2) : un golem de fer refuse de cibler un creeper (règle du jeu, la colère ne suffit pas). Il frappe donc
+# à distance : il se tourne vers le creeper le plus proche à 10 blocs ou moins et lui envoie une onde de choc.
+# Un creeper normal meurt du coup (25 dégâts) ; un boss creeper (tag metiers.boss) prend 8 dégâts par seconde.
+ONDE = [f"execute if entity @e[tag=cp.cible,distance={k}..] positioned ^ ^ ^{k} run particle minecraft:electric_spark ~ ~1.4 ~ 0.05 0.05 0.05 0 3"
+        for k in range(1, 11)]
 w(F + "c/golem_creeper.mcfunction", [
-    "tag @e[type=minecraft:creeper,distance=..16,sort=nearest,limit=1] add cp.cible",
-    "data modify entity @s AngryAt set from entity @e[tag=cp.cible,limit=1] UUID",
-    "data modify entity @s angry_at set from entity @e[tag=cp.cible,limit=1] UUID",
-    "data modify entity @s AngerTime set value 200",
-    "execute store result score #gt cp.t run time query gametime", "scoreboard players add #gt cp.t 200",
-    "execute store result entity @s anger_end_time long 1 run scoreboard players get #gt cp.t",
-    "execute if entity @e[tag=cp.cible,distance=..3.5] run playsound minecraft:entity.iron_golem.attack neutral @a[distance=..16] ~ ~ ~ 1 1",
-    "execute if entity @e[tag=cp.cible,distance=..3.5] run particle minecraft:crit ~ ~1.5 ~ 0.6 0.6 0.6 0.2 12",
+    "tag @e[type=minecraft:creeper,distance=..10,sort=nearest,limit=1] add cp.cible",
+    "execute unless entity @e[tag=cp.cible] run return 0",
+    "execute facing entity @e[tag=cp.cible,limit=1] feet run tp @s ~ ~ ~ ~ 0",
+    f"execute facing entity @e[tag=cp.cible,limit=1] feet run function {NS}:c/golem_onde",
+    "playsound minecraft:entity.iron_golem.attack neutral @a[distance=..20] ~ ~ ~ 1.2 0.8",
+    "execute at @e[tag=cp.cible] run particle minecraft:explosion ~ ~1 ~ 0.2 0.2 0.2 0 1",
     "tag @s add cp.frappeur",
-    "execute as @e[tag=cp.cible,distance=..3.5] run damage @s 30 minecraft:mob_attack by @e[tag=cp.frappeur,limit=1]",
+    "execute as @e[tag=cp.cible,tag=!metiers.boss] run damage @s 25 minecraft:mob_attack by @e[tag=cp.frappeur,limit=1]",
+    "execute as @e[tag=cp.cible,tag=metiers.boss] run damage @s 8 minecraft:mob_attack by @e[tag=cp.frappeur,limit=1]",
     "tag @s remove cp.frappeur",
     "tag @e[tag=cp.cible] remove cp.cible"])
+w(F + "c/golem_onde.mcfunction", ONDE)
 w(F + "c/seisme.mcfunction", [
     "tag @s add cp.frappeur",
     "particle minecraft:explosion ~ ~ ~ 2 0.2 2 0 6", "playsound minecraft:entity.iron_golem.attack neutral @a[distance=..16] ~ ~ ~ 1.5 0.6",
