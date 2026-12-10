@@ -450,8 +450,12 @@ add_lines(F + "x/outil_monte.mcfunction", [f"execute if items entity @s containe
 # Sac à dos v2 : une barque à coffre en bambou invisible (texture vidée par le resource pack) suit les yeux du joueur tant qu'il
 # tient le sac. Le clic droit tombe donc sur elle et ouvre directement l'inventaire, en un clic, sans coffre posé par terre.
 # Un passager (item_display) occupe la barque pour que le clic ouvre le coffre au lieu de faire monter le joueur.
-SACT = "minecraft:bamboo_chest_raft"
-SACB = f"@e[type={SACT},tag=metiers.sac]"
+# 10/12/2026 : sac v3, un wagonnet coffre sans bloc affiché, collé à la tête du joueur (ses yeux sont DANS la boîte du
+# wagonnet) : un clic droit n'importe où l'ouvre, plus besoin de place devant soi. Un wagonnet n'est pas solide (pas de
+# ramper forcé comme avec la barque) et son équipe metiers.sacc (collisions coupées) l'empêche de pousser le joueur.
+# Vu de l'intérieur, le joueur ne le voit pas ; les autres voient un wagonnet sur sa tête tant qu'il tient le sac.
+SACT = "minecraft:chest_minecart"
+SACB = f"@e[type={SACT},tag=metiers.sacw]"
 w(F + "sac/ouvrir.mcfunction", 'title @s actionbar {"text":"Clic droit avec le sac en main pour l\'ouvrir","color":"aqua"}')
 w(F + "sac/tenu.mcfunction", "\n".join([
     "scoreboard players operation #pid m.tmp = @s m.id",
@@ -465,11 +469,7 @@ w(F + "sac/tenu.mcfunction", "\n".join([
 # Face à un mur proche (regard à peu près horizontal), elle se rapproche pour rester devant le mur, sans descendre sous 1,25 bloc.
 # 26/11/2026 : la barque reste à hauteur des yeux, droit devant (inclinaison ignorée) : en regardant ses pieds on la
 # posait sous soi, on montait dessus et on « volait » en sautant. À hauteur des yeux, son dessous est plus haut qu'un saut.
-w(F + "sac/placer.mcfunction", "\n".join([
-    f"execute anchored eyes rotated ~ 0 unless block ^ ^ ^1.5 #{NS}:vide run return run function {NS}:sac/placer_d {{d:1.25}}",
-    f"execute anchored eyes rotated ~ 0 unless block ^ ^ ^1.75 #{NS}:vide run return run function {NS}:sac/placer_d {{d:1.5}}",
-    f"execute anchored eyes rotated ~ 0 unless block ^ ^ ^2 #{NS}:vide run return run function {NS}:sac/placer_d {{d:1.75}}",
-    f"function {NS}:sac/placer_d {{d:2}}"]))
+w(F + "sac/placer.mcfunction", f"execute anchored eyes positioned ^ ^ ^ as {SACB} if score @s m.own = #pid m.tmp run tp @s ~ ~-0.35 ~")
 w(F + "sac/placer_d.mcfunction", f"$execute anchored eyes rotated ~ 0 positioned ^ ^ ^$(d) as {SACB} if score @s m.own = #pid m.tmp run tp @s ~ ~-0.28 ~")
 w(F + "sac/creer.mcfunction", "\n".join([
     "scoreboard players set @s m.sact 1",
@@ -479,8 +479,10 @@ w(F + "sac/creer.mcfunction", "\n".join([
     "execute if score @s m.sact matches ..1 run scoreboard players set @s m.sacp 1",
     "execute if score @s m.sact matches 2 if score @s m.sacp matches 4.. run scoreboard players set @s m.sacp 1",
     "execute if score @s m.sact matches 3 if score @s m.sacp matches 7.. run scoreboard players set @s m.sacp 1",
-    f'execute anchored eyes rotated ~ 0 positioned ^ ^ ^2 run summon {SACT} ~ ~-0.28 ~ {{Tags:["metiers.sac","metiers.sacnew"],Invulnerable:1b,NoGravity:1b,Silent:1b,'
-    f'CustomName:{{text:"Sac à dos",color:"blue"}},Passengers:[{{id:"minecraft:item_display",Tags:["metiers.sacpass"]}}]}}',
+    "team add metiers.sacc", "team modify metiers.sacc collisionRule never",
+    f'execute anchored eyes positioned ^ ^ ^ run summon {SACT} ~ ~-0.35 ~ {{Tags:["metiers.sac","metiers.sacw","metiers.sacnew"],Invulnerable:1b,NoGravity:1b,Silent:1b,'
+    f'CustomName:{{text:"Sac à dos",color:"blue"}},DisplayState:{{Name:"minecraft:air"}},CustomDisplayTile:1b}}',
+    "team join metiers.sacc @e[tag=metiers.sacnew]",
     "scoreboard players operation @e[tag=metiers.sacnew] m.own = #pid m.tmp",
     "scoreboard players operation @e[tag=metiers.sacnew] m.sacp = @s m.sacp",
     f"execute as @e[tag=metiers.sacnew] run function {NS}:sac/remplir",
@@ -680,7 +682,9 @@ w(F + "refonte/tick.mcfunction", "\n".join([
     "scoreboard players remove @a[scores={m.forgecd=1..}] m.forgecd 1",
     f"execute as @a[gamemode=!spectator] if items entity @s weapon.mainhand {SACSEL} at @s run function {NS}:sac/tenu",
     f"execute as {SACB} at @s run function {NS}:sac/verifier",
-    f"execute as @e[type=minecraft:chest_minecart,tag=metiers.sac] at @s run function {NS}:sac/vieux"]))
+    # barques du sac v2 (avant le 10/12/2026) : contenu sauvé, barque retirée ; wagonnets du sac v1 posés par terre
+    f"execute as @e[type=minecraft:bamboo_chest_raft,tag=metiers.sac] at @s run function {NS}:sac/ranger",
+    f"execute as @e[type=minecraft:chest_minecart,tag=metiers.sac,tag=!metiers.sacw] at @s run function {NS}:sac/vieux"]))
 RJ = [f"execute unless entity @s[tag=metiers.v24] run function {NS}:refonte/migration",
       f"execute if score @s m.tpinc matches 1.. run function {NS}:tp/incantation",
       "execute if score @s m.tpcd matches 1.. run scoreboard players remove @s m.tpcd 1",
