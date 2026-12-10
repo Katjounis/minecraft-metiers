@@ -570,7 +570,7 @@ for j in JL:
 # 08/12/2026 : l'Efficacité forgée s'AJOUTE à celle de l'outil (avant : max des deux, achats perdus).
 # Migration unique : chaque joueur récupère tous ses cristaux d'Efficacité et repart de 0.
 EFFCUM = [sum(EFFC[:n]) for n in range(8)]
-MG = ["scoreboard players set @s m.ceffv 1", "scoreboard players set #rb m.tmp 0"]
+MG = ["scoreboard players set @s m.ceffv 1", "tag @s add metiers.ceffv", "scoreboard players set #rb m.tmp 0"]
 for j in EFF_J:
     MG += [f"scoreboard players add @s m.ceff_{j} 0"]
     for n in range(1, 8):
@@ -582,7 +582,7 @@ for j in EFF_J:
            f"execute if score #rb m.tmp matches 1 if items entity @s armor.feet {SEL(j)} run function {NS}:{j}/outil_donner"]
 MG += [f"execute if score #rb m.tmp matches 1 run {tr('Forge corrigée : l’Efficacité achetée s’ajoute maintenant à celle de ton outil. Tes niveaux ont été remis à 0 et tous tes cristaux remboursés.', 'aqua')}"]
 w(F + "forge/eff_migre.mcfunction", "\n".join(MG))
-add_lines(F + "refonte/tick.mcfunction", [f"execute as @a unless score @s m.ceffv matches 1 run function {NS}:forge/eff_migre"])
+add_lines(F + "refonte/tick.mcfunction", [f"execute as @a unless entity @s[tag=metiers.ceffv] unless score @s m.ceffv matches 1 run function {NS}:forge/eff_migre"])
 
 # ================================================================ skins et cadres
 TGT = [("a", "Armure des Guildes")] + [(j, f"{TOOL[j][1]} de {jobs[j]['name']}") for j in JL if j != "k"]   # truelle : pas de skin 3D
