@@ -100,27 +100,27 @@ VOL = {5: lambda L: 0.1 + 0.003 * L, 7: lambda L: 0.05 + 0.0015 * L, 8: lambda L
 
 # capacités : (niveau, nom, effet)
 CAPS = {
-    1: [(5, "Croc paralysant", "Sa proie est ralentie."), (10, "Instinct de meute", "Vitesse I pour toi quand il est près de toi."),
+    1: [(5, "Croc paralysant", "Sa proie est ralentie."), (10, "Instinct de meute", "+10 % de vitesse pour toi quand il est près de toi (s'ajoute à tes métiers)."),
         (20, "Saignement", "Sa proie se vide de sa vie (Wither)."),
         (30, "Alpha", "Sous 4 cœurs, deux loups de renfort arrivent pour 30 s (toutes les 2 min).")],
     2: [(5, "Ronronnement", "Régénération toutes les 10 s quand tu es blessé."), (10, "Vision féline", "Vision nocturne près de lui."),
         (20, "Neuf vies", "Sous 4 cœurs : absorption et régénération II (toutes les 2 min)."),
         (30, "Porte-bonheur", "Chance II en permanence (meilleur butin).")],
     3: [(5, "Sentinelle", "Les monstres à 16 blocs de toi deviennent lumineux."), (10, "Plume", "Chute lente quand tu tombes de haut."),
-        (20, "Alerte", "Il te prévient quand un creeper approche."), (30, "Vent arrière", "Vitesse I et saut amélioré pour toi.")],
+        (20, "Alerte", "Il te prévient quand un creeper approche."), (30, "Vent arrière", "+10 % de vitesse et de saut pour toi (s'ajoute à tes métiers).")],
     4: [(5, "Givre", "Les monstres à 6 blocs sont ralentis."), (10, "Cœur de glace", "Il se régénère tout seul."),
         (20, "Blizzard", "Toutes les 10 s : monstres à 8 blocs gelés et blessés."),
         (30, "Hiver éternel", "Blizzard toutes les 5 s, plus large et plus fort.")],
     5: [(5, "Aimant", "Les objets à 10 blocs viennent jusqu’à toi."), (10, "Chant apaisant", "Régénération toutes les 10 s près de lui."),
         (20, "Fortune", "Chance I en permanence."),
         (30, "Ange gardien", "Sous 3 cœurs : absorption, régénération et résistance (toutes les 5 min).")],
-    6: [(5, "Rempart", "Résistance I pour toi près de lui."), (10, "Frappe sismique", "Toutes les 8 s, les monstres collés à lui sont projetés."),
+    6: [(5, "Rempart", "+4 d'armure pour toi près de lui."), (10, "Frappe sismique", "Toutes les 8 s, les monstres collés à lui sont projetés."),
         (20, "Peau de fer", "Il encaisse beaucoup moins de dégâts."), (30, "Titan", "Il grandit encore et te donne de l’absorption chaque minute.")],
-    7: [(5, "Nuage protecteur", "Résistance I quand tu le montes."), (10, "Rafale", "Il vole 25 % plus vite."),
+    7: [(5, "Nuage protecteur", "+4 d'armure quand tu le montes."), (10, "Rafale", "Il vole 25 % plus vite."),
         (20, "Vol de nuit", "Vision nocturne quand tu le montes."), (30, "Nuée", "Régénération et résistance au feu quand tu le montes.")],
-    8: [(5, "Souffle", "Toutes les 3 s, il souffle sur les monstres devant lui."), (10, "Écailles", "Résistance I quand tu le montes."),
+    8: [(5, "Souffle", "Toutes les 3 s, il souffle sur les monstres devant lui."), (10, "Écailles", "+4 d'armure quand tu le montes."),
         (20, "Envergure", "Il vole 30 % plus vite."), (30, "Colère du dragon", "Souffle plus large et bien plus fort.")],
-    9: [(5, "Crânes", "Toutes les 3 s, il frappe le monstre le plus proche (Wither)."), (10, "Armure de Wither", "Résistance I quand tu le montes."),
+    9: [(5, "Crânes", "Toutes les 3 s, il frappe le monstre le plus proche (Wither)."), (10, "Armure de Wither", "+4 d'armure quand tu le montes."),
         (20, "Aura noire", "Les monstres à 6 blocs se flétrissent."), (30, "Explosion", "Toutes les 20 s, une onde pulvérise les monstres à 6 blocs (sans casser de blocs).")],
 }
 BASE = {1: "Te suit, attaque ce que tu frappes et ce qui t’attaque. Mode chasse : il va chercher les monstres tout seul.",
@@ -367,7 +367,7 @@ CAP = {}
 CAP[1] = [  # loup
     f"{S} operation #L cp.t = @a[tag=cp.moi,limit=1] cp.l1",
     f"{L(1, 5)} on target run effect give @s minecraft:slowness 2 1",
-    f"{L(1, 10)} run effect give @a[tag=cp.moi,distance=..16] minecraft:speed 2 0 true",
+    f"{L(1, 10)} as @a[tag=cp.moi,distance=..16] run attribute @s minecraft:movement_speed modifier add compagnons:vit 0.1 add_multiplied_base",
     f"{L(1, 20)} on target run effect give @s minecraft:wither 3 0",
     f"{L(1, 30)} if entity @a[tag=cp.moi,scores={{cp.hp=..0}}] run function {NS}:c/loup_alpha",
     # mode chasse : sans cible, il provoque le monstre le plus proche (hors creeper), qui l'attaque et se fait mordre
@@ -401,8 +401,8 @@ CAP[3] = [  # perroquet
     f"{L(3, 5)} at @a[tag=cp.moi,limit=1] run effect give @e[type=#{NS}:hostiles,distance=..16] minecraft:glowing 2 0 true",
     f"{L(3, 10)} as @a[tag=cp.moi,limit=1] at @s if block ~ ~-1 ~ #minecraft:air if block ~ ~-2 ~ #minecraft:air if block ~ ~-3 ~ #minecraft:air unless predicate {NS}:planeur run effect give @s minecraft:slow_falling 2 0 true",
     f"{L(3, 20)} as @a[tag=cp.moi,limit=1] at @s if entity @e[type=minecraft:creeper,distance=..10] run function {NS}:c/alerte",
-    f"{L(3, 30)} run effect give @a[tag=cp.moi] minecraft:speed 2 0 true",
-    f"{L(3, 30)} run effect give @a[tag=cp.moi] minecraft:jump_boost 2 0 true"]
+    f"{L(3, 30)} as @a[tag=cp.moi] run attribute @s minecraft:movement_speed modifier add compagnons:vit 0.1 add_multiplied_base",
+    f"{L(3, 30)} as @a[tag=cp.moi] run attribute @s minecraft:jump_strength modifier add compagnons:saut 0.05 add_value"]
 w(F + "c/alerte.mcfunction", ['title @s actionbar {"text":"Creeper tout près !","color":"green","bold":true}',
                               "playsound minecraft:entity.parrot.imitate.creeper neutral @s ~ ~ ~ 1 1"])
 CAP[4] = [  # bonhomme de neige
@@ -430,7 +430,7 @@ CAP[5] = [  # allay
     f"{L(5, 30)} as @a[tag=cp.moi,limit=1] if predicate {NS}:tres_faible run function {NS}:c/sauvetage_300"]
 CAP[6] = [  # golem
     f"{S} operation #L cp.t = @a[tag=cp.moi,limit=1] cp.l6",
-    f"{L(6, 5)} run effect give @a[tag=cp.moi,distance=..10] minecraft:resistance 2 0 true",
+    f"{L(6, 5)} as @a[tag=cp.moi,distance=..10] run attribute @s minecraft:armor modifier add compagnons:garde 4 add_value",
     "scoreboard players set #8 cp.t 8", f"{S} operation #m cp.t = #s cp.tk", f"{S} operation #m cp.t %= #8 cp.t",
     f"{L(6, 10)} if score #m cp.t matches 0 if entity @e[type=#{NS}:hostiles,distance=..4] run function {NS}:c/seisme",
     f"{L(6, 20)} run effect give @s minecraft:resistance 2 1 true",
@@ -451,7 +451,7 @@ for cd in (120, 300):
          tr("Ton compagnon te sauve la mise !", "light_purple")])
 CAP = {k: v[1:] for k, v in CAP.items()}
 CAP[7] = [  # ghast joyeux
-    f"{L(7, 5)} if score #monte cp.t matches 1 run effect give @a[tag=cp.moi] minecraft:resistance 2 0 true",
+    f"{L(7, 5)} if score #monte cp.t matches 1 as @a[tag=cp.moi] run attribute @s minecraft:armor modifier add compagnons:garde 4 add_value",
     f"attribute @s minecraft:flying_speed modifier remove {NS}:rafale",
     f"{L(7, 10)} run attribute @s minecraft:flying_speed modifier add {NS}:rafale 0.25 add_multiplied_base",
     f"{L(7, 20)} if score #monte cp.t matches 1 run effect give @a[tag=cp.moi] minecraft:night_vision 15 0 true",
@@ -461,7 +461,7 @@ CAP[8] = [  # dragon
     "scoreboard players set #3 cp.t 3", f"{S} operation #m cp.t = #s cp.tk", f"{S} operation #m cp.t %= #3 cp.t",
     f"execute if score #L cp.t matches 5..29 if score #m cp.t matches 0 rotated as @s positioned ^ ^ ^5 if entity @e[type=#{NS}:hostiles,distance=..5] run function {NS}:c/souffle {{r:5,d:6}}",
     f"{L(8, 30)} if score #m cp.t matches 0 rotated as @s positioned ^ ^ ^6 if entity @e[type=#{NS}:hostiles,distance=..8] run function {NS}:c/souffle {{r:8,d:12}}",
-    f"{L(8, 10)} if score #monte cp.t matches 1 run effect give @a[tag=cp.moi] minecraft:resistance 2 0 true",
+    f"{L(8, 10)} if score #monte cp.t matches 1 as @a[tag=cp.moi] run attribute @s minecraft:armor modifier add compagnons:garde 4 add_value",
     f"attribute @s minecraft:flying_speed modifier remove {NS}:envergure",
     f"{L(8, 20)} run attribute @s minecraft:flying_speed modifier add {NS}:envergure 0.3 add_multiplied_base"]
 w(F + "c/souffle.mcfunction", [  # exécuté par le porteur, positionné devant lui
@@ -473,7 +473,7 @@ w(F + "c/souffle.mcfunction", [  # exécuté par le porteur, positionné devant 
 CAP[9] = [  # wither
     "scoreboard players set #3 cp.t 3", f"{S} operation #m cp.t = #s cp.tk", f"{S} operation #m cp.t %= #3 cp.t",
     f"{L(9, 5)} if score #m cp.t matches 0 if entity @e[type=#{NS}:hostiles,distance=..16] run function {NS}:c/crane",
-    f"{L(9, 10)} if score #monte cp.t matches 1 run effect give @a[tag=cp.moi] minecraft:resistance 2 0 true",
+    f"{L(9, 10)} if score #monte cp.t matches 1 as @a[tag=cp.moi] run attribute @s minecraft:armor modifier add compagnons:garde 4 add_value",
     f"{L(9, 20)} run effect give @e[type=#{NS}:hostiles,distance=..6] minecraft:wither 3 0",
     "scoreboard players set #20 cp.t 20", f"{S} operation #m cp.t = #s cp.tk", f"{S} operation #m cp.t %= #20 cp.t",
     f"{L(9, 30)} if score #m cp.t matches 0 if entity @e[type=#{NS}:hostiles,distance=..6] run function {NS}:c/onde"]
@@ -498,7 +498,10 @@ for nom, mx in (("faible", 8), ("tres_faible", 6), ("blesse", 19)):
                                            "scores": {"cp.vie_j": {"max": mx}}})
 # la vie du joueur est relevée chaque seconde dans cp.vie_j (score dédié)
 OBJ.append("cp.vie_j")
-w(F + "joueur.mcfunction", ["execute store result score @s cp.vie_j run data get entity @s Health"] + J)
+w(F + "joueur.mcfunction", ["execute store result score @s cp.vie_j run data get entity @s Health",
+    # 10/12/2026 : vitesse, saut et armure donnés par les compagnons en attributs (s'ajoutent aux métiers au lieu de faire doublon)
+    "attribute @s minecraft:movement_speed modifier remove compagnons:vit", "attribute @s minecraft:jump_strength modifier remove compagnons:saut",
+    "attribute @s minecraft:armor modifier remove compagnons:garde"] + J)
 w(F + "load.mcfunction", [f"scoreboard objectives add {o} dummy" for o in OBJ] + [
     "scoreboard objectives add compagnons trigger",
     "scoreboard objectives add cp.mk minecraft.custom:minecraft.mob_kills",
