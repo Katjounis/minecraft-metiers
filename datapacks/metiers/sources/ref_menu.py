@@ -138,7 +138,7 @@ SPECIAL_COURT = {"f": "Saison", "n": "Surpuissance", "x": "Sac à dos", "c": "Mo
                  "m": "Marteau 3x3", "e": "Lasso", "t": "Forger l’outil", "k": "Kit de chantier"}
 SPECIAL = {"f": (610, "Saison des moissons", "green", "Une fois par jour de jeu : toutes les cultures à 12 blocs mûrissent (compétence ultime)."),
            "n": (611, "Surpuissance", "light_purple", "Objet enchanté en main : +1 niveau à tous ses enchantements, 30 niveaux d’XP (compétence ultime)."),
-           "x": (612, "Récupérer mon sac à dos", "blue", "Sac à dos : 18 cases au niveau 20, 27 au niveau 50, 2 pages au niveau 80."),
+           "x": (612, "Récupérer mon sac à dos", "blue", "Sac à dos : 27 cases au niveau 20, 3 pages (78 cases) au niveau 50, 6 pages (156 cases) au niveau 80."),
            "c": (613, "Récupérer mon arc", "red", "L’arc du Chasseur évolue en même temps que ton épée."),
            "p": (70, "Carnet du pêcheur", "aqua", "Tes poissons légendaires."),
            "b": (470, "Forger l’outil en main", "gold", "Sertis des cristaux dans ta hache tenue en main."),

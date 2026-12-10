@@ -429,7 +429,9 @@ LOCK = ('{Slot:SLOTb,id:"minecraft:gray_stained_glass_pane",count:1,components:{
         '"minecraft:lore":[{text:"Se débloque au niveau 50 d\'Explorateur",color:"dark_gray",italic:false}],"minecraft:custom_data":{metiers_lock:1b}}}')
 PAGEB = ('{Slot:26b,id:"minecraft:arrow",count:1,components:{"minecraft:custom_name":{text:"Changer de page","color":"aqua",italic:false},'
          '"minecraft:lore":[{text:"Prends cette flèche pour passer à l\'autre page",color:"gray",italic:false}],"minecraft:custom_data":{metiers_page:1b}}}').replace('"color"', 'color')
-SAC_TIER = ["", "18 cases", "27 cases", "2 pages, 52 cases"]
+# 10/12/2026 : plus grand (avant : 18 cases, 27, 2 pages)
+SAC_TIER = ["", "27 cases", "3 pages, 78 cases", "6 pages, 156 cases"]
+SAC_PAGES = [1, 1, 3, 6]
 def sac_item(t):
     return (f'minecraft:carrot_on_a_stick[minecraft:custom_name={{text:"Sac à dos",color:"blue",bold:true,italic:false}},'
             f'minecraft:lore=[{{text:"{SAC_TIER[t]}, grandit avec ton niveau d\'Explorateur",color:"gray",italic:false}},{{text:"Clic droit pour l\'ouvrir",color:"dark_gray",italic:false}}],'
@@ -473,8 +475,10 @@ w(F + "sac/creer.mcfunction", "\n".join([
     "scoreboard players set @s m.sact 1",
     "execute if score @s m.x_lvl matches 50.. run scoreboard players set @s m.sact 2",
     "execute if score @s m.x_lvl matches 80.. run scoreboard players set @s m.sact 3",
-    "execute unless score @s m.sacp matches 1..2 run scoreboard players set @s m.sacp 1",
-    "execute if score @s m.sact matches ..2 run scoreboard players set @s m.sacp 1",
+    "execute unless score @s m.sacp matches 1.. run scoreboard players set @s m.sacp 1",
+    "execute if score @s m.sact matches ..1 run scoreboard players set @s m.sacp 1",
+    "execute if score @s m.sact matches 2 if score @s m.sacp matches 4.. run scoreboard players set @s m.sacp 1",
+    "execute if score @s m.sact matches 3 if score @s m.sacp matches 7.. run scoreboard players set @s m.sacp 1",
     f'execute anchored eyes rotated ~ 0 positioned ^ ^ ^2 run summon {SACT} ~ ~-0.28 ~ {{Tags:["metiers.sac","metiers.sacnew"],Invulnerable:1b,NoGravity:1b,Silent:1b,'
     f'CustomName:{{text:"Sac à dos",color:"blue"}},Passengers:[{{id:"minecraft:item_display",Tags:["metiers.sacpass"]}}]}}',
     "scoreboard players operation @e[tag=metiers.sacnew] m.own = #pid m.tmp",
@@ -488,8 +492,10 @@ w(F + "sac/remplir.mcfunction", "\n".join([
     f"execute as @a if score @s m.id = #pid m.tmp store result score #t m.tmp run scoreboard players get @s m.sact",
     "data modify entity @s Items set value []",
     f"function {NS}:sac/charger with storage {NS}:sac"] +
-    [f"execute if score #t m.tmp matches 1 run data modify entity @s Items append value {LOCK.replace('SLOT', str(sl))}" for sl in range(18, 27)] +
-    [f"execute if score #t m.tmp matches 3 run data modify entity @s Items append value {PAGEB}"]))
+    # 10/12/2026 : un objet rangé en case 26 avant que la flèche de page n'y arrive (ancien sac de 27 cases) : rendu au joueur
+    [f"execute if score #t m.tmp matches 2.. if data entity @s Items[{{Slot:26b}}] run function {NS}:sac/case {{slot:26}}",
+     f"execute if score #t m.tmp matches 2.. run data remove entity @s Items[{{Slot:26b}}]",
+     f"execute if score #t m.tmp matches 2.. run data modify entity @s Items append value {PAGEB}"]))
 w(F + "sac/charger.mcfunction", f"$execute if data storage {NS}:sac j$(id).p$(page) run data modify entity @s Items append from storage {NS}:sac j$(id).p$(page)[]")
 w(F + "sac/sauver.mcfunction", "\n".join([
     f"$data modify storage {NS}:sac j$(id).p$(page) set from entity @s Items",
@@ -510,7 +516,7 @@ w(F + "sac/entretien.mcfunction", "\n".join([
     f"execute if items entity @s player.cursor *[minecraft:custom_data~{{metiers_page:1b}}] run return run function {NS}:sac/page",
     f"execute as {SACB} if score @s m.own = #pid m.tmp run function {NS}:sac/reverrouiller"]))
 w(F + "sac/reverrouiller.mcfunction", "\n".join(
-    [f"execute if score #t m.tmp matches 1 unless items entity @s container.{sl} *[minecraft:custom_data~{{metiers_lock:1b}}] run function {NS}:sac/case {{slot:{sl}}}" for sl in range(18, 27)]))
+    [f"execute if score #t m.tmp matches -1 unless items entity @s container.{sl} *[minecraft:custom_data~{{metiers_lock:1b}}] run function {NS}:sac/case {{slot:{sl}}}" for sl in range(18, 27)]))
 w(F + "sac/case.mcfunction", "\n".join([
     "$execute if items entity @s container.$(slot) * run summon minecraft:item ~ ~ ~ {Tags:[\"metiers.rendu\"],Item:{id:\"minecraft:stone\",count:1}}",
     "$execute if items entity @s container.$(slot) * run data modify entity @e[tag=metiers.rendu,limit=1] Item set from entity @s Items[{Slot:$(slot)b}]",
@@ -521,13 +527,16 @@ w(F + "sac/case.mcfunction", "\n".join([
     f"$data modify entity @s Items append value {LOCK.replace('SLOT', '$(slot)')}"]))
 w(F + "sac/page.mcfunction", "\n".join([
     "clear @s *[minecraft:custom_data~{metiers_page:1b}]",
-    "execute if score @s m.sacp matches 1 run scoreboard players set #np m.tmp 2",
-    "execute if score @s m.sacp matches 2 run scoreboard players set #np m.tmp 1",
+    "scoreboard players operation #np m.tmp = @s m.sacp", "scoreboard players add #np m.tmp 1",
+    "execute if score @s m.sact matches ..2 if score #np m.tmp matches 4.. run scoreboard players set #np m.tmp 1",
+    "execute if score @s m.sact matches 3 if score #np m.tmp matches 7.. run scoreboard players set #np m.tmp 1",
+    "execute if score @s m.sact matches ..1 run scoreboard players set #np m.tmp 1",
     "scoreboard players operation @s m.sacp = #np m.tmp",
     "scoreboard players operation #pid m.tmp = @s m.id",
     f"execute as {SACB} if score @s m.own = #pid m.tmp run scoreboard players operation @s m.sacp = #np m.tmp",
     f"execute as {SACB} if score @s m.own = #pid m.tmp run function {NS}:sac/remplir",
-    'title @s actionbar [{"text":"Sac à dos : page ","color":"aqua"},{"score":{"name":"@s","objective":"m.sacp"},"color":"yellow"}]',
+    'execute if score @s m.sact matches 2 run title @s actionbar [{"text":"Sac à dos : page ","color":"aqua"},{"score":{"name":"@s","objective":"m.sacp"},"color":"yellow"},{"text":" / 3","color":"gray"}]',
+    'execute if score @s m.sact matches 3 run title @s actionbar [{"text":"Sac à dos : page ","color":"aqua"},{"score":{"name":"@s","objective":"m.sacp"},"color":"yellow"},{"text":" / 6","color":"gray"}]',
     "playsound minecraft:item.book.page_turn master @s ~ ~ ~ 1 1"]))
 # chaque tick, pour chaque barque : si son joueur ne tient plus le sac (ou s'est éloigné, déconnecté, mort), on range et on retire
 w(F + "sac/verifier.mcfunction", "\n".join([
