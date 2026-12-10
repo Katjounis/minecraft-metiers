@@ -427,9 +427,9 @@ execute as @e[type=#{NS}:animaux,distance=..48] if score @s m.own = #pid m.tmp a
 # ---------------------------------------------------------------- sac à dos de l'Explorateur
 LOCK = ('{Slot:SLOTb,id:"minecraft:gray_stained_glass_pane",count:1,components:{"minecraft:custom_name":{text:"Case verrouillée",color:"gray",italic:false},'
         '"minecraft:lore":[{text:"Se débloque au niveau 50 d\'Explorateur",color:"dark_gray",italic:false}],"minecraft:custom_data":{metiers_lock:1b}}}')
-# 10/12/2026 : flèche spectrale qui brille, pour ne pas la confondre avec une vraie flèche rangée dans le sac
+# 10/12/2026 : icône à part (page et flèche dorée, metiers:sac_page dans le resource pack), pour ne pas la confondre avec une vraie flèche
 PAGEB = ('{Slot:26b,id:"minecraft:spectral_arrow",count:1,components:{"minecraft:custom_name":{text:"▶ Page suivante","color":"aqua",bold:true,italic:false},'
-         '"minecraft:enchantment_glint_override":true,'
+         '"minecraft:item_model":"metiers:sac_page",'
          '"minecraft:lore":[{text:"Clique dessus pour passer à la page suivante",color:"gray",italic:false}],"minecraft:custom_data":{metiers_page:1b}}}').replace('"color"', 'color')
 # 10/12/2026 : plus grand (avant : 18 cases, 27, 2 pages)
 SAC_TIER = ["", "27 cases", "3 pages, 78 cases", "6 pages, 156 cases"]
