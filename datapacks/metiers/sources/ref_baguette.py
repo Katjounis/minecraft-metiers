@@ -104,21 +104,24 @@ w(BG + "touche.mcfunction", "\n".join([
     f"data modify storage {NS}:bg id set from entity @e[type=minecraft:item_display,tag=metiers.bgloot,limit=1] item.id",
     "kill @e[type=minecraft:item_display,tag=metiers.bgloot]",
     f"execute unless data storage {NS}:bg id run return run execute if score #ap m.tmp matches 0 run title @s actionbar {{\"text\":\"Ce bloc ne se copie pas à la baguette.\",\"color\":\"red\"}}",
-    # taille selon le palier de l'outil : 3x3, 5x5 (palier 4), 7x7 (7), 9x9 (10) ; +1 avec Charpentier, 9x9 au plus
+    # 11/12/2026 : nombre de blocs selon le palier de l'outil : 25, 64 (palier 4), 128 (7), 256 (10) ; +50 % avec Charpentier.
+    # Mode Ligne : 16, 24, 32, 48 blocs (+8 avec Charpentier).
     'execute store result score #pal m.tmp run data get entity @s SelectedItem.components."minecraft:custom_data".palier',
-    "scoreboard players set #wr m.tmp 1",
-    "execute if score #pal m.tmp matches 4.. run scoreboard players set #wr m.tmp 2",
-    "execute if score #pal m.tmp matches 7.. run scoreboard players set #wr m.tmp 3",
-    "execute if score #pal m.tmp matches 10.. run scoreboard players set #wr m.tmp 4",
-    f"execute if entity @s[tag={NS}.sk.ykb] run scoreboard players add #wr m.tmp 1",
-    "execute if score #wr m.tmp matches 5.. run scoreboard players set #wr m.tmp 4",
+    "scoreboard players set #wn m.tmp 25", "scoreboard players set #wl m.tmp 16",
+    "execute if score #pal m.tmp matches 4.. run scoreboard players set #wn m.tmp 64",
+    "execute if score #pal m.tmp matches 4.. run scoreboard players set #wl m.tmp 24",
+    "execute if score #pal m.tmp matches 7.. run scoreboard players set #wn m.tmp 128",
+    "execute if score #pal m.tmp matches 7.. run scoreboard players set #wl m.tmp 32",
+    "execute if score #pal m.tmp matches 10.. run scoreboard players set #wn m.tmp 256",
+    "execute if score #pal m.tmp matches 10.. run scoreboard players set #wl m.tmp 48",
+    f"execute if entity @s[tag={NS}.sk.ykb] run scoreboard players operation #wn m.tmp += #wn m.tmp",
+    f"execute if entity @s[tag={NS}.sk.ykb] run scoreboard players operation #wn m.tmp /= #2 m.const",
+    f"execute if entity @s[tag={NS}.sk.ykb] run scoreboard players operation #wn m.tmp *= #3 m.const",
+    f"execute if entity @s[tag={NS}.sk.ykb] run scoreboard players add #wl m.tmp 8",
     f"function {NB}stock with storage {NS}:bg",
     "execute if entity @s[gamemode=creative] run scoreboard players set #reste m.tmp 9999",
     f"execute if score #reste m.tmp matches ..0 run return run execute if score #ap m.tmp matches 0 run title @s actionbar {{\"text\":\"Il te faut ce bloc dans ton inventaire.\",\"color\":\"red\"}}",
     "scoreboard players set #poses m.tmp 0",
-    # mode Ligne : 9 blocs, 12 au palier 4, 15 au palier 7, 18 au palier 10 (Charpentier : un cran de plus)
-    "scoreboard players operation #wl m.tmp = #wr m.tmp", "scoreboard players remove #wl m.tmp 1",
-    "scoreboard players operation #wl m.tmp *= #3 m.const", "scoreboard players add #wl m.tmp 9",
     "scoreboard players set #lc m.tmp 1"] +
     [f"execute if entity @s[tag={NS}.bgl] if score #hx m.tmp matches {dx} if score #hy m.tmp matches {dy} if score #hz m.tmp matches {dz} run function {NB}ligne_{nom}"
      for nom, (dx, dy, dz) in (("est", (1, 0, 0)), ("ouest", (-1, 0, 0)), ("haut", (0, 1, 0)), ("bas", (0, -1, 0)), ("sud", (0, 0, 1)), ("nord", (0, 0, -1)))] +
@@ -144,29 +147,43 @@ w(BG + "pose.mcfunction", "\n".join([
     "scoreboard players remove #reste m.tmp 1", "scoreboard players add #poses m.tmp 1",
     "particle minecraft:wax_on ~0.5 ~0.5 ~0.5 0.3 0.3 0.3 0 3"]))
 
-# une fonction par face : cases du plan triées du centre vers le bord (le stock part d'abord au centre)
-RMAX = 4
+# 11/12/2026 : mode Carré refait. On part de la case devant le bloc visé et on s'étend de proche en proche (par couches,
+# les plus proches d'abord) sur les blocs pareils de la même face, jusqu'au nombre de blocs du palier. Une ligne de 15
+# blocs se prolonge donc en entier même si on vise son bout contre un mur : la forme suit ce qui est déjà construit.
+# Marqueurs : metiers.bgv (case déjà vue), metiers.bgn (couche suivante), metiers.bgc (couche en cours).
 for nom, n in (("est", (1, 0, 0)), ("ouest", (-1, 0, 0)), ("haut", (0, 1, 0)), ("bas", (0, -1, 0)), ("sud", (0, 0, 1)), ("nord", (0, 0, -1))):
     axes = [i for i in range(3) if n[i] == 0]
-    cases = []
-    for a in range(-RMAX, RMAX + 1):
-        for b in range(-RMAX, RMAX + 1):
-            o = [0, 0, 0]
-            o[axes[0]], o[axes[1]] = a, b
-            cases.append((max(abs(a), abs(b)), a * a + b * b, o))
-    cases.sort(key=lambda c: (c[0], c[1]))
-    L = []
-    for ring, _, o in cases:
-        t = [o[i] + n[i] for i in range(3)]
-        L.append(f"execute if score #reste m.tmp matches 1.. if score #wr m.tmp matches {ring}.. "
-                 f"if blocks ~{o[0]} ~{o[1]} ~{o[2]} ~{o[0]} ~{o[1]} ~{o[2]} ~ ~ ~ all "
-                 f"positioned ~{t[0]} ~{t[1]} ~{t[2]} if block ~ ~ ~ #{NS}:baguette_libre "
-                 f"unless entity @e[type=!#{NS}:baguette_ignore,dx=0,dy=0,dz=0] "
-                 f"run function {NB}pose {{sx:{-t[0]},sy:{-t[1]},sz:{-t[2]}}}")
-    w(BG + f"face_{nom}.mcfunction", "\n".join(L))
+    dirs = []
+    for ax in axes:
+        for sg in (1, -1):
+            d = [0, 0, 0]; d[ax] = sg; dirs.append(d)
+    m = [-n[i] for i in range(3)]                       # de la case cible vers sa source (le bloc derrière)
+    POSE = f"run function {NB}pose {{sx:{m[0]},sy:{m[1]},sz:{m[2]}}}"
+    LIBRE = f"if block ~ ~ ~ #{NS}:baguette_libre unless entity @e[type=!#{NS}:baguette_ignore,dx=0,dy=0,dz=0]"
+    MARQ = 'summon minecraft:marker ~ ~ ~ {Tags:["metiers.bgv","metiers.bgn"]}'
+    w(BG + f"face_{nom}.mcfunction", "\n".join([
+        "kill @e[type=minecraft:marker,tag=metiers.bgv]",
+        f"execute positioned ~{n[0]} ~{n[1]} ~{n[2]} {LIBRE} run function {NB}case_{nom}",
+        f"execute if score #poses m.tmp matches 1.. run function {NB}couche_{nom}",
+        "kill @e[type=minecraft:marker,tag=metiers.bgv]"]))
+    w(BG + f"couche_{nom}.mcfunction", "\n".join([
+        "tag @e[type=minecraft:marker,tag=metiers.bgn] add metiers.bgc",
+        "tag @e[type=minecraft:marker,tag=metiers.bgc] remove metiers.bgn",
+        f"execute at @e[type=minecraft:marker,tag=metiers.bgc] run function {NB}voisins_{nom}",
+        "tag @e[type=minecraft:marker,tag=metiers.bgc] remove metiers.bgc",
+        f"execute if score #reste m.tmp matches 1.. if score #poses m.tmp < #wn m.tmp if entity @e[type=minecraft:marker,tag=metiers.bgn] run function {NB}couche_{nom}"]))
+    V = []
+    for d in dirs:
+        # depuis la case T' = T + d : sa source T' + m doit être pareille à la source de T (T + m), vue depuis T' en -d + m
+        cmp = f"if blocks ~{m[0]} ~{m[1]} ~{m[2]} ~{m[0]} ~{m[1]} ~{m[2]} ~{m[0]-d[0]} ~{m[1]-d[1]} ~{m[2]-d[2]} all"
+        pre = (f"execute if score #reste m.tmp matches 1.. if score #poses m.tmp < #wn m.tmp positioned ~{d[0]} ~{d[1]} ~{d[2]} "
+               f"unless entity @e[type=minecraft:marker,tag=metiers.bgv,distance=..0.1] {cmp} {LIBRE}")
+        V.append(f"{pre} run function {NB}case_{nom}")
+    w(BG + f"voisins_{nom}.mcfunction", "\n".join(V))
+    w(BG + f"case_{nom}.mcfunction", "\n".join([MARQ, f"function {NB}pose {{sx:{m[0]},sy:{m[1]},sz:{m[2]}}}"]))
 
 # 08/12/2026 : mode Ligne : tout droit depuis la face visée, jusqu'au premier obstacle, copie du bloc visé
-LMAX = 18
+LMAX = 56
 for nom, n in (("est", (1, 0, 0)), ("ouest", (-1, 0, 0)), ("haut", (0, 1, 0)), ("bas", (0, -1, 0)), ("sud", (0, 0, 1)), ("nord", (0, 0, -1))):
     L = []
     for d in range(1, LMAX + 1):
