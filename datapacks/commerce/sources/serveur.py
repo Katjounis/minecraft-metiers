@@ -27,7 +27,8 @@ _SV = [("trigger metiers set 1", "Métiers", COUL_PACK["metiers"], "Niveaux, arb
        ("trigger bestiaire set 1", "Bestiaire", COUL_PACK["bestiaire"], "Les créatures de la nuit, contrats, classement."),
        ("trigger commerce set 30", "Mon profil", "yellow", "Tout ton parcours sur une page."),
        ("trigger commerce set 31", "Guide", "white", "Pour bien démarrer, en 5 pages."),
-       ("trigger commerce set 8000", "Atelier", "#F7C843", "Objets utiles : entonnoir aspirateur, chargeur de chunk, lanterne anti-monstres.")]   # 06/12/2026 : à la place d'Industrie
+       ("trigger commerce set 8000", "Atelier", "#F7C843", "Objets utiles : entonnoir aspirateur, chargeur de chunk, lanterne anti-monstres."),
+       ("trigger commerce set 8300", "Parcelles", "#3FA34D", "Ta parcelle géante dans une dimension à part, chunk par chunk.")]   # 11/12/2026   # 06/12/2026 : à la place d'Industrie
 MENU_SERVEUR = {
     "type": "minecraft:multi_action",
     "title": {"text": "Les Couillons", "color": "gold", "bold": True},
@@ -35,7 +36,7 @@ MENU_SERVEUR = {
     "can_close_with_escape": True, "pause": False,
     "body": [pan_corps("serveur", {i: c for i, (c, n, col, tp) in enumerate(_SV, 1)},
                        {i: [{"text": n + "\n", "color": col, "bold": True}, {"text": tp, "color": "gray", "bold": False}] for i, (c, n, col, tp) in enumerate(_SV, 1)},
-                       {i: "on" for i in range(1, 8)})],
+                       {i: "on" for i in range(1, 9)})],
     # 28/11/2026 : Industrie est maintenant une case du livre (plus de bouton dessous)
     "actions": [{"label": "Fermer", "width": 200}], "columns": 1}
 wj("data/serveur/dialog/menu.json", MENU_SERVEUR)

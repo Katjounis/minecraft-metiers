@@ -34,7 +34,7 @@ for k, (eid, nom, vmax, cap, base) in enumerate(ENCH, 1):
     E += [f"execute if score #lv c.t matches {L - 1} run " + say(f"Forgé : {nom} {ROM[L]} ({ptxt(p)} Écus).", "light_purple") for L, p in prix.items()]
     E += [f"function {NS}:luxe/forge"]
     w(LX + f"e_{k}.mcfunction", E)
-ACT += [btn(T("Retour", "white"), 23, 150), btn(T("Invocations", "red"), 8250, 150)]
+ACT += ['{label:' + T("Forge (Métiers)", "white") + ',width:150,action:{type:"run_command",command:"trigger metiers set 400"}}', btn(T("Invocations", "red"), 8250, 150)]
 w(LX + "forge.mcfunction", SOLDE(f"{NS}:lx") + [f"function {NS}:luxe/forge_d with storage {NS}:lx"])
 w(LX + "forge_d.mcfunction", "$" + dlg(T("Forge d’enchantements", "light_purple", True),
     [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\\\nPrends l’objet en main, puis clique : +1 niveau au-delà du maximum du jeu. Il faut déjà avoir le maximum normal (table, enclume). Prix au survol, il double à chaque niveau.", "gray"))}}}'],

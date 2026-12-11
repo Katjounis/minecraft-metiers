@@ -1241,7 +1241,7 @@ SPR_I = lambda i: '{object:"atlas",atlas:"minecraft:items",sprite:"minecraft:ite
 exec(open(os.path.join(HERE, "..", "..", "metiers", "sources", "panneaux_lib.py"), encoding="utf-8").read())
 _AC = [(9, "Marché", "Acheter et vendre, par catégorie ou de A à Z."), (90, "Banque", "Virements, épargne, historique."),
        (6000, "Hôtel des ventes", "Achète et vends des objets entre joueurs."), (20, "Bourse", "Évènements, tendances, tops."),
-       (70, "Spawners", "Des spawners à acheter et à améliorer."), (23, "Plus", "Fortunes, cristaux, guilde, comptoir, enchantements, invocations, parcelles.")]
+       (70, "Spawners", "Des spawners à acheter et à améliorer."), (23, "Plus", "Fortunes, graphiques, cristaux, guilde, comptoir, invocations.")]
 _PAN_C = pan_snbt(pan_corps("commerce", {i: f"trigger commerce set {v}" for i, (v, _n, _t) in enumerate(_AC, 1)},
                             {i: [{"text": n + "\n", "color": "green", "bold": True}, {"text": tp, "color": "gray", "bold": False}] for i, (v, n, tp) in enumerate(_AC, 1)},
                             {i: "on" for i in range(1, 7)}))
@@ -1251,17 +1251,15 @@ w(F + "page/accueil_d.mcfunction",
   + _PAN_C + '],action:{label:"Fermer",width:200}}')
 w(F + "page/plus.mcfunction", dlg(
     T("Commerce  ·  Plus", "green", True),
-    [f'{{type:"minecraft:plain_message",width:300,contents:{L(T("Classements, graphiques, cristaux, guilde, comptoir, aide, enchantements, invocations et parcelles.", "gray"))}}}'],
+    [f'{{type:"minecraft:plain_message",width:300,contents:{L(T("Classements, graphiques, cristaux, guilde, comptoir, aide et invocations.", "gray"))}}}'],
     [btn(L(spr("gold_ingot"), T("  Fortunes", "green", True)), 21, 130, "Le solde de tout le monde."),
      btn(L(SPR_I("clock_00"), T("  Graphiques", "green", True)), 81, 130, "Courbes et flux du marché, jour par jour."),
      btn(L(G("cristal_m"), T("  Cristaux", "green", True)), 22, 130, "Cristaux de métier : hors de prix, mais c’est le but."),
      btn(L(SPR_I("name_tag"), T("  Trésor de guilde", "green", True)), 7700, 130, "Niveaux et avantages pour tous les membres de ta guilde."),
      btn(L(spr("barrel"), T("  Mon comptoir", "green", True)), 50, 130, "Range ton comptoir dans ton inventaire pour le reposer ailleurs."),
      btn(L(SPR_I("paper"), T("  Aide", "white", True)), 60, 130, "Comment marchent les prix, la vente, la banque."),
-     # 11/12/2026 : grosses dépenses, sorties de l'Atelier
-     btn(L(SPR_I("enchanted_book"), T("  Enchantements", "light_purple", True)), 8200, 130, "Forge d’enchantements : monte tes enchantements au-delà du maximum du jeu."),
-     btn(L(SPR_I("nether_star"), T("  Invocations", "red", True)), 8250, 130, "Réveille un boss quand tu veux."),
-     btn(L(SPR_B("grass_block_side"), T("  Parcelles", "dark_green", True)), 8300, 130, "Ta parcelle géante dans une dimension à part, chunk par chunk.")]
+     # 11/12/2026 : Invocations (Enchantements : Métiers > Forge ; Parcelles : menu G)
+     btn(L(SPR_I("nether_star"), T("  Invocations", "red", True)), 8250, 130, "Réveille un boss quand tu veux.")]
     + [btn(T("Retour", "white"), 1, 130)], cols=3))
 
 # ---------------------------------------------------------------- index du marché : une ligne de texte, puis les boutons

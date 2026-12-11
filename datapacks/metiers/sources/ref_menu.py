@@ -475,7 +475,9 @@ w(F + "forge/outil_dialog.mcfunction",
   f'actions:[{",".join(fo)}],columns:1,' + RET400)
 HUB = [btn(f'[{gs("forge_marteau")},{txt("  Forger l’outil en main", "gold", True)}]', 470, 320, "Sertis des cristaux dans l’outil de métier que tu tiens : Sagesse, Fortune, Écho, Efficacité."),
        btn(f'[{gs("forge_cristal_sagesse")},{txt("  Skins d’outil et d’armure", "light_purple", True)}]', 420, 320, "Change l’apparence de tes outils et de ton armure."),
-       btn(f'[{gs("cadre_dore_g")},{txt("Cadres de titre", "gold", True)},{gs("cadre_dore_d")}]', 472, 320, "Le cadre qui entoure ton titre devant ton pseudo.")]
+       btn(f'[{gs("cadre_dore_g")},{txt("Cadres de titre", "gold", True)},{gs("cadre_dore_d")}]', 472, 320, "Le cadre qui entoure ton titre devant ton pseudo."),
+       # 11/12/2026 : Forge d'enchantements du Commerce (au-delà du maximum du jeu), rangée ici
+       '{label:[{text:""},{object:"atlas",atlas:"minecraft:items",sprite:"minecraft:item/enchanted_book"},{text:"  Forge d’enchantements",color:"light_purple",bold:true,italic:false}],width:320,tooltip:{text:"Monte les enchantements de l’objet en main au-delà du maximum du jeu (Tranchant X, Fortune VI...), contre des Écus."},action:{type:"run_command",command:"trigger commerce set 8200"}}']
 w(F + "forge/menu_dialog.mcfunction",
   '$dialog show @s {type:"minecraft:multi_action",title:{text:"Forge",color:"gold",bold:true},can_close_with_escape:true,pause:false,'
   f'body:[{BOURSE}],actions:[{",".join(HUB)}],columns:1,'
