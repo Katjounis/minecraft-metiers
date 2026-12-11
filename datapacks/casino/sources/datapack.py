@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Génère le pack Casino : build/casino_datapack/ et casino.zip (convention de l'usine).
 
-Une dimension à part (casino:casino), une grande salle construite par commandes, et sept façons de perdre ses Écus
+Une dimension à part (casino:casino) : une ville façon Las Vegas (ville.py), un casino géant (casino_bati.py), des PNJ
+(pnj.py), assemblés dans une grille (monde.py) puis posés par structures .nbt tuile par tuile (moteur.py). Sept façons de perdre ses Écus
 (Commerce) : machines à sous avec jackpot progressif, roulette, blackjack, pile ou face (avec quitte ou double sur
 tout le solde), dés du Sept, tickets à gratter. Entrée : Commerce > Plus > Casino, ou /trigger casino.
 Dépend de Commerce (scores c.ecus, c.hudv, registre commerce:j) et de Métiers (m.id).
@@ -10,12 +11,13 @@ import json, os, shutil, sys, zipfile
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
-import salle
+from monde import Monde
+import moteur
 
 NS = "casino"
 ROOT = os.path.join(ICI, "..", "build", "casino_datapack")
 F = f"data/{NS}/function/"
-VERSION = 1            # version de la salle : la changer la fait reconstruire au prochain chargement
+DATA_VERSION = 4903    # 26.2 (release). 26.3 = 5023 ; une valeur plus ancienne est mise à jour par le jeu, une plus récente serait refusée
 DIM = "casino:casino"
 if os.path.exists(ROOT):
     shutil.rmtree(ROOT)
@@ -104,6 +106,71 @@ wj(f"data/{NS}/worldgen/biome/salle.json", {
 wj(f"data/{NS}/dimension/casino.json", {"type": f"{NS}:salle", "generator": {"type": "minecraft:flat", "settings": {
     "biome": f"{NS}:salle", "features": False, "lakes": False, "layers": [], "structure_overrides": []}}})
 
+# ============================================================================ la ville : grille, modules, structures
+RP = os.path.join(ICI, "..", "build", "casino_rp")
+RP_ASSETS = os.path.join(RP, "assets")
+if os.path.exists(RP):
+    shutil.rmtree(RP)
+os.makedirs(RP_ASSETS, exist_ok=True)
+
+
+def ville_test(M):
+    """Ville de secours (aucun module de ville) : un sol de 64 x 64, quelques jeux, la sortie."""
+    M.BX(-32, 58, -32, 31, 63, 31, "stone"); M.BX(-32, 64, -32, 31, 64, 31, "polished_andesite")
+    for x in range(-24, 25, 8):
+        for z in range(-24, 25, 8):
+            M.P(x, 65, z, "sea_lantern")
+    for k, x in enumerate((-12, -8, -4)):
+        M.BX(x, 65, -12, x, 67, -12, "gold_block")
+        M.DEC.append((x, -12, f'summon minecraft:interaction {x + 0.5} 65 {-11.5} {{Tags:["casino.e","casino.i","casino.g1"],width:1.4f,height:3f,response:1b}}'))
+    for k, (x, g) in enumerate(((4, 2), (8, 3), (12, 4), (16, 5), (20, 6))):
+        M.BX(x, 65, -12, x + 1, 65, -11, "green_wool")
+        M.DEC.append((x, -12, f'summon minecraft:interaction {x + 1} 65 {-11} {{Tags:["casino.e","casino.i","casino.g{g}"],width:2.4f,height:2f,response:1b}}'))
+    M.DEC.append((0, 2, 'summon minecraft:interaction 0.5 65 2.5 {Tags:["casino.e","casino.i","casino.g9"],width:1.4f,height:2.5f,response:1b}'))
+    M.DEC.append((0, 2, 'summon minecraft:text_display 0.5 67.6 2.5 {Tags:["casino.e"],billboard:"vertical",text:{text:"SORTIE",color:"white",bold:true}}'))
+    M.DEC.append((0, -16, 'summon minecraft:text_display 0.5 69 -16 {Tags:["casino.e","casino.jack"],billboard:"vertical",text:{text:"JACKPOT"}}'))
+    M.DEC.append((0, -16, 'summon minecraft:text_display 4.5 69 -16 {Tags:["casino.e","casino.rec"],billboard:"vertical",text:{text:"Record"}}'))
+
+
+M = Monde()
+MODS = {}
+for _nom in ("ville", "casino_bati"):
+    try:
+        __import__(_nom).construire(M)
+        MODS[_nom] = True
+    except ModuleNotFoundError as e:
+        if e.name != _nom:
+            raise
+        MODS[_nom] = False
+if not any(MODS.values()):
+    ville_test(M)
+PNJ_FN, PNJ_DEC = {}, []
+try:
+    import pnj
+    PNJ_FN, PNJ_DEC = pnj.generer(M, RP_ASSETS)
+    MODS["pnj"] = True
+except ModuleNotFoundError as e:
+    if e.name != "pnj":
+        raise
+    MODS["pnj"] = False
+M.DEC += list(PNJ_DEC)
+for _nom, _l in PNJ_FN.items():
+    _nom = _nom[4:] if _nom.startswith("pnj/") else _nom
+    fn(f"pnj/{_nom}", _l)
+if not any(k in PNJ_FN for k in ("seconde", "pnj/seconde")):
+    fn("pnj/seconde", ["return 0"])
+fn("ville/anim", M.ANIM or ["return 0"])
+# tables de roulette à plusieurs : un marqueur d'état au centre, des sièges (armor_stand invisibles) autour
+TABLES = list(getattr(M, "TABLES_ROULETTE", []))
+for _k, _cx, _y, _cz, _sieges in TABLES:
+    # coordonnées données en centre de bloc ; le tabouret est une dalle basse posée en y (dessus à y + 0,5)
+    M.DEC.append((int(_cx // 1), int(_cz // 1), f'summon minecraft:marker {_cx} {_y} {_cz} {{Tags:["casino.e","casino.rtab","casino.rm{_k}"]}}'))
+    for _sx, _sy, _sz, _yaw in _sieges:
+        M.DEC.append((int(_sx // 1), int(_sz // 1), f'summon minecraft:armor_stand {_sx} {_sy + 0.3} {_sz} {{Tags:["casino.e","casino.siege","casino.st{_k}"],'
+                                          f'Invisible:1b,Marker:1b,NoGravity:1b,Invulnerable:1b,Small:1b,Silent:1b,Rotation:[{_yaw}f,0f]}}'))
+NTAB = max([t[0] for t in TABLES] + [0])
+VERSION, NTUILES = moteur.ecrire(M, ROOT, NS, fn, DIM, DATA_VERSION)
+
 # ============================================================================ mises
 MISES = [100, 1000, 10000, 100000, 1000000, 10000000]
 MLAB = ["100", "1 000", "10 000", "100 000", "1 M", "10 M"]
@@ -111,7 +178,7 @@ MAX_TAPIS = 500000000                     # quitte ou double sur tout le solde :
 JACK_MIN = 1000000                        # le jackpot repart de là après avoir été gagné
 JACK_PART = [1, 3, 10, 30, 100]           # % du jackpot gagné sur 777 selon la mise (100 ... 1 M)
 
-OBJ = ["ca.t", "ca.mise", "ca.jeu", "ca.anim", "ca.ja", "ca.r1", "ca.r2", "ca.r3", "ca.rlt", "ca.rln", "ca.m",
+OBJ = ["ca.tab", "ca.et", "ca.cd", "ca.rr", "ca.rpr", "ca.t", "ca.mise", "ca.jeu", "ca.anim", "ca.ja", "ca.r1", "ca.r2", "ca.r3", "ca.rlt", "ca.rln", "ca.m",
        "ca.bjm", "ca.bjp", "ca.bja", "ca.bjn", "ca.bjc", "ca.bjca", "ca.bjf",
        "ca.px", "ca.py", "ca.pz", "ca.pd", "ca.mk", "ca.gk", "ca.ver", "ca.hud"]
 fn("load", [f"scoreboard objectives add {o} dummy" for o in OBJ] + [
@@ -121,7 +188,8 @@ fn("load", [f"scoreboard objectives add {o} dummy" for o in OBJ] + [
     f"execute unless score #jack ca.t matches {JACK_MIN}.. run {S} set #jack ca.t {JACK_MIN}",
     f"execute unless score #rec ca.t matches 0.. run {S} set #rec ca.t 0",
     f'execute unless data storage {NS}:d recn run data modify storage {NS}:d recn set value "personne"',
-    f"execute unless score #salle ca.ver matches {VERSION} run function {NS}:salle/preparer"])
+    # ville à (re)construire si son contenu a changé (empreinte des structures)
+    f"execute unless score #salle ca.ver matches {VERSION} run function {NS}:ville/preparer"])
 
 # ============================================================================ tick et seconde
 fn("tick", [
@@ -130,6 +198,7 @@ fn("tick", [
     f"execute as @a[scores={{ca.anim=1..}}] at @s run function {NS}:anim",
     f"execute as @e[type=minecraft:interaction,tag=casino.i] if data entity @s interaction run function {NS}:clic",
     "execute as @e[type=minecraft:interaction,tag=casino.i] if data entity @s attack run data remove entity @s attack",
+    f"function {NS}:ville/tick",
     f"{S} add #tk ca.t 1",
     f"execute if score #tk ca.t matches 20.. run function {NS}:seconde"])
 fn("seconde", [
@@ -141,7 +210,11 @@ fn("seconde", [
     f"execute as @a at @s if dimension {DIM} run effect give @s minecraft:resistance 2 4 true",
     f"execute as @a at @s if dimension {DIM} if entity @s[y=0,dy=60] run function {NS}:arrivee_tp",
     f"execute as @a[scores={{ca.hud=1..}}] run function {NS}:hud_retour",
-    f"function {NS}:affichages"])
+    f"function {NS}:affichages",
+    f"execute as @e[type=minecraft:marker,tag=casino.rtab] at @s run function {NS}:rtab/seconde",
+    f"execute as @e[type=minecraft:armor_stand,tag=casino.occ] unless function {NS}:rtab/a_passager run tag @s remove casino.occ",
+    f"function {NS}:pnj/seconde",
+    f"execute in {DIM} positioned 0 65 0 if entity @a[distance=0..] run function {NS}:ville/anim"])
 fn("mode_in", ["tag @s add casino.mode", "gamemode adventure @s"])
 fn("mode_out", ["tag @s remove casino.mode", "execute if entity @s[gamemode=adventure] run gamemode survival @s"])
 fn("hud_retour", [f"{S} remove @s ca.hud 1", f"execute if score @s ca.hud matches 0 run {S} set @s c.hudv -1"])
@@ -161,86 +234,20 @@ fn("roue", [f"execute store result storage {NS}:t ang float 0.01 run {S} get #an
 fn("roue_m", ["$data merge entity @s {start_interpolation:0,interpolation_duration:20,transformation:{left_rotation:{angle:$(ang),axis:[0f,1f,0f]},"
               "right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1.7f,0.12f,1.7f]}}"])
 
-# ============================================================================ salle : construction et décor
-CMDS = salle.commandes()
-PAQ = 1500
-parts = [CMDS[i:i + PAQ] for i in range(0, len(CMDS), PAQ)]
-for k, p in enumerate(parts):
-    fn(f"salle/blocs{k}", p)
-fn("salle/preparer", [f"execute in {DIM} run forceload add -32 -32 31 31", f"schedule function {NS}:salle/construire 60t replace"])
-fn("salle/construire", [f"execute in {DIM} run function {NS}:salle/blocs{k}" for k in range(len(parts))] + [
-    f"execute in {DIM} run function {NS}:salle/decor",
-    f"{S} set #salle ca.ver {VERSION}",
-    f"execute in {DIM} run forceload remove -32 -32 31 31",
-    f"execute as @a at @s if dimension {DIM} run function {NS}:arrivee_tp"])
 
-E_T = 'Tags:["casino.e"'
-
-
-def td(x, y, z, texte, tags=(), scale=1.0, bb="vertical", yaw=None, fond=True):
-    t = ",".join(['"casino.e"'] + [f'"{g}"' for g in tags])
-    rot = f",Rotation:[{yaw}f,0f]" if yaw is not None else ""
-    bg = "background:1342177280," if fond else "background:0,"
-    return (f"summon minecraft:text_display {x} {y} {z} {{Tags:[{t}],billboard:\"{bb}\"{rot},{bg}shadow:1b,"
-            f"transformation:{{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[{scale}f,{scale}f,{scale}f]}},"
-            f"text:{texte}}}")
-
-
-def inter(x, y, z, l, h, jeu):
-    return f'summon minecraft:interaction {x} {y} {z} {{Tags:["casino.e","casino.i","casino.g{jeu}"],width:{l}f,height:{h}f,response:1b}}'
-
-
-def croupier(x, z, yaw, nom="Croupier", metier="cleric"):
-    return (f'summon minecraft:villager {x} 65 {z} {{Tags:["casino.e"],NoAI:1b,Invulnerable:1b,Silent:1b,PersistenceRequired:1b,'
-            f'Rotation:[{yaw}f,0f],CustomName:{{text:"{nom}",color:"gold"}},CustomNameVisible:0b,'
-            f'VillagerData:{{profession:"minecraft:{metier}",level:5,type:"minecraft:swamp"}},Offers:{{Recipes:[]}}}}')
-
-
-DEC = ["kill @e[tag=casino.e]"]
-# machines à sous
-for z in salle.SLOTS_Z:
-    DEC += [inter(-20.5, 65, z + 0.5, 1.6, 3.2, 1),
-            td(-20.3, 70.1, z + 0.5, '{text:"7 7 7",color:"red",bold:true}', scale=0.9)]
-DEC += [td(-19.5, 71.2, -1.0, '{text:"JACKPOT"}', ("casino.jack2",), scale=1.6)]
-for x in salle.ILOT_X:
-    DEC += [inter(x + 0.5, 65, 7.5, 1.6, 3.2, 1), td(x + 0.5, 70.1, 7.5, '{text:"7 7 7",color:"red",bold:true}', scale=0.9)]
-# roulette
-DEC += [inter(0.5, 64.9, -5.5, 9.4, 2.4, 2), croupier(0.5, -9.0, 0, "Croupier de la roulette"),
-        td(0.5, 68.8, -9.0, '{text:"ROULETTE",color:"red",bold:true}', scale=1.6),
-        'summon minecraft:item_display 0.5 66.55 -5.5 {Tags:["casino.e","casino.roue"],item:{id:"minecraft:red_glazed_terracotta",count:1},'
-        'item_display:"none",transformation:{left_rotation:{angle:0f,axis:[0f,1f,0f]},right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1.7f,0.12f,1.7f]}}',
-        'summon minecraft:item_display 0.5 66.63 -5.5 {Tags:["casino.e"],item:{id:"minecraft:gold_block",count:1},item_display:"none",'
-        'transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.25f,0.25f,0.25f]}}']
-# blackjack
-for cz in salle.BJ_Z:
-    DEC += [inter(16.5, 64.9, cz + 0.5, 6.2, 2.4, 3), croupier(19.5, cz + 0.5, 90, "Croupier du blackjack"),
-            td(19.5, 68.6, cz + 0.5, '{text:"BLACKJACK",color:"dark_green",bold:true}', scale=1.4)]
-# comptoir : pile ou face (x -8), dés du Sept (x 0), tickets à gratter (x 8)
-for x, jeu, nom, col in ((-8, 4, "PILE OU FACE", "yellow"), (0, 5, "DÉS DU SEPT", "aqua"), (8, 6, "TICKETS À GRATTER", "green")):
-    DEC += [inter(x + 0.5, 64.9, -18.0, 3.2, 2.4, jeu), croupier(x + 0.5, -20.0, 0, "Croupier"),
-            td(x + 0.5, 68.4, -19.2, f'{{text:"{nom}",color:"{col}",bold:true}}', scale=1.1)]
-# enseignes, jackpot, record, sortie, accueil
-DEC += [td(0.5, 70.0, -21.45, '{text:"CASINO",color:"gold",bold:true}', scale=5.0, bb="fixed", yaw=0, fond=False),
-        td(0.5, 69.2, -21.45, '{text:"des Couillons",color:"light_purple",italic:true}', scale=1.8, bb="fixed", yaw=0, fond=False),
-        td(0.5, 70.4, 4.5, '{text:"JACKPOT"}', ("casino.jack",), scale=2.4),
-        td(21.45, 69.0, -0.5, '{text:"Plus gros gain"}', ("casino.rec",), scale=1.4, bb="fixed", yaw=90),
-        inter(0.5, 65, 21.0, 3.2, 3.2, 9),
-        td(0.5, 69.6, 20.8, '{text:"SORTIE",color:"white",bold:true}', scale=1.2),
-        td(0.5, 67.4, 16.5, '[{text:"Clique sur une table ou une machine pour jouer\\n",color:"white"},{text:"/trigger casino set 3 : menu du casino",color:"gray"}]', scale=0.7)]
-fn("salle/decor", DEC)
 
 # ============================================================================ entrée et sortie
-fn("arrivee_tp", ["tp @s 0.5 65 18.5 180 0"])
+fn("arrivee_tp", ["tp @s 0.5 65 -3.5 180 0"])
 fn("entrer", [
     f"execute if score #salle ca.ver matches {VERSION} unless dimension {DIM} run function {NS}:sauver",
-    f"execute unless score #salle ca.ver matches {VERSION} run return run " + dire("La salle se construit, réessaie dans quelques secondes.", "gray"),
-    f"execute unless dimension {DIM} in {DIM} run tp @s 0.5 65 18.5 180 0",
+    f"execute unless score #salle ca.ver matches {VERSION} run return run " + dire("La ville du casino se construit (barre violette en haut de l’écran), réessaie dans un moment.", "gray"),
+    f"execute unless dimension {DIM} in {DIM} run tp @s 0.5 65 -3.5 180 0",
     "playsound minecraft:block.amethyst_block.chime master @s ~ ~ ~ 1 0.8",
     "playsound minecraft:entity.player.levelup master @s ~ ~ ~ 0.6 1.6",
     'title @s times 5 40 10', 'title @s subtitle {text:"Faites vos jeux",color:"gold",italic:true}',
     'title @s title {text:"CASINO",color:"light_purple",bold:true}',
     f"{S} set @s ca.hud 3",
-    dire("Bienvenue ! Clique sur une machine ou une table pour jouer. La sortie est derrière toi.", "light_purple")])
+    dire("Bienvenue à Las Vegas ! Le Grand Couillon est droit devant, de l’autre côté des fontaines. Clique sur une machine ou une table pour jouer.", "light_purple")])
 fn("sauver", [
     f"execute store result score @s ca.px run data get entity @s Pos[0] 10", f"execute store result score @s ca.py run data get entity @s Pos[1] 10",
     f"execute store result score @s ca.pz run data get entity @s Pos[2] 10", f"{S} set @s ca.pd 0",
@@ -263,8 +270,8 @@ fn("sortir_m", ["$execute in $(rd) run tp @s $(rx) $(ry) $(rz)"])
 
 # ============================================================================ trigger et clics
 JEUX = {1: "slots", 2: "roulette", 3: "bj", 4: "pile", 5: "sept", 6: "gratt"}
-fn("clic", [f"execute if entity @s[tag=casino.g{g}] on target run function {NS}:{n}/ouvrir" for g, n in JEUX.items()] + [
-    f"execute if entity @s[tag=casino.g9] on target run function {NS}:sortir",
+fn("clic", [f"execute if entity @s[tag=casino.g2] run function {NS}:rtab/clic"] + [f"execute if entity @s[tag=casino.g{g}] on target at @s run function {NS}:{n}/ouvrir" for g, n in JEUX.items()] + [
+    f"execute if entity @s[tag=casino.g9] on target at @s run function {NS}:sortir",
     "data remove entity @s interaction", "data remove entity @s attack"])
 for g, n in JEUX.items():
     fn(f"{n}/ouvrir", ["execute if score @s ca.anim matches 1.. run return 0",
@@ -272,6 +279,7 @@ for g, n in JEUX.items():
                        "playsound minecraft:block.note_block.bell master @s ~ ~ ~ 0.5 1.6", f"function {NS}:{n}/page"])
 
 TR = [f"{S} operation #v ca.t = @s casino", f"{S} set @s casino 0",
+      f"execute if score #v ca.t matches 1 if dimension {DIM} run return run function {NS}:hub",
       f"execute if score #v ca.t matches 1 run return run function {NS}:entrer",
       f"execute if score #v ca.t matches 2 run return run function {NS}:sortir",
       f"execute unless dimension {DIM} run return run " + dire("Les jeux se jouent dans le casino : Commerce > Plus > Casino.", "gray"),
@@ -315,7 +323,8 @@ fn("record", [f"{S} operation #rec ca.t = #g ca.t", f"execute store result stora
 fn("record_m", [f"$data modify storage {NS}:d recn set from storage commerce:j l[{{id:$(id)}}].nom"])
 fn("annonce", [f'tellraw @a [{PREF[:-1]}}},{{selector:"@s",color:"gold"}},{{text:" vient de gagner ",color:"gray"}},'
                f'{{storage:"{NS}:d",nbt:"g",color:"gold",bold:true}},{{text:" Écus au casino !",color:"gray"}}]',
-               "execute as @a at @s run playsound minecraft:ui.toast.challenge_complete master @s ~ ~ ~ 0.5 1.4"])
+               "execute as @a at @s run playsound minecraft:ui.toast.challenge_complete master @s ~ ~ ~ 0.5 1.4"] +
+   ([f"execute at @s run function {NS}:pnj/gros_gain"] if any(k.endswith("gros_gain") for k in PNJ_FN) else []))
 # texte du résultat : gagné -> "<lab> +<g> Écus"
 fn("res_gain", ['$data modify storage casino:d rt set value "$(lab)  +$(g) Écus"', 'data modify storage casino:d rc set value "gold"'])
 fn("res_perdu", ['$data modify storage casino:d rt set value "$(lab)  Perdu."', 'data modify storage casino:d rc set value "red"'])
@@ -463,13 +472,13 @@ fn(f"{RO}/couleur", [f'data modify storage {NS}:d ncol set value "white"', f'exe
    [f"execute if score #n ca.t matches 1..36 run data modify storage {NS}:d ncol set value \"dark_gray\""] +
    [f'execute if score #n ca.t matches {r} run data modify storage {NS}:d ncol set value "red"' for r in ROUGES] +
    [f"{S} set #rouge ca.t 0"] + [f"execute if score #n ca.t matches {r} run {S} set #rouge ca.t 1" for r in ROUGES])
-fn(f"{RO}/page_p", [f'execute unless data storage {NS}:d n run data modify storage {NS}:d n set value "-"',
+fn(f"{RO}/page_p", [f"function {NS}:rtab/ligne", f'execute unless data storage {NS}:d n run data modify storage {NS}:d n set value "-"',
                     f'execute unless data storage {NS}:d ncol run data modify storage {NS}:d ncol set value "gray"'])
 page(RO, L(T("Roulette", "red", True)),
      [T("Une seule case 0. Rouge, noir, pair, impair, 1 à 18, 19 à 36 : x2. Douzaine : x3. Numéro plein : x36.", "gray")],
      [btn(T(nom, "red" if v == 201 else "dark_gray" if v == 202 else "white", True), v, 100) for v, (nom, _m) in PARIS.items()] +
-     [btn(T("Un numéro...", "gold", True), 250, 200)], cols=3,
-     extra_body=[msg(L(T("Dernier numéro : ", "gray"), '{text:"$(n)",color:"$(ncol)",bold:true}'))])
+     [btn(T("Un numéro...", "gold", True), 250, 100), btn(T("PRÊT !", "green", True), 270, 100, "Quand tous les joueurs de la table sont prêts, la bille part 3 s plus tard.")], cols=3,
+     extra_body=[msg(L(T("$(tlig)", "aqua", True))), msg(L(T("Dernier numéro : ", "gray"), '{text:"$(n)",color:"$(ncol)",bold:true}'))])
 NUMS = [btn('{text:"0",color:"green",bold:true}', 210, 40)] + [
     btn(f'{{text:"{n}",color:"{"red" if n in ROUGES else "dark_gray"}",bold:true}}', 210 + n, 40) for n in range(1, 37)]
 fn(f"{RO}/numeros", [f"function {NS}:prep", f"function {NS}:{RO}/numeros_m with storage {NS}:d"])
@@ -478,8 +487,10 @@ fn(f"{RO}/action", [
     f"execute if score #v ca.t matches 200 run return run function {NS}:{RO}/page",
     f"execute if score #v ca.t matches 250 run return run function {NS}:{RO}/numeros",
     f"execute if score #v ca.t matches 260 run {S} operation #v ca.t = @s ca.rlt",
+    f"execute if score #v ca.t matches 270 run return run function {NS}:rtab/pret",
     f"execute if score #v ca.t matches 201..246 run function {NS}:{RO}/jouer"])
 fn(f"{RO}/jouer", [
+    f"execute if score @s ca.tab matches 1.. if entity @e[type=minecraft:marker,tag=casino.rtab,distance=..24] run return run function {NS}:rtab/miser",
     f"{S} operation @s ca.rlt = #v ca.t",
     f"function {NS}:mise", f"function {NS}:miser",
     f"execute if score #ok ca.t matches 0 run return run function {NS}:{RO}/page",
@@ -524,6 +535,103 @@ fn(f"{RO}/page_fin", [f"function {NS}:prep", f"function {NS}:{RO}/page_fin_m wit
 fn(f"{RO}/page_fin_m", ["$" + dlg(L(T("Roulette", "red", True)),
                                   [L_SOLDE, msg(L(T("Numéro : ", "gray"), '{text:"$(n)",color:"$(ncol)",bold:true}')), L_RES],
                                   [btn(T("Rejouer le même pari", "gold", True), 260, 200), btn(T("Autre pari", "white"), 200, 100), B_CASINO], 3)])
+
+# ---------------------------------------------------------------------------- roulette à plusieurs (tables)
+# Marqueur de table : ca.tab = numéro, ca.et = 0 attente, 1 mises ouvertes (compte à rebours ca.cd en s), 2 la bille tourne ;
+# ca.rr = numéro du tour en cours. Joueur : ca.tab = table choisie (clic), ca.rr = tour où il a misé, ca.rpr = tour où il est prêt.
+CD = 20
+fn("rtab/clic", [f"execute if entity @s[tag=casino.rt{k}] on target run {S} set @s ca.tab {k}" for k in range(1, NTAB + 1)] + ["return 0"])
+fn("rtab/init", [f"execute if entity @s[tag=casino.rm{k}] run {S} set @s ca.tab {k}" for k in range(1, NTAB + 1)] +
+   [f"{S} set @s ca.et 0", f"{S} set @s ca.cd 0", f"{S} set @s ca.rr 0"])
+fn("rtab/a_passager", ["execute on passengers run return 1", "return 0"])
+fn("rtab/assis", ["execute on vehicle run return 1", "return 0"])
+# lire l'état de la table du joueur -> #et #cd #rr #nj (joueurs qui ont misé) #np (prêts)
+fn("rtab/lire", [f"{S} set #et ca.t -1", f"{S} set #cd ca.t 0", f"{S} set #rr ca.t -1", f"{S} operation #tk ca.t = @s ca.tab",
+                 f"execute as @e[type=minecraft:marker,tag=casino.rtab] if score @s ca.tab = #tk ca.t run function {NS}:rtab/lire_m"])
+fn("rtab/lire_m", [f"{S} operation #et ca.t = @s ca.et", f"{S} operation #cd ca.t = @s ca.cd", f"{S} operation #rr ca.t = @s ca.rr"])
+fn("rtab/ligne", [
+    'data modify storage casino:d tlig set value ""',
+    "execute unless score @s ca.tab matches 1.. run return 0",
+    f"function {NS}:rtab/lire",
+    f"execute store result storage {NS}:t tl.k int 1 run {S} get @s ca.tab",
+    f"execute store result storage {NS}:t tl.cd int 1 run {S} get #cd ca.t",
+    'data modify storage casino:t tl.m set value ""',
+    f'execute if score #et ca.t matches 1 if score @s ca.rr = #rr ca.t run data modify storage casino:t tl.m set value " · ta mise est posée"',
+    f"execute if score #et ca.t matches 0 run function {NS}:rtab/ligne0 with storage {NS}:t tl",
+    f"execute if score #et ca.t matches 1 run function {NS}:rtab/ligne1 with storage {NS}:t tl",
+    f"execute if score #et ca.t matches 2 run function {NS}:rtab/ligne2 with storage {NS}:t tl"])
+fn("rtab/ligne0", ['$data modify storage casino:d tlig set value "Table n° $(k) · la première mise lance la partie ($(cd) s pour rejoindre)"'.replace("$(cd)", str(CD))])
+fn("rtab/ligne1", ['$data modify storage casino:d tlig set value "Table n° $(k) · rien ne va plus dans $(cd) s$(m)"'])
+fn("rtab/ligne2", ['$data modify storage casino:d tlig set value "Table n° $(k) · la bille tourne..."'])
+# miser à une table
+fn("rtab/miser", [
+    f"function {NS}:rtab/lire",
+    f"execute if score #et ca.t matches 2 run data modify storage {NS}:d rt set value \"La bille tourne : attends le tour suivant.\"",
+    f"execute if score #et ca.t matches 2 run data modify storage {NS}:d rc set value \"red\"",
+    f"execute if score #et ca.t matches 2 run return run function {NS}:{RO}/page",
+    f"execute if score #et ca.t matches 1 if score @s ca.rr = #rr ca.t run data modify storage {NS}:d rt set value \"Ta mise est déjà posée pour ce tour.\"",
+    f"execute if score #et ca.t matches 1 if score @s ca.rr = #rr ca.t run data modify storage {NS}:d rc set value \"yellow\"",
+    f"execute if score #et ca.t matches 1 if score @s ca.rr = #rr ca.t run return run function {NS}:{RO}/page",
+    f"function {NS}:mise", f"function {NS}:miser",
+    f"execute if score #ok ca.t matches 0 run return run function {NS}:{RO}/page",
+    f"{S} operation @s ca.rlt = #v ca.t",
+    # première mise : la table ouvre un nouveau tour
+    f"execute if score #et ca.t matches 0 as @e[type=minecraft:marker,tag=casino.rtab] if score @s ca.tab = #tk ca.t at @s run function {NS}:rtab/ouvrir",
+    f"function {NS}:rtab/lire",
+    f"{S} operation @s ca.rr = #rr ca.t",
+    f"execute unless function {NS}:rtab/assis run function {NS}:rtab/asseoir",
+    'data modify storage casino:d rt set value "Mise posée ! Clique sur PRÊT quand tu as fini."', 'data modify storage casino:d rc set value "green"',
+    "playsound minecraft:block.chain.place master @a[distance=..10] ~ ~ ~ 0.6 1.4",
+    f"function {NS}:{RO}/page"])
+fn("rtab/asseoir", [f"execute if score @s ca.tab matches {k} run ride @s mount @e[type=minecraft:armor_stand,tag=casino.st{k},tag=!casino.occ,limit=1,sort=nearest]"
+                    for k in range(1, NTAB + 1)] + ["execute on vehicle run tag @s add casino.occ"])
+fn("rtab/ouvrir", [f"{S} add #rid ca.t 1", f"{S} operation @s ca.rr = #rid ca.t", f"{S} set @s ca.et 1", f"{S} set @s ca.cd {CD}",
+                   f"execute store result storage {NS}:t tk int 1 run {S} get @s ca.tab",
+                   f"function {NS}:rtab/annonce_m with storage {NS}:t",
+                   "playsound minecraft:block.note_block.bell master @a[distance=..20] ~ ~ ~ 1 1.2"])
+fn("rtab/annonce_m", ['$tellraw @a[distance=..20] [{text:"[Roulette] ",color:"red",bold:true},{text:"Une partie s’ouvre à la table n° $(tk) : ' + str(CD) + ' s pour miser. Asseyez-vous !",color:"gold"}]'])
+fn("rtab/pret", [f"function {NS}:rtab/lire",
+                 f"execute unless score #et ca.t matches 1 run return run function {NS}:{RO}/page",
+                 f"execute unless score @s ca.rr = #rr ca.t run return run function {NS}:{RO}/page",
+                 f"{S} operation @s ca.rpr = #rr ca.t",
+                 'data modify storage casino:d rt set value "Tu es prêt. La bille part quand tout le monde l’est."', 'data modify storage casino:d rc set value "green"',
+                 f"function {NS}:{RO}/page"])
+# chaque seconde, pour chaque table
+fn("rtab/seconde", [
+    f"execute unless score @s ca.tab matches 1.. run function {NS}:rtab/init",
+    f"{S} operation #rr ca.t = @s ca.rr", f"{S} operation #tk ca.t = @s ca.tab",
+    f"execute if score @s ca.et matches 1 run function {NS}:rtab/compte",
+    f"execute if score @s ca.et matches 2 run function {NS}:rtab/tourne"])
+fn("rtab/compte", [
+    f"{S} remove @s ca.cd 1",
+    f"{S} set #nj ca.t 0", f"{S} set #np ca.t 0",
+    f"execute as @a if score @s ca.tab = #tk ca.t if score @s ca.rr = #rr ca.t run {S} add #nj ca.t 1",
+    f"execute as @a if score @s ca.tab = #tk ca.t if score @s ca.rr = #rr ca.t if score @s ca.rpr = #rr ca.t run {S} add #np ca.t 1",
+    f"execute if score #nj ca.t matches 1.. if score #np ca.t = #nj ca.t if score @s ca.cd matches 4.. run {S} set @s ca.cd 3",
+    f"execute store result storage {NS}:t rb.cd int 1 run {S} get @s ca.cd",
+    f"execute store result storage {NS}:t rb.nj int 1 run {S} get #nj ca.t",
+    f"execute store result storage {NS}:t rb.np int 1 run {S} get #np ca.t",
+    f"function {NS}:rtab/barre with storage {NS}:t rb",
+    "execute if score @s ca.cd matches 1..3 run playsound minecraft:block.note_block.hat master @a[distance=..14] ~ ~ ~ 1 1.5",
+    f"execute if score @s ca.cd matches ..0 run function {NS}:rtab/lancer"])
+fn("rtab/barre", ['$title @a[distance=..14] actionbar [{text:"Roulette · rien ne va plus dans ",color:"gold"},{text:"$(cd) s",color:"yellow",bold:true},{text:"   ($(np)/$(nj) prêts)",color:"gray"}]'])
+fn("rtab/lancer", [
+    f"{S} set @s ca.et 2", f"{S} set @s ca.cd 4",
+    "execute store result score @s ca.rln run random value 0..36",
+    f"{S} operation #res ca.t = @s ca.rln",
+    'title @a[distance=..14] actionbar {text:"Rien ne va plus !",color:"red",bold:true}',
+    "playsound minecraft:entity.item.pickup master @a[distance=..14] ~ ~ ~ 1 0.6",
+    f"execute as @a if score @s ca.tab = #tk ca.t if score @s ca.rr = #rr ca.t run function {NS}:rtab/partir"])
+fn("rtab/partir", [f"{S} operation @s ca.rln = #res ca.t", f"{S} set @s ca.anim 44", f"{S} set @s ca.ja 2", f"{S} set @s ca.rr -1",
+                   "dialog clear @s", "title @s times 0 12 4"])
+fn("rtab/tourne", [
+    f"{S} remove @s ca.cd 1",
+    f"execute if score @s ca.cd matches 1.. run return 0",
+    f"{S} set @s ca.et 0",
+    f"{S} operation #n ca.t = @s ca.rln", f"function {NS}:{RO}/couleur",
+    f"execute store result storage {NS}:d n int 1 run {S} get #n ca.t",
+    f"function {NS}:rtab/resultat_m with storage {NS}:d"])
+fn("rtab/resultat_m", ['$tellraw @a[distance=..16] [{text:"[Roulette] ",color:"red",bold:true},{text:"Le ",color:"gray"},{text:"$(n)",color:"$(ncol)",bold:true},{text:" sort !",color:"gray"}]'])
 
 # ============================================================================ 3. blackjack (sabot infini, le croupier reste à 17, blackjack payé 3 pour 2)
 BJ = "bj"
@@ -790,6 +898,9 @@ GF += [f'execute if score @s ca.r1 matches 0 run data modify storage {NS}:d lab 
        f"function {NS}:{GR}/page"]
 fn(f"{GR}/fin", GF)
 
+# journal des Écus de Commerce : chaque mise et chaque gain annoncés sur c.a_cas
+exec(open(os.path.join(ICI, "..", "..", "metiers", "sources", "journal_ecus.py"), encoding="utf-8").read())
+print("journal des Écus :", miroir_ecus(ROOT, "c.a_cas"), "lignes")
 # ============================================================================ zip
 nf = 0
 ZIP = os.path.join(ICI, "..", "casino.zip")
@@ -801,4 +912,4 @@ with zipfile.ZipFile(ZIP, "w", zipfile.ZIP_DEFLATED) as z:
             zi.compress_type = zipfile.ZIP_DEFLATED
             z.writestr(zi, open(full, "rb").read())
             nf += 1
-print(f"datapack casino : {nf} fichiers -> casino.zip")
+print(f"datapack casino : {nf} fichiers -> casino.zip ; {NTUILES} tuiles ; version {VERSION} ; modules {MODS}")
