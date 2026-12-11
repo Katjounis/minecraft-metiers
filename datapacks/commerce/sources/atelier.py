@@ -53,13 +53,13 @@ MONSTRES = ["zombie", "husk", "drowned", "zombie_villager", "skeleton", "stray",
             "hoglin", "blaze", "ghast", "wither_skeleton", "parched"]
 wj(f"data/{NS}/tags/entity_type/atelier_monstres.json", {"values": [{"id": f"minecraft:{m}", "required": False} for m in MONSTRES]})
 
-w(A + "load.mcfunction", [f"function {NS}:carriere/load", f"function {NS}:tueur/load", f"function {NS}:capture/load", "scoreboard objectives add c.atid dummy", "scoreboard objectives add c.atsel dummy", f"{S} add #atn c.g 0",
+w(A + "load.mcfunction", [f"function {NS}:carriere/load", f"function {NS}:tueur/load", f"function {NS}:capture/load", f"function {NS}:seau/load", "scoreboard objectives add c.atid dummy", "scoreboard objectives add c.atsel dummy", f"{S} add #atn c.g 0",
                           f"scoreboard objectives add c.atl dummy", "scoreboard objectives add c.atx dummy", "scoreboard objectives add c.atz dummy", "scoreboard objectives add c.atd dummy", "scoreboard objectives add c.atdh dummy"] +
   [f"scoreboard objectives add c.au{k} minecraft.used:minecraft.{b}" for k, b, *_ in GADGETS])
 
 # ---------------------------------------------------------------- chaque tick : pose, puis objet tenu
 TK = [f"execute as @a[scores={{c.au{k}=1..}}] at @s run function {NS}:atelier/pose_{k}" for k, *_ in GADGETS]
-TK += [f"execute as @a run function {NS}:atelier/memo", f"function {NS}:capture/tick",
+TK += [f"execute as @a run function {NS}:atelier/memo", f"function {NS}:capture/tick", f"function {NS}:seau/tick",
        f"{S} add #at10 c.g 1", f"execute if score #at10 c.g matches 10.. run function {NS}:atelier/dix",
        # 08/12/2026 : débit de l'entonnoir (x2, x4, x8) : on remet son délai de transfert à 0
        f"{S} add #at4 c.g 1", f"execute if score #at4 c.g matches 4.. run {S} set #at4 c.g 0",
@@ -306,6 +306,11 @@ for k, b, nom, col, prix, ecl, desc in GADGETS:
     ACTS += list(REGL.get(k, (VIDE, VIDE)))
 ACTS += [f'{{label:{L(spr("lead"), T(" Capsule de capture", "green", True), T("  " + _k(CAP_PRIX), "gray"))},width:220,tooltip:{{text:"{CAP_DESC}\\nPrix : {CAP_PRIX_TXT}\\nClique pour l’acheter."}},action:{{type:"run_command",command:"trigger commerce set 8090"}}}}',
          VIDE, VIDE,
+         # 11/12/2026 : seaux infinis (seau.py), prix repris là-bas
+         f'{{label:{L(spr("water_bucket"), T(" Seau d’eau infini", "aqua", True), T("  25 k", "gray"))},width:220,tooltip:{{text:"Pose de l’eau autant que tu veux : il ne se vide jamais.\\nPrix : 25 000 Écus\\nClique pour l’acheter."}},action:{{type:"run_command",command:"trigger commerce set 8093"}}}}',
+         VIDE, VIDE,
+         f'{{label:{L(spr("lava_bucket"), T(" Seau de lave infini", "gold", True), T("  60 k", "gray"))},width:220,tooltip:{{text:"Pose de la lave autant que tu veux : il ne se vide jamais.\\nPrix : 60 000 Écus\\nClique pour l’acheter."}},action:{{type:"run_command",command:"trigger commerce set 8094"}}}}',
+         VIDE, VIDE,
          f'{{label:{L(spr("emerald"), T(" Revendre l’objet en main", "green"))},width:220,tooltip:{{text:"Prends en main un objet de l’Atelier (pas posé, ou cassé pour le récupérer), puis clique : prix rendu en entier, éclats, débit et améliorations du Tueur compris."}},action:{{type:"run_command",command:"trigger commerce set 8086"}}}}',
          f'{{label:{T("Panneaux", "white")},width:100,tooltip:{{text:"[Privé], [Guilde], [Vente], [SELL] : coffres privés, de guilde, magasins et coffres de vente."}},action:{{type:"run_command",command:"trigger commerce set 8010"}}}}',
          btn(T("Commerce", "white"), 1, 100)]
@@ -326,6 +331,7 @@ for k, b, nom, col, prix, ecl, desc in GADGETS:
     w(A + f"acheter_{k}.mcfunction", AC)
 ENT += [f"execute if score #v c.t matches 8070..8079 run return run function {NS}:tueur/entree",
         f"execute if score #v c.t matches 8090..8091 run return run function {NS}:capture/entree",
+        f"execute if score #v c.t matches 8093..8094 run return run function {NS}:seau/entree",
         # 08/12/2026 : était 8005, déjà pris par l'achat du gadget 5 (Tueur) : on achetait un tueur au lieu d'améliorer
         f"execute if score #v c.t matches 8085 run return run function {NS}:carriere/ameliorer",
         f"execute if score #v c.t matches 8086 run return run function {NS}:atelier/revendre",
@@ -343,10 +349,13 @@ exec(open(os.path.join(HERE, "carriere.py"), encoding="utf-8").read())
 w(A + "trop_tueurs.mcfunction", ["setblock ~ ~ ~ minecraft:air", GIVE[5], say(f"Tu as déjà {MAX_TUEURS} tueurs de monstres posés. Casse-en un pour poser celui-ci.", "red")])
 exec(open(os.path.join(HERE, "tueur.py"), encoding="utf-8").read())
 exec(open(os.path.join(HERE, "capture.py"), encoding="utf-8").read())
+exec(open(os.path.join(HERE, "seau.py"), encoding="utf-8").read())
 # 08/12/2026 : revente d'un objet de l'Atelier tenu en main, remboursé en entier (le Tueur avec ses améliorations)
 RVA = [f"execute if items entity @s weapon.mainhand {TENU[k]} run return run function {NS}:atelier/revendre_{k}" for k, *_ in GADGETS]
 RVA += [f'execute if items entity @s weapon.mainhand minecraft:carrot_on_a_stick[minecraft:custom_data~{{commerce_cap:{{plein:1b}}}}] run return run ' + say("Relâche d’abord la créature qui est dans la capsule.", "red"),
         f'execute if items entity @s weapon.mainhand minecraft:carrot_on_a_stick[minecraft:custom_data~{{commerce_cap:{{}}}}] run return run function {NS}:atelier/revendre_cap',
+        f'execute if items entity @s weapon.mainhand {SEAU_SEL[1]} run return run function {NS}:atelier/revendre_seau1',
+        f'execute if items entity @s weapon.mainhand {SEAU_SEL[2]} run return run function {NS}:atelier/revendre_seau2',
         say("Prends en main un objet de l’Atelier (pas posé), puis clique sur Revendre.", "red"),
         "playsound minecraft:entity.villager.no master @s ~ ~ ~ 0.8 1"]
 w(A + "revendre.mcfunction", RVA)
@@ -372,6 +381,8 @@ for k, b, nom, col, prix, ecl, desc in GADGETS:
                       f"execute if score @s c.tk{n} matches {L_} run {S} add #re c.t {sum(ecls[1:L_ + 1])}"]
     w(A + f"revendre_{k}.mcfunction", R + FIN_RV)
 w(A + "revendre_cap.mcfunction", [f"{S} set #rb c.t {CAP_PRIX}", f"{S} set #re c.t 0"] + FIN_RV)
+for _k in SEAUX:
+    w(A + f"revendre_seau{_k}.mcfunction", [f"{S} set #rb c.t {SEAUX[_k][4]}", f"{S} set #re c.t 0"] + FIN_RV)
 
 # ---------------------------------------------------------------- les panneaux (8010)
 PAN = [("[Privé]", "green", "Sur un coffre, un coffre piégé ou un tonneau : toi seul peux l’ouvrir (et seulement si personne d’autre n’est à moins de 8 blocs). S’il est cassé ou explose, il revient avec son contenu."),
