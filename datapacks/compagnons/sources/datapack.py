@@ -251,7 +251,9 @@ w(F + "seconde.mcfunction", [
     f"execute as @e[type=minecraft:parrot,tag=cp.c] unless score @s cp.own matches 1.. run function {NS}:c/reprendre",
     f"execute as @e[tag=cp.c] run function {NS}:c/valide",
     f"execute as @e[tag=cp.vis] run function {NS}:c/vis_valide",
-    f"execute as @e[tag=cp.renfort] run function {NS}:c/renfort"])
+    f"execute as @e[tag=cp.renfort] run function {NS}:c/renfort",
+    # 11/12/2026 : chasse aux creepers lancée ici pour tout golem compagnon sorti (avant : depuis ses capacités seulement)
+    f"execute as @e[type=minecraft:iron_golem,tag=cp.golem] at @s if entity @e[type=minecraft:creeper,distance=..16] run function {NS}:c/golem_creeper"])
 
 # =====================================================================
 # JOUEUR (chaque seconde)
@@ -431,8 +433,6 @@ CAP[5] = [  # allay
 CAP[6] = [  # golem
     f"{S} operation #L cp.t = @a[tag=cp.moi,limit=1] cp.l6",
     f"{L(6, 5)} as @a[tag=cp.moi,distance=..10] run attribute @s minecraft:armor modifier add compagnons:garde 4 add_value",
-    # 10/12/2026 : il chasse les creepers (un golem de fer normal les ignore)
-    f"execute if entity @e[type=minecraft:creeper,distance=..16] run function {NS}:c/golem_creeper",
     "scoreboard players set #8 cp.t 8", f"{S} operation #m cp.t = #s cp.tk", f"{S} operation #m cp.t %= #8 cp.t",
     f"{L(6, 10)} if score #m cp.t matches 0 if entity @e[type=#{NS}:hostiles,distance=..4] run function {NS}:c/seisme",
     f"{L(6, 20)} run effect give @s minecraft:resistance 2 1 true",
