@@ -11,7 +11,7 @@
 PA = F + "parcelle/"
 DIM = f"{NS}:parcelles"
 PAS = 288                      # 16 chunks de parcelle + 2 d'allée
-PRIX_PARCELLE = 2000000       # 11/12/2026 : entrée accessible, ce sont les chunks qui montent en flèche
+PRIX_PARCELLE = 1000000       # 11/12/2026 : entrée accessible, ce sont les chunks qui montent en flèche
 # prix d'un chunk, n = chunks déjà débloqués : 250 000 + 40 000 n + 1 500 n² (crescendo : 0,3 M, puis 0,8 M au 10e, 6 M au 50e,
 # 19 M au 100e, 108 M au dernier)
 CH_BASE, CH_PAS, CH_CARRE = 250000, 40000, 1500
@@ -19,7 +19,7 @@ def ptxt(n):
     return f"{n:,}".replace(",", " ")
 wj(f"data/{NS}/dimension/parcelles.json", {"type": "minecraft:overworld", "generator": {"type": "minecraft:flat", "settings": {
     "biome": "minecraft:the_void", "features": False, "lakes": False, "layers": [], "structure_overrides": []}}})
-OBJ_P = ["c.plot", "c.pcn", "c.prx", "c.pry", "c.prz", "c.prd"] + [f"c.pr{i}" for i in range(16)]
+OBJ_P = ["c.plot", "c.pcn", "c.pacc", "c.prx", "c.pry", "c.prz", "c.prd"] + [f"c.pr{i}" for i in range(16)]
 w(PA + "load.mcfunction", [f"scoreboard objectives add {o} dummy" for o in OBJ_P] +
   [f"scoreboard players set #p{i} c.g {2 ** i}" for i in range(16)] +
   ["scoreboard players set #2 c.g 2", "scoreboard players set #288 c.g 288", "scoreboard players set #16 c.g 16", "scoreboard players set #8 c.g 8", "scoreboard players add #nplot c.g 0"])
@@ -102,7 +102,54 @@ w(PA + "aller.mcfunction", [
     "playsound minecraft:entity.enderman.teleport master @s ~ ~ ~ 0.8 1"])
 w(PA + "sol_centre.mcfunction", ["tag @s remove commerce.psol", "scoreboard players operation #q c.t = @s c.plot",
                                  "scoreboard players set #lx c.t 8", "scoreboard players set #lz c.t 8",
-                                 f"function {NS}:parcelle/chunk_xz", f"function {NS}:parcelle/sol with storage {NS}:pa"])
+                                 f"function {NS}:parcelle/chunk_xz", f"function {NS}:parcelle/sol with storage {NS}:pa",
+                                 f"execute unless score @s c.pacc matches 1 run function {NS}:parcelle/accueil with storage {NS}:pa",
+                                 "scoreboard players set @s c.pacc 1"])
+# Pavillon d'accueil, posé une fois sur le chunk central (coin du chunk en ~ ~ ~, sol d'herbe à la couche 63) :
+# allées en croix, kiosque en bois sombre et pierre, toit à deux étages, lanternes, bancs, massifs de fleurs et azalées.
+w(PA + "accueil.mcfunction", f"$execute in {DIM} positioned $(x) 63 $(z) run function {NS}:parcelle/accueil_b")
+AC = []
+def f_(x1, y1, z1, x2, y2, z2, b, extra=""):
+    AC.append(f"fill ~{x1} ~{y1} ~{z1} ~{x2} ~{y2} ~{z2} {b}{extra}")
+def s_(x, y, z, b):
+    AC.append(f"setblock ~{x} ~{y} ~{z} {b}")
+# allées en croix (2 de large) et dallage du kiosque
+f_(0, 0, 7, 15, 0, 8, "minecraft:dirt_path"); f_(7, 0, 0, 8, 0, 15, "minecraft:dirt_path")
+f_(4, 0, 4, 11, 0, 11, "minecraft:stone_bricks"); f_(5, 0, 5, 10, 0, 10, "minecraft:polished_andesite")
+f_(7, 0, 7, 8, 0, 8, "minecraft:chiseled_stone_bricks")
+f_(4, 1, 4, 11, 8, 11, "minecraft:air")
+# piliers en rondins de chêne sombre et murets
+for x, z in ((4, 4), (11, 4), (4, 11), (11, 11)):
+    f_(x, 1, z, x, 4, z, "minecraft:stripped_dark_oak_log")
+for (x1, z1, x2, z2) in ((5, 4, 6, 4), (9, 4, 10, 4), (5, 11, 6, 11), (9, 11, 10, 11), (4, 5, 4, 6), (4, 9, 4, 10), (11, 5, 11, 6), (11, 9, 11, 10)):
+    f_(x1, 1, z1, x2, 1, z2, "minecraft:dark_oak_fence")
+# toit : avancée en dalles, deux étages, faîte
+f_(3, 5, 3, 12, 5, 12, "minecraft:dark_oak_slab[type=bottom]"); f_(4, 5, 4, 11, 5, 11, "minecraft:dark_oak_planks")
+f_(5, 6, 5, 10, 6, 10, "minecraft:spruce_slab[type=bottom]"); f_(6, 6, 6, 9, 6, 9, "minecraft:spruce_planks")
+f_(7, 7, 7, 8, 7, 8, "minecraft:dark_oak_slab[type=bottom]")
+s_(7, 4, 7, "minecraft:lantern[hanging=true]"); s_(8, 4, 8, "minecraft:lantern[hanging=true]")
+for x, z in ((4, 4), (11, 4), (4, 11), (11, 11)):
+    s_(x, 6, z, "minecraft:lantern")
+# bancs
+f_(5, 1, 6, 5, 1, 9, "minecraft:spruce_stairs[facing=west]"); f_(10, 1, 6, 10, 1, 9, "minecraft:spruce_stairs[facing=east]")
+s_(5, 1, 7, "minecraft:air"); s_(5, 1, 8, "minecraft:air"); s_(10, 1, 7, "minecraft:air"); s_(10, 1, 8, "minecraft:air")
+f_(5, 1, 7, 5, 1, 8, "minecraft:potted_azalea_bush"); f_(10, 1, 7, 10, 1, 8, "minecraft:potted_flowering_azalea_bush")
+# réverbères au bout des allées
+for x, z in ((7, 0), (8, 15), (0, 8), (15, 7)):
+    f_(x, 1, z, x, 2, z, "minecraft:dark_oak_fence"); s_(x, 3, z, "minecraft:lantern")
+# massifs de fleurs et azalées dans les quatre coins
+FL = ["minecraft:poppy", "minecraft:cornflower", "minecraft:allium", "minecraft:oxeye_daisy", "minecraft:azure_bluet",
+      "minecraft:lily_of_the_valley", "minecraft:orange_tulip", "minecraft:pink_tulip"]
+k = 0
+for cx, cz in ((1, 1), (13, 1), (1, 13), (13, 13)):
+    s_(cx + 1, 1, cz + 1, "minecraft:flowering_azalea")
+    for dx, dz in ((0, 0), (2, 0), (0, 2), (1, 0), (0, 1), (2, 1), (1, 2), (2, 2)):
+        if (dx, dz) == (1, 1): continue
+        s_(cx + dx, 1, cz + dz, FL[k % len(FL)]); k += 1
+for x, z in ((3, 7), (3, 8), (12, 7), (12, 8), (7, 3), (8, 3), (7, 12), (8, 12)):
+    s_(x, 0, z, "minecraft:moss_block"); s_(x, 1, z, "minecraft:pink_petals[flower_amount=4]")
+AC += ["particle minecraft:happy_villager ~8 ~2 ~8 4 1 4 0 60", "playsound minecraft:block.amethyst_block.chime master @a[distance=..32] ~8 ~1 ~8 1 0.8"]
+w(PA + "accueil_b.mcfunction", AC)
 w(PA + "aller_m.mcfunction", f"$execute in {DIM} run tp @s $(cx) 64 $(cz)")
 w(PA + "sauver.mcfunction", [
     "execute store result score @s c.prx run data get entity @s Pos[0] 10", "execute store result score @s c.pry run data get entity @s Pos[1] 10",
