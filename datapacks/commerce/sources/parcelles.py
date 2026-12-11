@@ -11,8 +11,10 @@
 PA = F + "parcelle/"
 DIM = f"{NS}:parcelles"
 PAS = 288                      # 16 chunks de parcelle + 2 d'allée
-PRIX_PARCELLE = 20000000      # 11/12/2026 : relevé (5 M avant)
-CH_BASE, CH_PAS = 1000000, 100000   # prix d'un chunk : 1 000 000 + 100 000 par chunk déjà débloqué (≈ 3,5 milliards pour les 256)
+PRIX_PARCELLE = 2000000       # 11/12/2026 : entrée accessible, ce sont les chunks qui montent en flèche
+# prix d'un chunk, n = chunks déjà débloqués : 250 000 + 40 000 n + 1 500 n² (crescendo : 0,3 M, puis 0,8 M au 10e, 6 M au 50e,
+# 19 M au 100e, 108 M au dernier)
+CH_BASE, CH_PAS, CH_CARRE = 250000, 40000, 1500
 def ptxt(n):
     return f"{n:,}".replace(",", " ")
 wj(f"data/{NS}/dimension/parcelles.json", {"type": "minecraft:overworld", "generator": {"type": "minecraft:flat", "settings": {
@@ -119,8 +121,11 @@ w(PA + "rentrer.mcfunction", [
     "playsound minecraft:entity.enderman.teleport master @s ~ ~ ~ 0.8 1"])
 w(PA + "rentrer_m.mcfunction", "$execute in $(rd) run tp @s $(rx) $(ry) $(rz)")
 # prix du prochain chunk -> #px
-w(PA + "prix.mcfunction", ["scoreboard players operation #px c.t = @s c.pcn", f"scoreboard players set #k c.t {CH_PAS}",
-                            "scoreboard players operation #px c.t *= #k c.t", f"scoreboard players add #px c.t {CH_BASE}"])
+w(PA + "prix.mcfunction", ["scoreboard players operation #n2 c.t = @s c.pcn", "scoreboard players operation #n2 c.t *= @s c.pcn",
+                            f"scoreboard players set #k c.t {CH_CARRE}", "scoreboard players operation #n2 c.t *= #k c.t",
+                            "scoreboard players operation #px c.t = @s c.pcn", f"scoreboard players set #k c.t {CH_PAS}",
+                            "scoreboard players operation #px c.t *= #k c.t", f"scoreboard players add #px c.t {CH_BASE}",
+                            "scoreboard players operation #px c.t += #n2 c.t"])
 w(PA + "acheter_chunk.mcfunction", [
     f"execute unless dimension {DIM} run return run " + say("Va sur ta parcelle (« Aller à ma parcelle ») et place-toi dans le chunk à débloquer.", "red"),
     f"function {NS}:parcelle/situer",
@@ -145,7 +150,7 @@ w(PA + "page.mcfunction", SOLDE(f"{NS}:pp") + [
     f"execute unless score @s c.plot matches 1.. run return run function {NS}:parcelle/page_achat with storage {NS}:pp",
     f"function {NS}:parcelle/page_d with storage {NS}:pp"])
 INTRO = ("Une dimension vide, rien qu’à nous : 64 parcelles géantes de 16 x 16 chunks, tous voisins. Ta parcelle coûte "
-         f"{ptxt(PRIX_PARCELLE)} Écus avec son chunk central, puis chaque chunk se débloque à part ({ptxt(CH_BASE)} Écus, +{ptxt(CH_PAS)} par chunk déjà pris). "
+         f"{ptxt(PRIX_PARCELLE)} Écus avec son chunk central, puis chaque chunk se débloque à part, de plus en plus cher (290 000 Écus le 2e, 800 000 le 10e, 6 M le 50e, 19 M le 100e). "
          "Tu n’es en survie que sur tes chunks : ailleurs tu visites en aventure, sans rien casser ni poser.")
 w(PA + "page_achat.mcfunction", "$" + dlg(T("Parcelles", "dark_green", True),
     [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\\\n" + INTRO, "gray"))}}}'],
