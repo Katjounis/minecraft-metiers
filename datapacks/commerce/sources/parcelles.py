@@ -11,8 +11,8 @@
 PA = F + "parcelle/"
 DIM = f"{NS}:parcelles"
 PAS = 288                      # 16 chunks de parcelle + 2 d'allée
-PRIX_PARCELLE = 5000000
-CH_BASE, CH_PAS = 300000, 20000   # prix d'un chunk : 300 000 + 20 000 par chunk déjà débloqué
+PRIX_PARCELLE = 20000000      # 11/12/2026 : relevé (5 M avant)
+CH_BASE, CH_PAS = 1000000, 100000   # prix d'un chunk : 1 000 000 + 100 000 par chunk déjà débloqué (≈ 3,5 milliards pour les 256)
 def ptxt(n):
     return f"{n:,}".replace(",", " ")
 wj(f"data/{NS}/dimension/parcelles.json", {"type": "minecraft:overworld", "generator": {"type": "minecraft:flat", "settings": {
