@@ -169,12 +169,12 @@ INTRO = ("Une dimension vide, rien qu’à nous : 64 parcelles géantes de 16 x 
          "Tu n’es en survie que sur tes chunks : ailleurs tu visites en aventure, sans rien casser ni poser.")
 w(PA + "page_achat.mcfunction", "$" + dlg(T("Parcelles", "dark_green", True),
     [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\\\n" + INTRO, "gray"))}}}'],
-    [btn(T(f"Acheter ma parcelle ({PRIX_PARCELLE // 1000000} M)", "green", True), 8301, 310), btn(T("Atelier", "white"), 8000, 150), btn(T("Rentrer", "white"), 8304, 150)], cols=2))
+    [btn(T(f"Acheter ma parcelle ({PRIX_PARCELLE // 1000000} M)", "green", True), 8301, 310), btn(T("Retour", "white"), 23, 150), btn(T("Rentrer", "white"), 8304, 150)], cols=2))
 w(PA + "page_d.mcfunction", "$" + dlg(T("Ma parcelle", "dark_green", True),
     [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\\\nParcelle n° $(q) · $(n) chunks sur 256. Pour débloquer un chunk, tiens-toi dedans (F3 + G montre les bords) et clique sur Débloquer.", "gray"))}}}'],
     [btn(T("Aller à ma parcelle", "green", True), 8302, 150), btn(T("Rentrer", "white"), 8304, 150),
      btn(L(T("Débloquer ce chunk", "gold", True), T("  $(px) Écus", "gray")), 8303, 310, "Débloque le chunk où tu te tiens, dans ta parcelle."),
-     btn(T("Atelier", "white"), 8000, 150), btn(T("Actualiser", "gray"), 8300, 150)], cols=2))
+     btn(T("Retour", "white"), 23, 150), btn(T("Actualiser", "gray"), 8300, 150)], cols=2))
 w(PA + "entree.mcfunction", [f"execute if score #v c.t matches 8300 run return run function {NS}:parcelle/page",
                              f"execute if score #v c.t matches 8301 run return run function {NS}:parcelle/acheter_parcelle",
                              f"execute if score #v c.t matches 8302 run return run function {NS}:parcelle/aller",

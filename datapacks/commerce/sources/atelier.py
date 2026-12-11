@@ -313,10 +313,7 @@ ACTS += [f'{{label:{L(spr("lead"), T(" Capsule de capture", "green", True), T(" 
          VIDE, VIDE,
          f'{{label:{L(spr("emerald"), T(" Revendre l’objet en main", "green"))},width:220,tooltip:{{text:"Prends en main un objet de l’Atelier (pas posé, ou cassé pour le récupérer), puis clique : prix rendu en entier, éclats, débit et améliorations du Tueur compris."}},action:{{type:"run_command",command:"trigger commerce set 8086"}}}}',
          f'{{label:{T("Panneaux", "white")},width:100,tooltip:{{text:"[Privé], [Guilde], [Vente], [SELL] : coffres privés, de guilde, magasins et coffres de vente."}},action:{{type:"run_command",command:"trigger commerce set 8010"}}}}',
-         btn(T("Commerce", "white"), 1, 100),
-         f'{{label:{L(spr("enchanted_book"), T(" Forge d’enchantements", "light_purple", True))},width:220,tooltip:{{text:"Monte tes enchantements au-delà du maximum du jeu (Tranchant X, Fortune VI...)."}},action:{{type:"run_command",command:"trigger commerce set 8200"}}}}',
-         f'{{label:{T("Invocations", "red", True)},width:100,tooltip:{{text:"Réveille un boss quand tu veux."}},action:{{type:"run_command",command:"trigger commerce set 8250"}}}}',
-         f'{{label:{T("Parcelles", "dark_green", True)},width:100,tooltip:{{text:"Ta parcelle géante dans une dimension vide, chunk par chunk."}},action:{{type:"run_command",command:"trigger commerce set 8300"}}}}']
+         btn(T("Commerce", "white"), 1, 100)]
 w(A + "page.mcfunction", SOLDE(f"{NS}:at") + ["playsound minecraft:item.book.page_turn player @s ~ ~ ~ 0.7 1", f"function {NS}:atelier/page_d with storage {NS}:at"])
 w(A + "page_d.mcfunction", "$" + dlg(T("Atelier", "gold", True),
     [f'{{type:"minecraft:plain_message",width:440,contents:{L(SOLDE_TXT, T("\\nClique sur un objet pour l’acheter (prix et détails au survol). Pour Filtre, Débit et Améliorer, regarde d’abord ton objet posé, à 6 blocs au plus. Cassé, un objet te revient avec ses réglages.", "gray"))}}}'],

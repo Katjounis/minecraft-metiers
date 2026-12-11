@@ -34,7 +34,7 @@ for k, (eid, nom, vmax, cap, base) in enumerate(ENCH, 1):
     E += [f"execute if score #lv c.t matches {L - 1} run " + say(f"Forgé : {nom} {ROM[L]} ({ptxt(p)} Écus).", "light_purple") for L, p in prix.items()]
     E += [f"function {NS}:luxe/forge"]
     w(LX + f"e_{k}.mcfunction", E)
-ACT += [btn(T("Atelier", "white"), 8000, 150), btn(T("Invocations", "red"), 8250, 150)]
+ACT += [btn(T("Retour", "white"), 23, 150), btn(T("Invocations", "red"), 8250, 150)]
 w(LX + "forge.mcfunction", SOLDE(f"{NS}:lx") + [f"function {NS}:luxe/forge_d with storage {NS}:lx"])
 w(LX + "forge_d.mcfunction", "$" + dlg(T("Forge d’enchantements", "light_purple", True),
     [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\\\nPrends l’objet en main, puis clique : +1 niveau au-delà du maximum du jeu. Il faut déjà avoir le maximum normal (table, enclume). Prix au survol, il double à chaque niveau.", "gray"))}}}'],
@@ -65,7 +65,7 @@ for k, (sid, nom, col) in enumerate(SAUV, 11):
         f'execute store success score #ok c.t at @s run function boss:sauvage {{id:"{sid}"}}',
         "execute if score #ok c.t matches 0 run return run " + say("Pas de place pour le faire apparaître ici, essaie ailleurs.", "red"),
         f"scoreboard players remove @s c.ecus {SAUV_PRIX}", f"scoreboard players add @s c.ta {SAUV_PRIX}"])
-IA += [btn(T("Atelier", "white"), 8000, 150), btn(T("Forge d’enchantements", "light_purple"), 8200, 150)]
+IA += [btn(T("Retour", "white"), 23, 150), btn(T("Forge d’enchantements", "light_purple"), 8200, 150)]
 w(LX + "invoc.mcfunction", SOLDE(f"{NS}:lx") + [f"function {NS}:luxe/invoc_d with storage {NS}:lx"])
 w(LX + "invoc_d.mcfunction", "$" + dlg(T("Invocations", "red", True),
     [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\\\nRéveille un boss quand tu veux, avec ses récompenses habituelles. Arènes : tout le serveur est prévenu. Sauvages : il apparaît près de toi. Tu ne paies que s’il sort vraiment.", "gray"))}}}'],
