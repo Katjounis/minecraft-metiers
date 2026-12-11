@@ -69,7 +69,7 @@ LIVRE_ONGLETS_PAR = {"ind_accueil": LIVRE_ONGLETS_IND, "ind_machines": LIVRE_ONG
 # rangement des icônes par page : (ligne, cases de la page gauche, cases de la page droite), rien sur la reliure
 LIVRE_DISPO = {
     "metiers": [(5, [1, 2, 3], [4, 5, 6]), (11, [7, 8], [9, 10]), (17, [11, 12, 13], [14, 15, 16])],
-    "serveur": [(5, [1, 2], [3, 4]), (11, [5, 6], [7, 8])],   # 28/11/2026 : Industrie dans le livre (7e case)
+    "serveur": [(5, [1, 2], [3, 4]), (11, [5, 6], [7, 8]), (17, [], [9])],   # 28/11/2026 : Industrie dans le livre (7e case)
     "ind_accueil": [(5, [1, 2], [3, 4]), (11, [5, 6], [7, 8]), (17, [9, 10], [11, 12])],
     "ind_machines": [(5, [1, 2, 3], [4, 5, 6]), (10, [7, 8, 9], [10, 11, 12]), (15, [13, 14, 15], [16, 17])],
     "commerce": [(5, [1, 2], [3, 4]), (11, [5], [6])],
@@ -240,9 +240,10 @@ _SC = [("item/iron_pickaxe", "Métiers", "gold", "niveaux, arbres"), ("item/emer
        ("item/lead", "Compagnons", "#C878FF", "ils te suivent"), ("item/bone", "Bestiaire", "#D03030", "monstres, primes"),
        ("item/name_tag", "Mon profil", "yellow", "ton parcours"), ("item/book", "Guide", "white", "bien démarrer"),
        ("block/furnace_front_on", "Atelier", "#F7C843", "des objets utiles"),
-       ("block/grass_block_side", "Parcelles", "#3FA34D", "ton terrain")]   # 11/12/2026 : Parcelles à côté de l'Atelier   # 06/12/2026 : Atelier à la place d'Industrie
-panneau("serveur", 400, 136, _MIXS, [{"x": 80 + (i % 3) * 120, "ligne": 5 if i < 3 else 11, "icone": ic, "nom": nm, "couleur": col,
-                                       "info": inf, "cadre": "goal" if i < 4 else "task"} for i, (ic, nm, col, inf) in enumerate(_SC)])
+       ("block/grass_block_side", "Parcelles", "#3FA34D", "ton terrain"),
+       ("item/gold_nugget", "Casino", "#B040D0", "faites vos jeux")]   # 11/12/2026 : Casino seul en bas de la page droite   # 11/12/2026 : Parcelles à côté de l'Atelier   # 06/12/2026 : Atelier à la place d'Industrie
+panneau("serveur", 400, 190, _MIXS, [{"x": 80 + (i % 3) * 120, "ligne": 5 if i < 3 else 11, "icone": ic, "nom": nm, "couleur": col,
+                                       "info": inf, "cadre": "challenge" if i == 8 else ("goal" if i < 4 else "task")} for i, (ic, nm, col, inf) in enumerate(_SC)])
 
 _MIXK = ("oak_log", [("moss_block", 3), ("podzol_top", 1), ("rooted_dirt", 1), ("mossy_cobblestone", 1)])
 _KC = [("item/bone", "Loup"), ("item/cod", "Chat"), ("item/feather", "Perroquet"), ("item/snowball", "Bonhomme de neige"),

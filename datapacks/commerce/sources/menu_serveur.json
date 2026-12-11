@@ -16,7 +16,7 @@
    "width": 410,
    "contents": [
     {
-     "text": "",
+     "text": "",
      "font": "metiers:arbre",
      "color": "white",
      "shadow_color": 0
@@ -215,6 +215,31 @@
        },
        {
         "text": "Ta parcelle géante dans une dimension à part, chunk par chunk.",
+        "color": "gray",
+        "bold": false
+       }
+      ]
+     }
+    },
+    {
+     "text": "",
+     "font": "metiers:arbre",
+     "color": "white",
+     "shadow_color": 0,
+     "click_event": {
+      "action": "run_command",
+      "command": "trigger casino set 1"
+     },
+     "hover_event": {
+      "action": "show_text",
+      "value": [
+       {
+        "text": "Casino\n",
+        "color": "#B040D0",
+        "bold": true
+       },
+       {
+        "text": "Machines à sous, roulette, blackjack, dés, grattage : faites vos jeux.",
         "color": "gray",
         "bold": false
        }
@@ -675,6 +700,90 @@
     },
     {
      "text": "",
+     "font": "metiers:arbre",
+     "color": "white",
+     "shadow_color": 0
+    },
+    {
+     "text": "\n",
+     "font": "minecraft:default"
+    },
+    {
+     "text": "",
+     "font": "metiers:arbre",
+     "color": "white",
+     "shadow_color": 0
+    },
+    {
+     "text": "\n",
+     "font": "minecraft:default"
+    },
+    {
+     "text": "",
+     "font": "metiers:arbre",
+     "color": "white",
+     "shadow_color": 0
+    },
+    {
+     "text": "\n",
+     "font": "minecraft:default"
+    },
+    {
+     "text": "",
+     "font": "metiers:arbre",
+     "color": "white",
+     "shadow_color": 0
+    },
+    {
+     "text": "\n",
+     "font": "minecraft:default"
+    },
+    {
+     "text": "",
+     "font": "metiers:arbre",
+     "color": "white",
+     "shadow_color": 0
+    },
+    {
+     "text": "\n",
+     "font": "minecraft:default"
+    },
+    {
+     "text": "",
+     "font": "metiers:arbre",
+     "color": "white",
+     "shadow_color": 0
+    },
+    {
+     "text": "Casino",
+     "color": "#722987",
+     "font": "minecraft:default",
+     "shadow_color": 0
+    },
+    {
+     "text": "",
+     "font": "metiers:arbre",
+     "color": "white",
+     "shadow_color": 0
+    },
+    {
+     "text": "\n",
+     "font": "minecraft:default"
+    },
+    {
+     "text": "",
+     "font": "metiers:arbre",
+     "color": "white",
+     "shadow_color": 0
+    },
+    {
+     "text": "faites vos jeux",
+     "color": "#6B5640",
+     "font": "minecraft:default",
+     "shadow_color": 0
+    },
+    {
+     "text": "",
      "font": "metiers:arbre",
      "color": "white",
      "shadow_color": 0
