@@ -119,13 +119,21 @@ def ecrire(M, root, ns, fn, dim, data_version):
     tuiles = []          # (k, i, j, x0, z0, ylo, yhi, nom ou None)
     empreinte = zlib.crc32(b"casino")
     dec_par = {}
+    # 12/12/2026 : l'eau est posée à part, en dernier, quand toute la ville est en place (sinon elle coule dans les tuiles
+    # pas encore posées et déborde sur les sols)
+    eau_ids = np.array([k for k, b in enumerate(M.pal) if b and b.split("[")[0] in ("minecraft:water", "minecraft:bubble_column")], dtype=np.uint16)
+    eaux = []
     for (x, z, cmd) in M.DEC:
         i = min(max((int(x) - monde.X0) // TUILE, 0), (sx - 1) // TUILE)
         j = min(max((int(z) - monde.Z0) // TUILE, 0), (sz - 1) // TUILE)
         dec_par.setdefault((i, j), []).append(cmd)
     for i in range((sx + TUILE - 1) // TUILE):
         for j in range((sz + TUILE - 1) // TUILE):
-            bloc = g[i * TUILE:(i + 1) * TUILE, :, j * TUILE:(j + 1) * TUILE]
+            bloc_tout = g[i * TUILE:(i + 1) * TUILE, :, j * TUILE:(j + 1) * TUILE]
+            m_eau = np.isin(bloc_tout, eau_ids)
+            bloc = np.where(m_eau, 0, bloc_tout).astype(np.uint16)
+            if m_eau.any():
+                eaux.append((i, j, np.where(m_eau, bloc_tout, 0).astype(np.uint16)))
             nz = np.nonzero(bloc)
             dec = dec_par.get((i, j), [])
             if len(nz[0]) == 0 and not dec:
@@ -148,12 +156,28 @@ def ecrire(M, root, ns, fn, dim, data_version):
             for c in dec:
                 empreinte = zlib.crc32(c.encode("utf-8"), empreinte)
             tuiles.append((len(tuiles), i, j, x0, z0, ylo, yhi, nom, dec))
+    for i, j, bloc in eaux:
+        nz = np.nonzero(bloc)
+        ylo_i, yhi_i = int(nz[1].min()), int(nz[1].max())
+        uniq, inv = np.unique(bloc[nz], return_inverse=True)
+        palette = [M.pal[int(u)] for u in uniq]
+        pos = np.stack([nz[0], nz[1] - ylo_i, nz[2]], axis=1).astype(np.int32)
+        data = structure_nbt((bloc.shape[0], yhi_i - ylo_i + 1, bloc.shape[2]), palette, pos, inv.astype(np.int32), data_version)
+        nom = f"eau_{i}_{j}"
+        open(os.path.join(dossier, nom + ".nbt"), "wb").write(data)
+        empreinte = zlib.crc32(data, empreinte)
+        tuiles.append((len(tuiles), i, j, monde.X0 + i * TUILE, monde.Z0 + j * TUILE, monde.Y0 + ylo_i, monde.Y0 + yhi_i, nom, "eau"))
     version = (empreinte & 0x3FFFFFFF) + 1
     n = len(tuiles)
     S = "scoreboard players"
     for k, i, j, x0, z0, ylo, yhi, nom, dec in tuiles:
         x1, z1 = x0 + TUILE - 1, z0 + TUILE - 1
         fn(f"ville/fl/{k}", [f"forceload add {x0} {z0} {x1} {z1}"])
+        if dec == "eau":
+            fn(f"ville/t/{k}", [f"forceload add {x0} {z0} {x1} {z1}", f"place template {ns}:{nom} {x0} {ylo} {z0}",
+                                f"forceload remove {x0} {z0} {x1} {z1}"])
+            fn(f"ville/ok/{k}", [f"execute if loaded {x0} {monde.Y0} {z0} if loaded {x1} {monde.Y0} {z1} run {S} set #vok ca.t 1"])
+            continue
         T = [f"forceload add {x0} {z0} {x1} {z1}",
              f"kill @e[tag=casino.e,x={x0},y={monde.Y0},z={z0},dx={TUILE - 1},dy={monde.Y1 - monde.Y0},dz={TUILE - 1}]"]
         for y in range(monde.Y0, monde.Y1 + 1, 32):

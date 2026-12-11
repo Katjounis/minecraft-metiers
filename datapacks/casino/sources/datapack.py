@@ -87,23 +87,17 @@ wj("pack.mcmeta", {"pack": {"description": "Casino : machines à sous, roulette,
 wj("data/minecraft/tags/function/load.json", {"values": [f"{NS}:load"]})
 wj("data/minecraft/tags/function/tick.json", {"values": [f"{NS}:tick"]})
 LIT = {"can_set_spawn": "never", "can_sleep": "never", "error_message": {"text": "On ne dort pas au casino."}}
-wj(f"data/{NS}/dimension_type/salle.json", {
-    "ambient_light": 0.35,
-    "attributes": {"minecraft:gameplay/bed_rule": LIT, "minecraft:gameplay/straw_bed_rule": LIT,
-                   "minecraft:gameplay/respawn_anchor_works": False, "minecraft:gameplay/can_start_raid": False},
-    "coordinate_scale": 1.0, "has_ceiling": False, "has_ender_dragon_fight": False, "has_fixed_time": True,
-    "has_skylight": False, "height": 256, "infiniburn": "#minecraft:infiniburn_end", "logical_height": 256,
-    "min_y": 0, "monster_spawn_block_light_limit": 0, "monster_spawn_light_level": 0, "skybox": "none", "timelines": []})
+# 12/12/2026 : type de dimension vanilla overworld (ciel normal, étoiles la nuit) ; l'ancien type sans ciel donnait un ciel violet avec les shaders
 wj(f"data/{NS}/worldgen/biome/salle.json", {
     "attributes": {
         "minecraft:gameplay/natural_mob_spawns": {"argument": {"spawn_costs": {}, "spawns_by_category": {
             k: [] for k in ("ambient", "axolotls", "creature", "misc", "monster", "underground_water_creature", "water_ambient", "water_creature")}},
             "modifier": "overlay"},
-        "minecraft:visual/fog_color": "#1a0610", "minecraft:visual/sky_color": "#0a0206",
-        "minecraft:visual/fog_start_distance": 40.0, "minecraft:visual/fog_end_distance": 200.0,
+        "minecraft:visual/fog_color": "#C0D8FF", "minecraft:visual/sky_color": "#78A7FF",
+        "minecraft:visual/fog_start_distance": 120.0, "minecraft:visual/fog_end_distance": 320.0,
         "minecraft:audio/background_music": {"default": {"max_delay": 6000, "min_delay": 1200, "sound": "minecraft:music_disc.pigstep"}}},
     "carvers": [], "downfall": 0.0, "effects": {"water_color": "#3f2a4a"}, "features": [], "has_precipitation": False, "temperature": 0.5})
-wj(f"data/{NS}/dimension/casino.json", {"type": f"{NS}:salle", "generator": {"type": "minecraft:flat", "settings": {
+wj(f"data/{NS}/dimension/casino.json", {"type": "minecraft:overworld", "generator": {"type": "minecraft:flat", "settings": {
     "biome": f"{NS}:salle", "features": False, "lakes": False, "layers": [], "structure_overrides": []}}})
 
 # ============================================================================ la ville : grille, modules, structures

@@ -566,23 +566,56 @@ def interieur(x, y, z, t):
 
 
 def fontaine(cx, cz):
-    r = 5
-    for x in range(cx - r - 1, cx + r + 2):
-        for z in range(cz - r - 1, cz + r + 2):
-            d = math.hypot(x - cx, z - cz)
-            if d <= r + 0.5:
-                P(x, F, z, "gold_block" if d > r - 0.5 else "prismarine_bricks")
-                if d > r - 0.5:
-                    P(x, F + 1, z, "smooth_quartz_slab[type=bottom]")
-                else:
-                    P(x, F + 1, z, "water")
-    # vasques étagées
-    BX(cx - 1, F + 1, cz - 1, cx + 1, F + 3, cz + 1, "gold_block")
-    BX(cx - 2, F + 4, cz - 2, cx + 2, F + 4, cz + 2, "smooth_quartz")
-    BX(cx - 1, F + 4, cz - 1, cx + 1, F + 4, cz + 1, "water")
-    P(cx, F + 4, cz, "gold_block"); P(cx, F + 5, cz, "gold_block"); P(cx, F + 6, cz, "water")
-    for dx, dz in ((r - 1, 0), (-r + 1, 0), (0, r - 1), (0, -r + 1)):
-        P(cx + dx, F, cz + dz, "sea_lantern")
+    """Fontaine du jackpot (12/12/2026) : bassin rond à margelle de quartz et d'or, vasque intermédiaire en surplomb,
+    colonne dorée et coupe sommitale qui déborde en cascade dans la vasque. L'eau est contenue à chaque étage
+    (posée en dernier par le moteur, quand tout est en place)."""
+    def d(x, z):
+        return math.hypot(x - cx, z - cz)
+    R = 5.5
+    for x in range(cx - 6, cx + 7):
+        for z in range(cz - 6, cz + 7):
+            r = d(x, z)
+            if r > R:
+                continue
+            ang = math.degrees(math.atan2(z - cz, x - cx)) % 45
+            if r > R - 1:                                   # margelle : quartz, pilastres d'or tous les 45°
+                pil = ang < 8 or ang > 37
+                P(x, F, z, "chiseled_quartz_block")
+                P(x, F + 1, z, "gold_block" if pil else "quartz_bricks")
+                P(x, F + 2, z, "smooth_quartz_slab[type=bottom]" if not pil else "gold_block")
+                if pil:
+                    P(x, F + 3, z, "end_rod[facing=up]")
+            else:                                           # bassin : fond en prismarine, couronne de lanternes marines
+                P(x, F, z, "sea_lantern" if abs(r - 3.6) < 0.5 else "dark_prismarine" if r > 3 else "prismarine_bricks")
+                P(x, F + 1, z, "water")
+                P(x, F + 2, z, "air")
+    # colonne de la vasque (rayon 2) puis vasque en surplomb (rayon 3) à F+4
+    for x in range(cx - 3, cx + 4):
+        for z in range(cz - 3, cz + 4):
+            r = d(x, z)
+            if r <= 2.0:
+                for y in range(F + 1, F + 4):
+                    P(x, y, z, "quartz_pillar[axis=y]" if r > 1.2 else "gold_block")
+            if 2.0 < r <= 3.2:
+                P(x, F + 3, z, "smooth_quartz_slab[type=top]")
+                P(x, F + 4, z, "gold_block" if (x + z) % 2 == 0 else "smooth_quartz")
+                P(x, F + 5, z, "smooth_quartz_slab[type=bottom]")
+            elif r <= 2.0:
+                P(x, F + 4, z, "water")
+    # colonne centrale dorée et coupe sommitale qui déborde
+    BX(cx, F + 4, cz, cx, F + 7, cz, "gold_block")
+    for x in range(cx - 1, cx + 2):
+        for z in range(cz - 1, cz + 2):
+            P(x, F + 8, z, "gold_block" if (x, z) != (cx, cz) else "sea_lantern")
+    P(cx, F + 9, cz, "water")
+    for dx, dz in ((1, 1), (-1, -1), (1, -1), (-1, 1)):
+        P(cx + dx, F + 7, cz + dz, "end_rod[facing=down]")
+    # jets en particules (spectacle léger chaque seconde)
+    M_.ANIM += [
+        f"particle minecraft:splash {cx + 0.5} {F + 10.2} {cz + 0.5} 0.4 0.6 0.4 0.3 30 force",
+        f"particle minecraft:falling_water {cx + 0.5} {F + 6} {cz + 0.5} 2.6 0.2 2.6 0 40 force",
+        f"particle minecraft:bubble_pop {cx + 0.5} {F + 2.1} {cz + 0.5} 3.5 0.1 3.5 0 30 force",
+        f"particle minecraft:end_rod {cx + 0.5} {F + 3.5} {cz + 0.5} 5 0.5 5 0 6 force"]
 
 
 def mezzanine():
