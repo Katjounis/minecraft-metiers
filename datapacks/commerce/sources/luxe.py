@@ -37,7 +37,7 @@ for k, (eid, nom, vmax, cap, base) in enumerate(ENCH, 1):
 ACT += ['{label:' + T("Forge (Métiers)", "white") + ',width:150,action:{type:"run_command",command:"trigger metiers set 400"}}', btn(T("Invocations", "red"), 8250, 150)]
 w(LX + "forge.mcfunction", SOLDE(f"{NS}:lx") + [f"function {NS}:luxe/forge_d with storage {NS}:lx"])
 w(LX + "forge_d.mcfunction", "$" + dlg(T("Forge d’enchantements", "light_purple", True),
-    [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\\\nPrends l’objet en main, puis clique : +1 niveau au-delà du maximum du jeu. Il faut déjà avoir le maximum normal (table, enclume). Prix au survol, il double à chaque niveau.", "gray"))}}}'],
+    [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\nObjet en main, déjà au maximum normal : +1 niveau par clic. Prix au survol.", "gray"))}}}'],
     ACT, cols=2))
 
 # ---------------------------------------------------------------- invocations
@@ -68,7 +68,7 @@ for k, (sid, nom, col) in enumerate(SAUV, 11):
 IA += [btn(T("Retour", "white"), 23, 150), btn(T("Forge d’enchantements", "light_purple"), 8200, 150)]
 w(LX + "invoc.mcfunction", SOLDE(f"{NS}:lx") + [f"function {NS}:luxe/invoc_d with storage {NS}:lx"])
 w(LX + "invoc_d.mcfunction", "$" + dlg(T("Invocations", "red", True),
-    [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\\\nRéveille un boss quand tu veux, avec ses récompenses habituelles. Arènes : tout le serveur est prévenu. Sauvages : il apparaît près de toi. Tu ne paies que s’il sort vraiment.", "gray"))}}}'],
+    [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\nUn boss quand tu veux, récompenses habituelles. Tu ne paies que s’il sort.", "gray"))}}}'],
     IA, cols=2))
 w(LX + "entree.mcfunction", [f"execute if score #v c.t matches 8200 run return run function {NS}:luxe/forge",
                              f"execute if score #v c.t matches 8250 run return run function {NS}:luxe/invoc"] +

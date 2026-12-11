@@ -164,14 +164,13 @@ w(PA + "page.mcfunction", SOLDE(f"{NS}:pp") + [
     f"execute store result storage {NS}:pp q int 1 run scoreboard players get @s c.plot",
     f"execute unless score @s c.plot matches 1.. run return run function {NS}:parcelle/page_achat with storage {NS}:pp",
     f"function {NS}:parcelle/page_d with storage {NS}:pp"])
-INTRO = ("Une dimension vide, rien qu’à nous : 64 parcelles géantes de 16 x 16 chunks, tous voisins. Ta parcelle coûte "
-         f"{ptxt(PRIX_PARCELLE)} Écus avec 2 chunks de départ (le central, avec une maison d’accueil toute prête, et celui à l’est), puis chaque chunk se débloque à part, de plus en plus cher (290 000 Écus le premier, puis 800 000 vers le 10e, 6 M vers le 50e, 19 M vers le 100e). "
-         "Tu n’es en survie que sur tes chunks : ailleurs tu visites en aventure, sans rien casser ni poser.")
+INTRO = ("Ta parcelle dans une dimension à part : 2 chunks offerts avec une maison d’accueil, puis tu débloques les autres, "
+         "de plus en plus cher. Survie chez toi, aventure ailleurs.")
 w(PA + "page_achat.mcfunction", "$" + dlg(T("Parcelles", "dark_green", True),
-    [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\\\n" + INTRO, "gray"))}}}'],
+    [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\n" + INTRO, "gray"))}}}'],
     [btn(T(f"Acheter ma parcelle ({PRIX_PARCELLE // 1000000} M)", "green", True), 8301, 310), btn(T("Atelier", "white"), 8000, 150), btn(T("Rentrer", "white"), 8304, 150)], cols=2))
 w(PA + "page_d.mcfunction", "$" + dlg(T("Ma parcelle", "dark_green", True),
-    [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\\\nParcelle n° $(q) · $(n) chunks sur 256. Pour débloquer un chunk, tiens-toi dedans (F3 + G montre les bords) et clique sur Débloquer.", "gray"))}}}'],
+    [f'{{type:"minecraft:plain_message",width:310,contents:{L(SOLDE_TXT, T("\\nParcelle n° $(q) · $(n) chunks sur 256. Tiens-toi dans le chunk à débloquer (F3 + G montre les bords).", "gray"))}}}'],
     [btn(T("Aller à ma parcelle", "green", True), 8302, 150), btn(T("Rentrer", "white"), 8304, 150),
      btn(L(T("Débloquer ce chunk", "gold", True), T("  $(px) Écus", "gray")), 8303, 310, "Débloque le chunk où tu te tiens, dans ta parcelle."),
      btn(T("Atelier", "white"), 8000, 150), btn(T("Actualiser", "gray"), 8300, 150)], cols=2))
