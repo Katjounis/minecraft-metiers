@@ -5,7 +5,7 @@
 #   - 4 blocs par seconde, 8 au niveau 2, 16 au niveau 3 (amélioration achetée par le joueur, gardée s'il la déplace).
 #   - Filtre comme l'entonnoir (data.m, data.f du marqueur) : ce qui n'est pas gardé est détruit.
 #   - Jamais touchés : bedrock et blocs incassables, blocs avec un contenu (coffres, fours, spawners...), blocs portant
-#     un marqueur (objets de l'Atelier, coffres [Privé]). L'eau et la lave sont bouchées à la pierre taillée.
+#     un marqueur (objets de l'Atelier, coffres [Privé]). L'eau et la lave (et celles des 6 cases autour, même hors du chunk) sont bouchées à la pierre.
 #   - Coffre absent ou plein (dernière case occupée) : elle attend.
 #   - Cassée puis reposée dans le même chunk, elle reprend où elle en était (stockage commerce:q c).
 #   - Elle ne tourne que si son chunk est chargé (joueur à côté, ou Chargeur de chunk).
@@ -18,7 +18,13 @@ BUDGET = 512          # cases regardées par seconde au plus (l'air ne compte pa
 
 wj(f"data/{NS}/tags/block/carriere_coffres.json", {"values": ["minecraft:chest", "minecraft:trapped_chest", "minecraft:barrel"]})
 wj(f"data/{NS}/tags/block/carriere_vide.json", {"values": ["minecraft:air", "minecraft:cave_air", "minecraft:void_air"]})
-wj(f"data/{NS}/tags/block/carriere_fluides.json", {"values": ["minecraft:water", "minecraft:lava", "minecraft:bubble_column"]})
+wj(f"data/{NS}/tags/block/carriere_fluides.json", {"values": ["minecraft:water", "minecraft:lava", "minecraft:bubble_column",
+    "minecraft:seagrass", "minecraft:tall_seagrass", "minecraft:kelp", "minecraft:kelp_plant"]})
+# 11/12/2026 : blocs naturels qui peuvent contenir de l'eau (elle s'en échappe dans le trou) : bouchés s'ils sont mouillés
+wj(f"data/{NS}/tags/block/carriere_mouilles.json", {"values": [
+    "minecraft:glow_lichen", "minecraft:pointed_dripstone", "minecraft:small_amethyst_bud", "minecraft:medium_amethyst_bud",
+    "minecraft:large_amethyst_bud", "minecraft:amethyst_cluster", "minecraft:sculk_vein", "minecraft:hanging_roots",
+    "minecraft:big_dripleaf", "minecraft:big_dripleaf_stem", "minecraft:small_dripleaf", "minecraft:mangrove_roots", "minecraft:sea_pickle"]})
 wj(f"data/{NS}/tags/block/carriere_jamais.json", {"values": [
     "minecraft:bedrock", "minecraft:barrier", "minecraft:light", "minecraft:structure_void", "minecraft:reinforced_deepslate",
     "minecraft:end_portal_frame", "minecraft:end_portal", "minecraft:end_gateway", "minecraft:nether_portal", "minecraft:obsidian",
@@ -109,7 +115,14 @@ w(Q + "pas.mcfunction", [
     "execute if score @s c.qi matches 256.. run scoreboard players set @s c.qi 0",
     f"function {NQ}pas"])
 w(Q + "miner.mcfunction", f"$execute positioned $(x) $(y) $(z) run function {NQ}bloc with storage {NS}:t q")
+# 11/12/2026 : avant de regarder une case, on bouche à la pierre l'eau et la lave des 6 cases qui la touchent, y compris
+# celles juste en dehors du chunk (sinon une source au bord coulait dans tout le trou).
+w(Q + "sceller.mcfunction", [
+    f"execute if block ~ ~ ~ #{NS}:carriere_fluides run return run setblock ~ ~ ~ minecraft:cobblestone",
+    f"execute if block ~ ~ ~ #{NS}:carriere_mouilles[waterlogged=true] run setblock ~ ~ ~ minecraft:cobblestone"])
 w(Q + "bloc.mcfunction", [
+    f"execute if block ~ ~ ~ #{NS}:carriere_jamais run return 0"] +
+    [f"execute positioned ~{dx} ~{dy} ~{dz} run function {NQ}sceller" for dx, dy, dz in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, 1, 0), (0, -1, 0))] + [
     f"execute if block ~ ~ ~ #{NS}:carriere_vide run return 0",
     f"execute if block ~ ~ ~ #{NS}:carriere_jamais run return 0",
     "execute if data block ~ ~ ~ x run return 0",
