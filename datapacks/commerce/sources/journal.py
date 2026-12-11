@@ -11,7 +11,7 @@
 S = "scoreboard players"
 J_ = F + "journal/"
 # compteur, libellé dans l'historique (None : déjà écrit par Commerce ou par le pack lui-même)
-CATS = [("com", None), ("met", "Métiers"), ("cmp", "Compagnons"), ("bos", "Boss"), ("hor", "Horreur"), ("ind", None)]
+CATS = [("com", None), ("met", "Métiers"), ("cmp", "Compagnons"), ("bos", "Boss"), ("hor", "Horreur"), ("ind", None), ("cas", "Casino")]
 OBJS = ["c.ecv"] + [f"c.a_{k}" for k, _ in CATS]
 
 w(J_ + "load.mcfunction", [f"scoreboard objectives add {o} dummy" for o in OBJS] + [
