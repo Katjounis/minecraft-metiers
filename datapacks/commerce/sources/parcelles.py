@@ -50,6 +50,7 @@ w(PA + "mode.mcfunction", [
     "execute if score #own c.t matches 0 if entity @s[gamemode=survival] run tag @s add commerce.pmode",
     "execute if score #own c.t matches 0 if entity @s[gamemode=survival] run gamemode adventure @s"])
 w(PA + "tick.mcfunction", [
+    f"execute as @a[tag=commerce.psol] at @s if dimension {DIM} run function {NS}:parcelle/sol_centre",
     f"execute as @a at @s if dimension {DIM} run function {NS}:parcelle/mode",
     f"execute as @a[tag=commerce.pmode] at @s unless dimension {DIM} run function {NS}:parcelle/sortie"])
 w(PA + "sortie.mcfunction", ["execute if entity @s[gamemode=adventure] run gamemode survival @s", "tag @s remove commerce.pmode"])
@@ -85,7 +86,7 @@ w(PA + "acheter_parcelle.mcfunction", [
     "scoreboard players add #nplot c.g 1", "scoreboard players operation @s c.plot = #nplot c.g",
     *[f"scoreboard players set @s c.pr{i} 0" for i in range(16)], "scoreboard players set @s c.pcn 0",
     "scoreboard players operation #q c.t = @s c.plot", "scoreboard players set #lx c.t 8", "scoreboard players set #lz c.t 8",
-    f"function {NS}:parcelle/poser_bit", f"function {NS}:parcelle/chunk_xz", f"function {NS}:parcelle/sol with storage {NS}:pa",
+    f"function {NS}:parcelle/poser_bit",
     "playsound minecraft:ui.toast.challenge_complete master @s ~ ~ ~ 1 1",
     say("Parcelle achetée ! Son chunk central est à toi. Va-y avec « Aller à ma parcelle ».", "green"),
     f"function {NS}:parcelle/page"])
@@ -94,7 +95,12 @@ w(PA + "aller.mcfunction", [
     f"execute unless dimension {DIM} run function {NS}:parcelle/sauver",
     "scoreboard players operation #q c.t = @s c.plot", "scoreboard players set #lx c.t 8", "scoreboard players set #lz c.t 8",
     f"function {NS}:parcelle/chunk_xz", f"function {NS}:parcelle/aller_m with storage {NS}:pa",
+    # le sol du chunk central est posé au tick suivant, une fois le chunk chargé (on tombe au ralenti d'ici là)
+    "effect give @s minecraft:slow_falling 5 0 true", "tag @s add commerce.psol",
     "playsound minecraft:entity.enderman.teleport master @s ~ ~ ~ 0.8 1"])
+w(PA + "sol_centre.mcfunction", ["tag @s remove commerce.psol", "scoreboard players operation #q c.t = @s c.plot",
+                                 "scoreboard players set #lx c.t 8", "scoreboard players set #lz c.t 8",
+                                 f"function {NS}:parcelle/chunk_xz", f"function {NS}:parcelle/sol with storage {NS}:pa"])
 w(PA + "aller_m.mcfunction", f"$execute in {DIM} run tp @s $(cx) 64 $(cz)")
 w(PA + "sauver.mcfunction", [
     "execute store result score @s c.prx run data get entity @s Pos[0] 10", "execute store result score @s c.pry run data get entity @s Pos[1] 10",
