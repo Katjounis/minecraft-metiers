@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# Carrière (07/12/2026), objet de l'Atelier n° 4 (pose, casse et limite d'une par joueur : atelier.py).
+# Carrière (07/12/2026), objet de l'Atelier n° 4 (pose, casse et limite de 4 par joueur depuis le 11/12/2026 : atelier.py).
 # Elle creuse tout son chunk (16 x 16) sous elle, couche par couche, du bloc sous elle jusqu'au fond du monde, et range
 # ce que donnerait une pioche (sans Toucher de soie ni Fortune) dans le coffre ou le tonneau posé sur elle.
 #   - 4 blocs par seconde, 8 au niveau 2, 16 au niveau 3 (amélioration achetée par le joueur, gardée s'il la déplace).

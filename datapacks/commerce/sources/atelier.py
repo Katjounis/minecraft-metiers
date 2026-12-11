@@ -4,7 +4,7 @@
 #
 #   Entonnoir aspirateur : un entonnoir qui attire à lui tous les objets au sol de son chunk (toutes les 10 ticks).
 #     08/12/2026 : débit achetable x2, x4, x8 (bouton dans son Filtre) ; plusieurs entonnoirs d'un chunk se partagent les objets.
-#   Lanterne anti-monstres : aucun monstre ne reste dans un rayon de 24 blocs (il disparaît sans butin), sauf les
+#   Lanterne anti-monstres : aucun monstre ne reste dans un rayon de 64 blocs (24 avant le 11/12/2026) (il disparaît sans butin), sauf les
 #                            boss, créatures nommées ou de spawner (tout ce qui a PersistenceRequired).
 #   Chargeur de chunk : garde son chunk chargé même sans joueur (fours, entonnoirs, redstone). 2 par joueur au plus.
 #
@@ -24,10 +24,10 @@ GADGETS = [(1, "hopper", "Entonnoir aspirateur", "gold", 20000, 0,
            (2, "lodestone", "Chargeur de chunk", "aqua", 80000, 5,
             f"Garde son chunk et les 8 autour chargés même quand personne n'est là : spawners, fours, entonnoirs et redstone continuent. {MAX_CHARGEURS} par joueur."),
            (3, "lantern", "Lanterne anti-monstres", "yellow", 15000, 0,
-            "Aucun monstre ne reste à moins de 24 blocs : il disparaît sans butin. Les boss et les monstres de spawner ne sont pas touchés."),
+            "Aucun monstre ne reste à moins de 64 blocs : il disparaît sans butin. Les boss et les monstres de spawner ne sont pas touchés."),
            # 07/12/2026 : Carrière (carriere.py)
            (4, "observer", "Carrière", "light_purple", 150000, 10,
-            "Creuse tout son chunk sous elle, couche par couche, et range le butin dans le coffre posé sur elle. 4 blocs par seconde, améliorable. 1 par joueur."),
+            "Creuse tout son chunk sous elle, couche par couche, et range le butin dans le coffre posé sur elle. 4 blocs par seconde, améliorable. 4 par joueur."),
            # 08/12/2026 : Tueur de monstres (tueur.py)
            (5, "stonecutter", "Tueur de monstres", "red", 60000, 3,
             "Frappe chaque seconde les monstres autour de lui (et les créatures de spawner). Tranchant, Butin, Portée, Aura de feu et Expérience améliorables. 2 par joueur.")]
@@ -108,7 +108,7 @@ for k, b, nom, col, prix, ecl, desc in GADGETS:
     if k == 4:
         INST = [f"{S} set #n c.t 0", f"{S} operation #o c.t = @s m.id",
                 f"execute as @e[{ATL},tag=commerce.atl4] if score @s c.own = #o c.t run {S} add #n c.t 1",
-                f"execute if score #n c.t matches 1.. run return run function {NS}:atelier/trop_carrieres"] + INST + [
+                f"execute if score #n c.t matches 4.. run return run function {NS}:atelier/trop_carrieres"] + INST + [
                 f"execute as @e[{ATL},tag=commerce.atl4,distance=..0.3] run function {NS}:carriere/installer"]
     INST += ["particle minecraft:enchant ~ ~0.5 ~ 0.4 0.4 0.4 0.5 30", "playsound minecraft:block.enchantment_table.use master @s ~ ~ ~ 0.8 1.4",
              say(f"{nom} : en place. Si le bloc est cassé, il te revient tel quel.", "green")]
@@ -130,7 +130,7 @@ w(A + "dix.mcfunction", [
     # un tas marqué qui n'est plus sur un entonnoir (poussé, entonnoir cassé) redevient libre
     f"execute as @e[type=minecraft:item,tag=commerce.aspi] at @s unless entity @e[{ATL},tag=commerce.atl1,distance=..1.6] run tag @s remove commerce.aspi",
     f"execute as @e[{ATL},tag=commerce.atl1] at @s run function {NS}:atelier/aspirer_debut",
-    f"execute as @e[{ATL},tag=commerce.atl3] at @s as @e[type=#{NS}:atelier_monstres,distance=..24,tag=!commerce.spm] unless data entity @s {{PersistenceRequired:1b}} run function {NS}:atelier/chasser"])
+    f"execute as @e[{ATL},tag=commerce.atl3] at @s as @e[type=#{NS}:atelier_monstres,distance=..64,tag=!commerce.spm] unless data entity @s {{PersistenceRequired:1b}} run function {NS}:atelier/chasser"])
 # les objets du chunk viennent se poser sur l'entonnoir (au-dessus, là où il aspire)
 # 08/12/2026 : 12 tas au plus par entonnoir et par passage, pris au hasard et marqués : plusieurs entonnoirs du même chunk
 # se partagent le butin au lieu que le dernier prenne tout.
@@ -338,7 +338,7 @@ ENT += [f"execute if score #v c.t matches 8070..8079 run return run function {NS
         f"execute if score #v c.t matches 8030..{8030 + MAXA - 1} run return run function {NS}:atelier/f_retirer"]
 w(A + "f_viser_tag.mcfunction", ["tag @s add commerce.atvis", f"function {NS}:atelier/f_viser", "tag @s remove commerce.atvis"])
 w(A + "entree.mcfunction", ENT)
-w(A + "trop_carrieres.mcfunction", ["setblock ~ ~ ~ minecraft:air", GIVE[4], say("Tu as déjà une Carrière posée. Casse-la pour la déplacer ici.", "red")])
+w(A + "trop_carrieres.mcfunction", ["setblock ~ ~ ~ minecraft:air", GIVE[4], say("Tu as déjà 4 Carrières posées. Casse-en une pour poser celle-ci.", "red")])
 exec(open(os.path.join(HERE, "carriere.py"), encoding="utf-8").read())
 w(A + "trop_tueurs.mcfunction", ["setblock ~ ~ ~ minecraft:air", GIVE[5], say(f"Tu as déjà {MAX_TUEURS} tueurs de monstres posés. Casse-en un pour poser celui-ci.", "red")])
 exec(open(os.path.join(HERE, "tueur.py"), encoding="utf-8").read())
