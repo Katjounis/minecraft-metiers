@@ -53,13 +53,13 @@ MONSTRES = ["zombie", "husk", "drowned", "zombie_villager", "skeleton", "stray",
             "hoglin", "blaze", "ghast", "wither_skeleton", "parched"]
 wj(f"data/{NS}/tags/entity_type/atelier_monstres.json", {"values": [{"id": f"minecraft:{m}", "required": False} for m in MONSTRES]})
 
-w(A + "load.mcfunction", [f"function {NS}:carriere/load", f"function {NS}:tueur/load", f"function {NS}:capture/load", f"function {NS}:seau/load", "scoreboard objectives add c.atid dummy", "scoreboard objectives add c.atsel dummy", f"{S} add #atn c.g 0",
+w(A + "load.mcfunction", [f"function {NS}:carriere/load", f"function {NS}:tueur/load", f"function {NS}:capture/load", f"function {NS}:seau/load", f"function {NS}:parcelle/load", "scoreboard objectives add c.atid dummy", "scoreboard objectives add c.atsel dummy", f"{S} add #atn c.g 0",
                           f"scoreboard objectives add c.atl dummy", "scoreboard objectives add c.atx dummy", "scoreboard objectives add c.atz dummy", "scoreboard objectives add c.atd dummy", "scoreboard objectives add c.atdh dummy"] +
   [f"scoreboard objectives add c.au{k} minecraft.used:minecraft.{b}" for k, b, *_ in GADGETS])
 
 # ---------------------------------------------------------------- chaque tick : pose, puis objet tenu
 TK = [f"execute as @a[scores={{c.au{k}=1..}}] at @s run function {NS}:atelier/pose_{k}" for k, *_ in GADGETS]
-TK += [f"execute as @a run function {NS}:atelier/memo", f"function {NS}:capture/tick", f"function {NS}:seau/tick",
+TK += [f"execute as @a run function {NS}:atelier/memo", f"function {NS}:capture/tick", f"function {NS}:seau/tick", f"function {NS}:parcelle/tick",
        f"{S} add #at10 c.g 1", f"execute if score #at10 c.g matches 10.. run function {NS}:atelier/dix",
        # 08/12/2026 : débit de l'entonnoir (x2, x4, x8) : on remet son délai de transfert à 0
        f"{S} add #at4 c.g 1", f"execute if score #at4 c.g matches 4.. run {S} set #at4 c.g 0",
@@ -316,7 +316,7 @@ ACTS += [f'{{label:{L(spr("lead"), T(" Capsule de capture", "green", True), T(" 
          btn(T("Commerce", "white"), 1, 100),
          f'{{label:{L(spr("enchanted_book"), T(" Forge d’enchantements", "light_purple", True))},width:220,tooltip:{{text:"Monte tes enchantements au-delà du maximum du jeu (Tranchant X, Fortune VI...)."}},action:{{type:"run_command",command:"trigger commerce set 8200"}}}}',
          f'{{label:{T("Invocations", "red", True)},width:100,tooltip:{{text:"Réveille un boss quand tu veux."}},action:{{type:"run_command",command:"trigger commerce set 8250"}}}}',
-         VIDE]
+         f'{{label:{T("Parcelles", "dark_green", True)},width:100,tooltip:{{text:"Ta parcelle géante dans une dimension vide, chunk par chunk."}},action:{{type:"run_command",command:"trigger commerce set 8300"}}}}']
 w(A + "page.mcfunction", SOLDE(f"{NS}:at") + ["playsound minecraft:item.book.page_turn player @s ~ ~ ~ 0.7 1", f"function {NS}:atelier/page_d with storage {NS}:at"])
 w(A + "page_d.mcfunction", "$" + dlg(T("Atelier", "gold", True),
     [f'{{type:"minecraft:plain_message",width:440,contents:{L(SOLDE_TXT, T("\\nClique sur un objet pour l’acheter (prix et détails au survol). Pour Filtre, Débit et Améliorer, regarde d’abord ton objet posé, à 6 blocs au plus. Cassé, un objet te revient avec ses réglages.", "gray"))}}}'],
@@ -354,6 +354,7 @@ exec(open(os.path.join(HERE, "tueur.py"), encoding="utf-8").read())
 exec(open(os.path.join(HERE, "capture.py"), encoding="utf-8").read())
 exec(open(os.path.join(HERE, "seau.py"), encoding="utf-8").read())
 exec(open(os.path.join(HERE, "luxe.py"), encoding="utf-8").read())
+exec(open(os.path.join(HERE, "parcelles.py"), encoding="utf-8").read())
 # 08/12/2026 : revente d'un objet de l'Atelier tenu en main, remboursé en entier (le Tueur avec ses améliorations)
 RVA = [f"execute if items entity @s weapon.mainhand {TENU[k]} run return run function {NS}:atelier/revendre_{k}" for k, *_ in GADGETS]
 RVA += [f'execute if items entity @s weapon.mainhand minecraft:carrot_on_a_stick[minecraft:custom_data~{{commerce_cap:{{plein:1b}}}}] run return run ' + say("Relâche d’abord la créature qui est dans la capsule.", "red"),
