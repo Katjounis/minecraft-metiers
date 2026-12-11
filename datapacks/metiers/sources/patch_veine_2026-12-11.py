@@ -1,5 +1,5 @@
 # Veine (Mineur) et Filon : parcours en largeur (les blocs les plus proches d'abord) au lieu d'un parcours en profondeur
-# qui partait en serpent. Veine (pierres) : 6 faces seulement ; Filon (minerais) : 26 voisins (veines en diagonale).
+# qui partait en serpent. Veine et Filon : les 26 voisins (diagonales comprises).
 import zipfile, shutil, re, sys
 SRC = '/home/claude/minecraft-metiers/datapacks/metiers/metiers.zip'
 P = 'data/metiers/function/m/'
@@ -19,7 +19,7 @@ for fam, k in sorted(kinds):
     for l in vois:
         mm = re.search(r'positioned ~(-?\d+) ~(-?\d+) ~(-?\d+)', l)
         nz = sum(1 for g in mm.groups() if g != '0')
-        if fam == 'veine' and nz != 1: continue          # pierres : faces seulement
+        pass                                             # 11/12/2026 : diagonales comprises partout
         V.append(l.replace(f'function metiers:m/{fam}_{k}_bloc', f'function metiers:m/{fam}_{k}_b2'))
     NEW[base + '_v2.mcfunction'] = '\n'.join(V) + '\n'
     NEW[base + '_couche.mcfunction'] = '\n'.join([
