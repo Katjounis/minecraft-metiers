@@ -313,7 +313,10 @@ ACTS += [f'{{label:{L(spr("lead"), T(" Capsule de capture", "green", True), T(" 
          VIDE, VIDE,
          f'{{label:{L(spr("emerald"), T(" Revendre l’objet en main", "green"))},width:220,tooltip:{{text:"Prends en main un objet de l’Atelier (pas posé, ou cassé pour le récupérer), puis clique : prix rendu en entier, éclats, débit et améliorations du Tueur compris."}},action:{{type:"run_command",command:"trigger commerce set 8086"}}}}',
          f'{{label:{T("Panneaux", "white")},width:100,tooltip:{{text:"[Privé], [Guilde], [Vente], [SELL] : coffres privés, de guilde, magasins et coffres de vente."}},action:{{type:"run_command",command:"trigger commerce set 8010"}}}}',
-         btn(T("Commerce", "white"), 1, 100)]
+         btn(T("Commerce", "white"), 1, 100),
+         f'{{label:{L(spr("enchanted_book"), T(" Forge d’enchantements", "light_purple", True))},width:220,tooltip:{{text:"Monte tes enchantements au-delà du maximum du jeu (Tranchant X, Fortune VI...)."}},action:{{type:"run_command",command:"trigger commerce set 8200"}}}}',
+         f'{{label:{T("Invocations", "red", True)},width:100,tooltip:{{text:"Réveille un boss quand tu veux."}},action:{{type:"run_command",command:"trigger commerce set 8250"}}}}',
+         VIDE]
 w(A + "page.mcfunction", SOLDE(f"{NS}:at") + ["playsound minecraft:item.book.page_turn player @s ~ ~ ~ 0.7 1", f"function {NS}:atelier/page_d with storage {NS}:at"])
 w(A + "page_d.mcfunction", "$" + dlg(T("Atelier", "gold", True),
     [f'{{type:"minecraft:plain_message",width:440,contents:{L(SOLDE_TXT, T("\\nClique sur un objet pour l’acheter (prix et détails au survol). Pour Filtre, Débit et Améliorer, regarde d’abord ton objet posé, à 6 blocs au plus. Cassé, un objet te revient avec ses réglages.", "gray"))}}}'],
@@ -350,6 +353,7 @@ w(A + "trop_tueurs.mcfunction", ["setblock ~ ~ ~ minecraft:air", GIVE[5], say(f"
 exec(open(os.path.join(HERE, "tueur.py"), encoding="utf-8").read())
 exec(open(os.path.join(HERE, "capture.py"), encoding="utf-8").read())
 exec(open(os.path.join(HERE, "seau.py"), encoding="utf-8").read())
+exec(open(os.path.join(HERE, "luxe.py"), encoding="utf-8").read())
 # 08/12/2026 : revente d'un objet de l'Atelier tenu en main, remboursé en entier (le Tueur avec ses améliorations)
 RVA = [f"execute if items entity @s weapon.mainhand {TENU[k]} run return run function {NS}:atelier/revendre_{k}" for k, *_ in GADGETS]
 RVA += [f'execute if items entity @s weapon.mainhand minecraft:carrot_on_a_stick[minecraft:custom_data~{{commerce_cap:{{plein:1b}}}}] run return run ' + say("Relâche d’abord la créature qui est dans la capsule.", "red"),

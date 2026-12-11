@@ -1178,6 +1178,7 @@ TR = ["scoreboard players operation #v c.t = @s commerce", "scoreboard players s
       f"execute if score #v c.t matches 700..799 run return run function {NS}:spawner/entree",
       f"execute if score #v c.t matches 7100..7399 run return run function {NS}:spawner/entree",
       f"execute if score #v c.t matches 8000..8099 run return run function {NS}:atelier/entree",
+      f"execute if score #v c.t matches 8200..8299 run return run function {NS}:luxe/entree",
       f"execute if score #v c.t matches 7400..7499 run return run function {NS}:filtre/entree",
       f"execute if score #v c.t matches 40000000..49999999 run return run function {NS}:stat/item_entree",
       f"execute if score #v c.t matches 50000000..59999999 run return run function {NS}:stat/jour_entree"]
