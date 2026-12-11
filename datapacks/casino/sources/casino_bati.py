@@ -93,7 +93,7 @@ def pnj(x, y, z, yaw, role, nom):
     M_.PNJ.append((x, y, z, yaw, role, nom))
 
 
-CPT = {"slots": 0, "roulette": 0, "blackjack": 0, "pile": 0, "sept": 0, "gratt": 0}
+CPT = {"slots": 0, "roulette": 0, "blackjack": 0, "pile": 0, "sept": 0, "gratt": 0, "vpoker": 0, "poker": 0, "roue": 0}
 PRENOMS = ["Lucien", "Margaux", "Ginette", "Raymond", "Solange", "Firmin", "Odette", "Gaston", "Huguette", "Marcel",
            "Simone", "Jacky", "Josiane", "Bernard", "Paulette", "Roger"]
 
@@ -110,7 +110,7 @@ SYMB = ["sweet_berries", "bell", "diamond", "apple", "melon_slice", "emerald", "
 YAW = {"w": 90, "e": -90, "n": 180, "s": 0}
 
 
-def machine(x0, z0, face, k, lev=1, y0=F, marquee=None):
+def machine(x0, z0, face, k, lev=1, y0=F, marquee=None, jeu=1):
     """Bandit manchot de 2 blocs de large et 3 de haut (caisson), qui regarde vers face.
 
     w / e : occupe (x0, z0) et (x0, z0 + 1) ; n / s : occupe (x0, z0) et (x0 + 1, z0).
@@ -149,15 +149,16 @@ def machine(x0, z0, face, k, lev=1, y0=F, marquee=None):
     cz = z0 + 0.5 + (0.5 if az else 0) + dz * 0.53
     for i, off in enumerate((-0.62, 0.0, 0.62)):
         sx, sz = cx + ax * off, cz + az * off
-        it = SYMB[(k * 3 + i * 2) % len(SYMB)]
+        it = SYMB[(k * 3 + i * 2) % len(SYMB)] if jeu == 1 else ["paper", "paper", "paper"][i]
         dec(sx, sz, f'summon minecraft:item_display {round(sx, 3)} {y + 2.5} {round(sz, 3)} {{Tags:["casino.e","casino.rouleau"],'
                     f'item:{{id:"minecraft:{it}",count:1}},item_display:"fixed",Rotation:[{YAW[face]}f,0f],brightness:{{sky:15,block:15}},'
                     'transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.55f,0.55f,0.55f]}}')
     # fronton : « 777 » lumineux devant le haut
-    td(cx + dx * 0.05, y + 4.25, cz + dz * 0.05, '{text:"7 7 7",color:"red",bold:true}', scale=0.9, bb="fixed", yaw=YAW[face], fond=False)
+    fronton = '{text:"7 7 7",color:"red",bold:true}' if jeu == 1 else '{text:"♠ POKER ♥",color:"aqua",bold:true}'
+    td(cx + dx * 0.05, y + 4.25, cz + dz * 0.05, fronton, scale=0.9 if jeu == 1 else 0.7, bb="fixed", yaw=YAW[face], fond=False)
     # interaction qui couvre toute la machine
-    inter(x0 + 0.5 + (0.5 if ax else 0), y0 + 0.9, z0 + 0.5 + (0.5 if az else 0), 1.95, 5.4, 1)
-    CPT["slots"] += 1
+    inter(x0 + 0.5 + (0.5 if ax else 0), y0 + 0.9, z0 + 0.5 + (0.5 if az else 0), 1.95, 5.4, jeu)
+    CPT["slots" if jeu == 1 else "vpoker"] += 1
 
 
 def banc_machines(xc, z1, z2, k0):
@@ -175,15 +176,19 @@ def banc_machines(xc, z1, z2, k0):
     td(xc + 1.0, F + 9.2, (z1 + z2) / 2 + 0.5, '{text:"JACKPOT"}', ("casino.jack2",), scale=1.2)
 
 
-def carrousel(cx, cz, k):
+def carrousel(cx, cz, k, jeu=1):
     """Îlot de 4 bandits manchots autour d'un fût doré 2 x 2 (leviers dans les coins, chacun le sien)."""
     BX(cx, F + 1, cz, cx + 1, F + 7, cz + 1, "gold_block"); BX(cx, F + 8, cz, cx + 1, F + 8, cz + 1, "sea_lantern")
     P(cx, F + 9, cz, "end_rod[facing=up]"); P(cx + 1, F + 9, cz + 1, "end_rod[facing=up]")
-    machine(cx, cz - 1, "n", k, lev=1)
-    machine(cx + 2, cz, "e", k + 1, lev=1)
-    machine(cx, cz + 2, "s", k + 2, lev=-1)
-    machine(cx - 1, cz, "w", k + 3, lev=-1)
-    td(cx + 1.0, F + 10.6, cz + 1.0, '{text:"JACKPOT"}', ("casino.jack2",), scale=1.0)
+    lum = "sea_lantern" if jeu == 7 else None
+    machine(cx, cz - 1, "n", k, lev=1, marquee=lum, jeu=jeu)
+    machine(cx + 2, cz, "e", k + 1, lev=1, marquee=lum, jeu=jeu)
+    machine(cx, cz + 2, "s", k + 2, lev=-1, marquee=lum, jeu=jeu)
+    machine(cx - 1, cz, "w", k + 3, lev=-1, marquee=lum, jeu=jeu)
+    if jeu == 1:
+        td(cx + 1.0, F + 10.6, cz + 1.0, '{text:"JACKPOT"}', ("casino.jack2",), scale=1.0)
+    else:
+        td(cx + 1.0, F + 10.6, cz + 1.0, '{text:"VIDÉO POKER",color:"aqua",bold:true}', scale=1.3)
 
 
 def table_roulette(cx, cz, k):
@@ -217,6 +222,67 @@ def table_roulette(cx, cz, k):
         P(cx + dx, F + 2, cz - 2, "lantern")
     pnj(cx + 0.5, F + 1, cz - 3.5, 0, "croupiere" if k % 2 else "croupier", prenom(k))
     CPT["roulette"] += 1
+
+
+def table_poker(cx, cz, k):
+    """Table de poker ovale 9 x 5 (feutre vert sombre), croupier au bout ouest, 6 places (3 au nord, 3 au sud),
+    cartes communes affichées au-dessus de la table (text_display casino.pcartes<kt>). Déclarée dans M.TABLES_POKER."""
+    kt = len(M_.TABLES_POKER) + 1
+    cases = []
+    for x in range(cx - 4, cx + 5):
+        for z in range(cz - 2, cz + 3):
+            if abs(x - cx) == 4 and abs(z - cz) == 2:
+                continue
+            cases.append((x, z))
+    for x, z in cases:
+        bord = any((x + dx, z + dz) not in cases for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        P(x, F + 1, z, "dark_oak_planks" if bord else "green_wool" if (x + z) % 5 else "lime_wool")
+        if bord:
+            P(x, F + 2, z, "dark_oak_slab[type=bottom]")
+    BX(cx - 1, F + 2, cz, cx + 1, F + 2, cz, "green_carpet")
+    sieges = [(cx + d, F + 1, cz + 3, 180) for d in (-2, 0, 2)] + [(cx + d, F + 1, cz - 3, 0) for d in (2, 0, -2)]
+    for (sx, sy, sz, _y) in sieges:
+        P(sx, sy, sz, "dark_oak_slab[type=bottom]")
+        P(sx, sy - 1, sz, "gold_block")
+    M_.TABLES_POKER.append((kt, cx + 0.5, F + 1, cz + 0.5, [(sx + 0.5, sy, sz + 0.5, yw) for (sx, sy, sz, yw) in sieges]))
+    for dx in (-2.2, 2.2):
+        inter(cx + 0.5 + dx, F + 0.9, cz + 0.5, 4.4, 2.4, 10, (f"casino.pt{kt}",))
+    td(cx + 0.5, F + 3.7, cz + 0.5, '{text:"? ? ? ? ?",color:"gray",bold:true}', (f"casino.pcartes{kt}",), scale=1.3)
+    td(cx + 0.5, F + 5.4, cz + 0.5, f'{{text:"POKER · TABLE {kt}",color:"aqua",bold:true}}', scale=1.4)
+    P(cx - 6, F + 1, cz, "gold_block"); P(cx - 6, F + 2, cz, "lantern")
+    pnj(cx - 4.5, F + 1, cz + 0.5, -90, "croupier" if k % 2 else "croupiere", prenom(k + 9))
+    CPT["poker"] += 1
+
+
+def roue_fortune(cx, cz):
+    """Roue de la fortune géante (verticale, face au sud) : cadre doré, disque qui tourne (item_display casino.groue),
+    pointeur et étiquettes des gains, comptoir de mise devant. Interaction casino.g8."""
+    z = cz - 2                       # plan de la roue
+    for x in range(cx - 4, cx + 5):  # socle et cadre
+        P(x, F + 1, z, "polished_blackstone_bricks")
+    for y in range(F + 1, F + 11):
+        P(cx - 4, y, z, "gold_block"); P(cx + 4, y, z, "gold_block")
+    BX(cx - 4, F + 11, z, cx + 4, F + 11, z, "gold_block")
+    BX(cx - 3, F + 2, z - 1, cx + 3, F + 10, z - 1, "black_concrete")
+    for x in range(cx - 3, cx + 4, 2):
+        P(x, F + 12, z, "end_rod[facing=up]")
+    dec(cx + 0.5, z, f'summon minecraft:item_display {cx + 0.5} {F + 6.5} {z + 0.5} {{Tags:["casino.e","casino.groue"],'
+                     'item:{id:"minecraft:magenta_glazed_terracotta",count:1},item_display:"none",brightness:{sky:15,block:15},'
+                     'transformation:{left_rotation:{angle:0f,axis:[0f,0f,1f]},right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[6.6f,6.6f,0.3f]}}')
+    dec(cx + 0.5, z, f'summon minecraft:item_display {cx + 0.5} {F + 6.5} {z + 0.75} {{Tags:["casino.e"],'
+                     'item:{id:"minecraft:gold_block",count:1},item_display:"none",brightness:{sky:15,block:15},'
+                     'transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1f,1f,0.3f]}}')
+    td(cx + 0.5, F + 9.9, z + 0.9, '{text:"▼",color:"red",bold:true}', scale=2.2, bb="fixed", yaw=0, fond=False)
+    for i, (lab, col) in enumerate((("x2", "white"), ("x4", "yellow"), ("x8", "aqua"), ("x16", "green"), ("x25", "light_purple"), ("x50", "gold"))):
+        x = cx - 3 + i * 1.2
+        td(x + 0.5, F + 1.9, z + 0.9, f'{{text:"{lab}",color:"{col}",bold:true}}', scale=0.8, bb="fixed", yaw=0, fond=False)
+    td(cx + 0.5, F + 13.2, z + 0.5, '{text:"ROUE DE LA FORTUNE",color:"gold",bold:true}', scale=2.0)
+    # comptoir de mise devant la roue
+    for x in range(cx - 3, cx + 4):
+        P(x, F + 1, cz + 1, "dark_oak_planks"); P(x, F + 2, cz + 1, "polished_blackstone_slab[type=bottom]")
+    inter(cx + 0.5, F + 0.9, cz + 1.5, 7.5, 2.6, 8)
+    pnj(cx - 5.5 + 0.5, F + 1, cz - 0.5, -90, "croupiere", "Josette")
+    CPT["roue"] += 1
 
 
 def table_blackjack(cx, cz, k, croupier_nord=True, y0=F):
@@ -300,6 +366,8 @@ def construire(M):
     M_ = M
     if not hasattr(M, "TABLES_ROULETTE"):
         M.TABLES_ROULETTE = []
+    if not hasattr(M, "TABLES_POKER"):
+        M.TABLES_POKER = []
     FENCES.clear()
     socle()
     salle()
@@ -472,9 +540,12 @@ def salle():
     banc_machines(-30, -104, -66, 40)
     # roulettes (6) et blackjacks (7 au sol)
     k = 0
-    for cx, cz in ((-17, -81), (-17, -97), (19, -81), (19, -97), (41, -81), (41, -97)):
+    for cx, cz in ((-17, -81), (-17, -97), (19, -81), (19, -97)):
         table_roulette(cx, cz, k); k += 1
-    for cx in (-17, 19, 41):
+    for cz in (-81, -97):
+        table_poker(41, cz, k); k += 1
+    roue_fortune(41, -71)
+    for cx in (-17, 19):
         table_blackjack(cx, -71, k, croupier_nord=False); k += 1
     for cx in (19, 41):
         table_blackjack(cx, -108, k, croupier_nord=True); k += 1
@@ -528,7 +599,7 @@ def salle():
     for x, z in ((-36, -62), (-22, -62), (22, -62), (36, -62)):
         lampadaire(x, z, F + 1)
     for i, (x, z) in enumerate(((-9, -71), (8, -71), (-9, -102), (8, -102))):
-        carrousel(x, z, 100 + 4 * i)
+        carrousel(x, z, 100 + 4 * i, jeu=1 if z == -71 else 7)
     jardin_hotel()
 
 

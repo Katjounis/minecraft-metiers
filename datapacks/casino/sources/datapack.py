@@ -163,6 +163,14 @@ for _k, _cx, _y, _cz, _sieges in TABLES:
         M.DEC.append((int(_sx // 1), int(_sz // 1), f'summon minecraft:armor_stand {_sx} {_sy + 0.3} {_sz} {{Tags:["casino.e","casino.siege","casino.st{_k}"],'
                                           f'Invisible:1b,Marker:1b,NoGravity:1b,Invulnerable:1b,Small:1b,Silent:1b,Rotation:[{_yaw}f,0f]}}'))
 NTAB = max([t[0] for t in TABLES] + [0])
+# tables de poker : marqueur d'état casino.ptab / casino.pm<k>, sièges casino.pks<k>_<i> (i = 1..6)
+TABLES_P = list(getattr(M, "TABLES_POKER", []))
+for _k, _cx, _y, _cz, _sieges in TABLES_P:
+    M.DEC.append((int(_cx // 1), int(_cz // 1), f'summon minecraft:marker {_cx} {_y} {_cz} {{Tags:["casino.e","casino.ptab","casino.pm{_k}"]}}'))
+    for _i, (_sx, _sy, _sz, _yaw) in enumerate(_sieges, 1):
+        M.DEC.append((int(_sx // 1), int(_sz // 1), f'summon minecraft:armor_stand {_sx} {_sy + 0.3} {_sz} {{Tags:["casino.e","casino.siege","casino.pks{_k}_{_i}"],'
+                                          f'Invisible:1b,Marker:1b,NoGravity:1b,Invulnerable:1b,Small:1b,Silent:1b,Rotation:[{_yaw}f,0f]}}'))
+NTP = max([t[0] for t in TABLES_P] + [0])
 VERSION, NTUILES = moteur.ecrire(M, ROOT, NS, fn, DIM, DATA_VERSION)
 
 # ============================================================================ mises
@@ -177,6 +185,7 @@ OBJ = ["ca.tab", "ca.et", "ca.cd", "ca.rr", "ca.rpr", "ca.t", "ca.mise", "ca.jeu
        "ca.px", "ca.py", "ca.pz", "ca.pd", "ca.mk", "ca.gk", "ca.ver", "ca.hud"]
 fn("load", [f"scoreboard objectives add {o} dummy" for o in OBJ] + [
     "scoreboard objectives add casino trigger",
+    f"function {NS}:jeux2/load",
     f"{S} set #2 ca.t 2", f"{S} set #3 ca.t 3", f"{S} set #5 ca.t 5", f"{S} set #10 ca.t 10", f"{S} set #20 ca.t 20", f"{S} set #100 ca.t 100",
     f"{S} set #1000 ca.t 1000",
     f"execute unless score #jack ca.t matches {JACK_MIN}.. run {S} set #jack ca.t {JACK_MIN}",
@@ -206,6 +215,7 @@ fn("seconde", [
     f"execute as @a[scores={{ca.hud=1..}}] run function {NS}:hud_retour",
     f"function {NS}:affichages",
     f"execute as @e[type=minecraft:marker,tag=casino.rtab] at @s run function {NS}:rtab/seconde",
+    f"function {NS}:jeux2/seconde",
     f"execute as @e[type=minecraft:armor_stand,tag=casino.occ] unless function {NS}:rtab/a_passager run tag @s remove casino.occ",
     f"function {NS}:pnj/seconde",
     f"execute in {DIM} positioned 0 65 0 if entity @a[distance=0..] run function {NS}:ville/anim"])
@@ -263,8 +273,8 @@ fn("sortir", [
 fn("sortir_m", ["$execute in $(rd) run tp @s $(rx) $(ry) $(rz)"])
 
 # ============================================================================ trigger et clics
-JEUX = {1: "slots", 2: "roulette", 3: "bj", 4: "pile", 5: "sept", 6: "gratt"}
-fn("clic", [f"execute if entity @s[tag=casino.g2] run function {NS}:rtab/clic"] + [f"execute if entity @s[tag=casino.g{g}] on target at @s run function {NS}:{n}/ouvrir" for g, n in JEUX.items()] + [
+JEUX = {1: "slots", 2: "roulette", 3: "bj", 4: "pile", 5: "sept", 6: "gratt", 7: "vpoker", 8: "roue", 10: "poker"}
+fn("clic", [f"execute if entity @s[tag=casino.g2] run function {NS}:rtab/clic", f"execute if entity @s[tag=casino.g10] run function {NS}:pk/clic"] + [f"execute if entity @s[tag=casino.g{g}] on target at @s run function {NS}:{n}/ouvrir" for g, n in JEUX.items()] + [
     f"execute if entity @s[tag=casino.g9] on target at @s run function {NS}:sortir",
     "data remove entity @s interaction", "data remove entity @s attack"])
 for g, n in JEUX.items():
@@ -359,6 +369,8 @@ fn("hub_m", ["$" + dlg(L(T("Casino des Couillons", "light_purple", True)),
                        [btn(T("Machines à sous", "red", True), 100, 150), btn(T("Roulette", "red", True), 200, 150),
                         btn(T("Blackjack", "dark_green", True), 300, 150), btn(T("Pile ou face", "yellow", True), 400, 150),
                         btn(T("Dés du Sept", "aqua", True), 500, 150), btn(T("Tickets à gratter", "green", True), 600, 150),
+                        btn(T("Vidéo poker", "aqua", True), 700, 150), btn(T("Roue de la fortune", "gold", True), 800, 150),
+                        btn(T("Poker Texas Hold’em", "aqua", True), 1000, 304, "Clique d’abord sur une table de poker pour la choisir."),
                         btn(T("Sortir du casino", "white"), 2, 304)], 2)])
 
 # ============================================================================ 1. machines à sous
@@ -453,9 +465,9 @@ fn(f"{SL}/jackpot", JP)
 
 # ============================================================================ animation commune
 fn("anim", [f"{S} remove @s ca.anim 1"] + [
-    f"execute if score @s ca.ja matches {g} if score @s ca.anim matches 1.. run function {NS}:{n}/anim" for g, n in JEUX.items() if n in ("slots", "roulette", "pile", "sept", "gratt")] + [
+    f"execute if score @s ca.ja matches {g} if score @s ca.anim matches 1.. run function {NS}:{n}/anim" for g, n in JEUX.items() if n in ("slots", "roulette", "pile", "sept", "gratt", "roue")] + [
     f"execute if score @s ca.anim matches 0 run {S} set @s ca.hud 2"] + [
-    f"execute if score @s ca.ja matches {g} if score @s ca.anim matches 0 run function {NS}:{n}/fin" for g, n in JEUX.items() if n in ("slots", "roulette", "pile", "sept", "gratt")])
+    f"execute if score @s ca.ja matches {g} if score @s ca.anim matches 0 run function {NS}:{n}/fin" for g, n in JEUX.items() if n in ("slots", "roulette", "pile", "sept", "gratt", "roue")])
 
 # ============================================================================ 2. roulette
 RO = "roulette"
@@ -892,6 +904,8 @@ GF += [f'execute if score @s ca.r1 matches 0 run data modify storage {NS}:d lab 
        f"function {NS}:{GR}/page"]
 fn(f"{GR}/fin", GF)
 
+# nouveaux jeux (12/12/2026) : poker à plusieurs, vidéo poker, roue de la fortune
+exec(open(os.path.join(ICI, "jeux2.py"), encoding="utf-8").read())
 # journal des Écus de Commerce : chaque mise et chaque gain annoncés sur c.a_cas
 exec(open(os.path.join(ICI, "..", "..", "metiers", "sources", "journal_ecus.py"), encoding="utf-8").read())
 print("journal des Écus :", miroir_ecus(ROOT, "c.a_cas"), "lignes")
