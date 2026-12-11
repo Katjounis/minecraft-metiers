@@ -390,7 +390,7 @@ for _k in SEAUX:
 PAN = [("[Privé]", "green", "Sur un coffre, un coffre piégé ou un tonneau : toi seul peux l’ouvrir (et seulement si personne d’autre n’est à moins de 8 blocs). S’il est cassé ou explose, il revient avec son contenu."),
        ("[Guilde]", "aqua", "Comme [Privé], mais tous les membres de ta guilde (Métiers) peuvent l’ouvrir."),
        ("[Vente]", "gold", "Ton magasin : tu choisis un prix à l’unité, les autres joueurs font clic droit sur le panneau pour acheter l’objet de la première case non vide. L’argent arrive sur ton compte."),
-       ("[SELL]", "yellow", "Coffre de vente automatique : tout ce qui y entre (à la main ou par entonnoir) est vendu au marché chaque seconde, au prix du jour moins 10 %, même quand tu es déconnecté. Les objets renommés ou que le marché ne rachète pas restent dedans.")]
+       ("[SELL]", "yellow", "Coffre de vente automatique : tout ce qui y entre (à la main ou par entonnoir) est vendu au marché chaque seconde, au prix du jour moins 10 %. Déconnecté, tu n’en touches que 10 %. Les objets renommés ou que le marché ne rachète pas restent dedans.")]
 _txt = [T("Écris le mot sur la première ligne d’un panneau posé contre le coffre (ou dessus). Casse le panneau pour enlever l’effet.\\n\\n", "gray")]
 for mot, col, d in PAN:
     _txt += [T(mot + "  ", col, True), T(d + "\\n\\n", "white")]

@@ -27,9 +27,17 @@ w(V + "coffre.mcfunction", [
     f"{S} set #sn c.t 0", f"{S} set #ssum c.t 0",
     f"function {NS}:vc/copier with storage {NS}:t vo",
     f"function {NS}:vc/boucle",
+    # 11/12/2026 : propriétaire déconnecté -> il ne touche que 10 % de la vente (sinon les fermes tournent en continu sans lui)
+    f"execute unless entity @a[tag=commerce.sellj] run function {NS}:vc/dixieme",
     f"function {NS}:vc/payer with storage {NS}:t vo",
     f"execute if score #ssum c.t matches 1.. as @a[tag=commerce.sellj,limit=1] run function {NS}:vc/annonce",
     "tag @a remove commerce.sellj"])
+w(V + "dixieme.mcfunction", [
+    f"{S} operation #dx c.t = @s c.ecus", f"{S} operation #dx c.t *= #100 c.g", f"{S} operation #dx c.t += @s c.cts",
+    f"{S} operation #dx c.t /= #10 c.g",
+    f"{S} operation @s c.ecus = #dx c.t", f"{S} operation @s c.ecus /= #100 c.g",
+    f"{S} operation @s c.cts = #dx c.t", f"{S} operation @s c.cts %= #100 c.g",
+    f"{S} operation @s c.tv /= #10 c.g"])
 w(V + "nom.mcfunction", f"$data modify storage {NS}:t vo.n set from storage {NS}:j l[{{id:$(id)}}].nom")
 w(V + "copier.mcfunction", [f"{S} set @s {o} 0" for o in COPIE] + [f"${S} operation @s {o} = $(n) {o}" for o in COPIE] +
   [f"{S} set @s {o} 0" for o in PAIE])
@@ -81,4 +89,4 @@ w(V + "annonce.mcfunction", [
 # panneau [SELL] : reconnu par prive/panneau (#pv = 4), puis toutes les moitiés du coffre passent en vente
 w(F + "prive/sell.mcfunction", [
     "execute as @e[type=minecraft:marker,tag=commerce.prive_c] if score @s c.grp = #gid c.g run tag @s add commerce.sell",
-    say("Coffre [SELL] : tout ce qui y entre est vendu au marché chaque seconde (prix du jour moins 10 %), même quand tu es déconnecté. Toi seul peux l’ouvrir. Casse le panneau pour l’arrêter.", "green")])
+    say("Coffre [SELL] : tout ce qui y entre est vendu au marché chaque seconde (prix du jour moins 10 %). Quand tu es déconnecté, tu n’en touches que 10 %. Toi seul peux l’ouvrir. Casse le panneau pour l’arrêter.", "green")])

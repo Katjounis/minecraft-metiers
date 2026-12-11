@@ -1251,7 +1251,7 @@ w(F + "page/accueil_d.mcfunction",
   + _PAN_C + '],action:{label:"Fermer",width:200}}')
 w(F + "page/plus.mcfunction", dlg(
     T("Commerce  ·  Plus", "green", True),
-    [f'{{type:"minecraft:plain_message",width:300,contents:{L(T("Classements, graphiques, cristaux, guilde, comptoir, aide et invocations.", "gray"))}}}'],
+    [f'{{type:"minecraft:plain_message",width:300,contents:{L(T("Classements, graphiques, cristaux, guilde, comptoir, aide, invocations et casino.", "gray"))}}}'],
     [btn(L(spr("gold_ingot"), T("  Fortunes", "green", True)), 21, 130, "Le solde de tout le monde."),
      btn(L(SPR_I("clock_00"), T("  Graphiques", "green", True)), 81, 130, "Courbes et flux du marché, jour par jour."),
      btn(L(G("cristal_m"), T("  Cristaux", "green", True)), 22, 130, "Cristaux de métier : hors de prix, mais c’est le but."),
@@ -1259,7 +1259,9 @@ w(F + "page/plus.mcfunction", dlg(
      btn(L(spr("barrel"), T("  Mon comptoir", "green", True)), 50, 130, "Range ton comptoir dans ton inventaire pour le reposer ailleurs."),
      btn(L(SPR_I("paper"), T("  Aide", "white", True)), 60, 130, "Comment marchent les prix, la vente, la banque."),
      # 11/12/2026 : Invocations (Enchantements : Métiers > Forge ; Parcelles : menu G)
-     btn(L(SPR_I("nether_star"), T("  Invocations", "red", True)), 8250, 130, "Réveille un boss quand tu veux.")]
+     btn(L(SPR_I("nether_star"), T("  Invocations", "red", True)), 8250, 130, "Réveille un boss quand tu veux."),
+     # 11/12/2026 : Casino (pack à part, trigger casino)
+     '{label:' + L(SPR_I("gold_nugget"), T("  Casino", "light_purple", True)) + ',width:130,tooltip:{text:"Machines à sous, roulette, blackjack, dés, grattage."},action:{type:"run_command",command:"trigger casino set 1"}}']
     + [btn(T("Retour", "white"), 1, 130)], cols=3))
 
 # ---------------------------------------------------------------- index du marché : une ligne de texte, puis les boutons
