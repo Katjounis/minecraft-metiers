@@ -22,7 +22,6 @@ PRIX_NIV = {2: (60000, 0), 3: (180000, 10), 4: (500000, 20), 5: (1500000, 30), 6
             8: (25000000, 120), 9: (60000000, 200), 10: (150000000, 300)}
 VITESSE = {1: 4, 2: 8, 3: 16, 4: 32, 5: 64, 6: 128, 7: 256, 8: 512, 9: 1024, 10: 2048}
 NMAX = max(VITESSE)
-PASSES = 4            # passages par seconde (toutes les 5 ticks)
 def _fmtq(n):
     return f"{n:,}".replace(",", " ")
 BORNE = "minecraft:target"
@@ -45,7 +44,8 @@ wj(f"data/{NS}/tags/block/carriere_jamais.json", {"values": [
 add_obj = ["scoreboard objectives add c.qy dummy", "scoreboard objectives add c.qi dummy", "scoreboard objectives add c.qfin dummy",
            "scoreboard objectives add c.qlv dummy", "scoreboard objectives add c.qmsg dummy",
            "scoreboard objectives add c.ql dummy", "scoreboard objectives add c.qn dummy", "scoreboard objectives add c.qfl dummy",
-           "scoreboard objectives add c.qph dummy", "scoreboard objectives add c.qatt dummy", "scoreboard objectives add c.qrc dummy", "scoreboard objectives add c.qcx dummy",
+           "scoreboard objectives add c.qph dummy", "scoreboard objectives add c.qatt dummy"] + [
+           f"scoreboard objectives add c.{o} dummy" for o in ("qk", "qen", "qac", "qlx", "qlz", "qa0", "qa1", "qb0", "qb1", "qx1", "qx2", "qz1", "qz2")] + [ "scoreboard objectives add c.qrc dummy", "scoreboard objectives add c.qcx dummy",
            "scoreboard objectives add c.qcz dummy", "scoreboard objectives add c.qcl dummy", "scoreboard objectives add c.qcn dummy",
            "scoreboard objectives add c.cib minecraft.used:minecraft.target", "scoreboard objectives add c.cbn dummy"] + [
            f"scoreboard objectives add c.cb{n}{a} dummy" for n in (1, 2) for a in "xz"]
@@ -64,22 +64,23 @@ w(Q + "installer.mcfunction", [
     f"{S} set @s c.ql 16", f"{S} set @s c.qn 256",
     f"function {NQ}bornes",
     # 13/12/2026 : repérage d'abord (point le plus haut de la zone), puis couche par couche depuis le haut
-    f"{S} set @s c.qph 0", f"{S} set @s c.qrc 0", f"{S} set @s c.qy -64", f"function {NQ}zone_chunks",
+    f"{S} set @s c.qph 0", f"{S} set @s c.qrc 0", f"{S} set @s c.qy -65", f"{S} set @s c.qk 0", f"{S} set @s c.qen 1", f"{S} set @s c.qac 0",
+    "data modify entity @s data.h set value []", f"function {NQ}zone_chunks",
     f"function {NQ}reprendre with entity @s data",
     f"execute if score #nb c.t matches 2 run function {NQ}dire_zone with storage {NS}:t qz",
     f"execute unless score #nb c.t matches 2.. run " + say("Carrière posée. Mets un coffre ou un tonneau dessus : elle creuse son chunk en dessous. Pour choisir une autre zone (de la taille que tu veux) : pose deux Cibles aux coins opposés, puis casse et repose la Carrière.", "light_purple", "@p")])
 # ---------------------------------------------------------------- Cibles : notées à la pose, lues par la Carrière
 w(Q + "tick.mcfunction", [f"execute as @a[scores={{c.cib=1..}}] at @s run function {NQ}cible_posee",
                           f"{S} add #qtk c.g 1", f"execute if score #qtk c.g matches 5.. run {S} set #qtk c.g 0",
-                          f"execute if score #qtk c.g matches 0 as @e[{ATL},tag=commerce.atl4] at @s run function {NQ}une_info"])
+                          f"execute as @e[{ATL},tag=commerce.atl4] at @s run function {NQ}une_info"])
 # 13/12/2026 : panneau d'état au-dessus de la Carrière (mis à jour 4 fois par seconde)
-w(Q + "une_info.mcfunction", [f"{S} set @s c.qatt 0", f"function {NQ}une", f"function {NQ}info"])
+w(Q + "une_info.mcfunction", [f"{S} set @s c.qatt 0", f"function {NQ}une", f"execute if score #qtk c.g matches 0 run function {NQ}info"])
 w(Q + "info.mcfunction", [
     "execute unless entity @e[type=minecraft:text_display,tag=commerce.qinfo,distance=..2.5] run summon minecraft:text_display ~ ~2.25 ~ "
     "{Tags:[\"commerce.qinfo\"],billboard:\"center\",background:1342177280,see_through:0b,shadow:1b,line_width:220,"
     "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.6f,0.6f,0.6f]},text:{text:\"Carrière\"}}",
     f"execute store result storage {NS}:t qi.y int 1 run {S} get @s c.qy",
-    f"{S} operation #p c.t = @s c.qi", f"{S} set #k100 c.t 100", f"{S} operation #p c.t *= #k100 c.t", f"{S} operation #p c.t /= @s c.qn",
+    f"{S} operation #p c.t = @s c.qk", f"{S} set #k100 c.t 100", f"{S} operation #p c.t *= #k100 c.t", f"{S} operation #p c.t /= @s c.qcn",
     f"execute store result storage {NS}:t qi.p int 1 run {S} get #p c.t",
     f"execute store result storage {NS}:t qi.rc int 1 run {S} get @s c.qrc",
     f"execute store result storage {NS}:t qi.cn int 1 run {S} get @s c.qcn",
@@ -94,7 +95,6 @@ w(Q + "info.mcfunction", [
     f"execute if score @s c.qfin matches 1 run return run function {NQ}info_fin",
     f"execute if score @s c.qatt matches 1 run return run function {NQ}info_att with storage {NS}:t qi",
     f"execute if score @s c.qph matches 0 run return run function {NQ}info_rep with storage {NS}:t qi",
-    f"execute unless score @s c.qph matches 0.. run return run function {NQ}info_old with storage {NS}:t qi",
     f"function {NQ}info_m with storage {NS}:t qi"])
 _TD = "data merge entity @e[type=minecraft:text_display,tag=commerce.qinfo,distance=..2.5,limit=1] {text:"
 w(Q + "info_m.mcfunction", "$" + _TD + '[{text:"Carrière",color:"light_purple",bold:true},{text:"  niveau $(lv) · $(v) blocs/s\\n",color:"gray"},'
@@ -159,88 +159,107 @@ w(Q + "bornes_lire.mcfunction", [
     f"{S} operation #b2x c.t = @s c.cb2x", f"{S} operation #b2z c.t = @s c.cb2z",
     f"{S} set #nb c.t 2", f"{S} set @s c.cbn 0"])
 w(Q + "dire_zone.mcfunction", "$" + say("Carrière posée : elle creuse la zone de $(lx) x $(lz) blocs entre tes deux Cibles. Mets un coffre ou un tonneau dessus. Tu peux casser les Cibles.", "light_purple", "@p"))
+# ---------------------------------------------------------------- reprise après casse (même zone) : avancement v:3 seulement
 w(Q + "reprendre.mcfunction", [
-    f"$execute unless data storage {NS}:q c[{{x:$(x),z:$(z),v:2}}] run return run data remove storage {NS}:q c[{{x:$(x),z:$(z)}}]",
-    f"$execute store result score @s c.qy run data get storage {NS}:q c[{{x:$(x),z:$(z),v:2}}].y",
-    f"$execute store result score @s c.qi run data get storage {NS}:q c[{{x:$(x),z:$(z)}}].i",
-    f"$data modify entity @s data.m set from storage {NS}:q c[{{x:$(x),z:$(z)}}].m",
-    f"$data modify entity @s data.f set from storage {NS}:q c[{{x:$(x),z:$(z)}}].f",
+    f"$execute unless data storage {NS}:q c[{{x:$(x),z:$(z),v:3}}] run return run data remove storage {NS}:q c[{{x:$(x),z:$(z)}}]",
+    f"$data modify storage {NS}:t qr set from storage {NS}:q c[{{x:$(x),z:$(z),v:3}}]",
     f"$data remove storage {NS}:q c[{{x:$(x),z:$(z)}}]",
-    f"{S} set @s c.qph 1",
+    f"execute store result score @s c.qy run data get storage {NS}:t qr.y",
+    f"execute store result score @s c.qk run data get storage {NS}:t qr.k",
+    f"execute store result score @s c.qph run data get storage {NS}:t qr.ph",
+    f"execute store result score @s c.qrc run data get storage {NS}:t qr.rc",
+    f"data modify entity @s data.h set from storage {NS}:t qr.h",
+    f"data modify entity @s data.m set from storage {NS}:t qr.m", f"data modify entity @s data.f set from storage {NS}:t qr.f",
+    f"{S} set @s c.qen 1",
     say("Elle reprend là où elle s’était arrêtée dans cette zone.", "gray", "@p")])
-# grille des chunks de la zone : premier chunk (c.qcx, c.qcz), nombre en x (c.qcl), total (c.qcn)
-w(Q + "zone_chunks.mcfunction", [
-    "execute store result score #x1 c.t run data get entity @s data.x", "execute store result score #z1 c.t run data get entity @s data.z",
-    f"{S} set #16 c.t 16",
-    f"{S} operation #lz c.t = @s c.qn", f"{S} operation #lz c.t /= @s c.ql",
-    f"{S} operation #x2 c.t = #x1 c.t", f"{S} operation #x2 c.t += @s c.ql", f"{S} remove #x2 c.t 1",
-    f"{S} operation #z2 c.t = #z1 c.t", f"{S} operation #z2 c.t += #lz c.t", f"{S} remove #z2 c.t 1",
-    f"{S} operation #x1 c.t /= #16 c.t", f"{S} operation #z1 c.t /= #16 c.t", f"{S} operation #x2 c.t /= #16 c.t", f"{S} operation #z2 c.t /= #16 c.t",
-    f"{S} operation @s c.qcx = #x1 c.t", f"{S} operation @s c.qcz = #z1 c.t",
-    f"{S} operation @s c.qcl = #x2 c.t", f"{S} operation @s c.qcl -= #x1 c.t", f"{S} add @s c.qcl 1",
-    f"{S} operation @s c.qcn = #z2 c.t", f"{S} operation @s c.qcn -= #z1 c.t", f"{S} add @s c.qcn 1",
-    f"{S} operation @s c.qcn *= @s c.qcl"])
-# repérage : un chunk par passage, 64 sondes (une tous les 2 blocs) sur la surface (arbres compris)
-w(Q + "reperage.mcfunction", [
-    f"execute if score @s c.qrc >= @s c.qcn run return run function {NQ}reperage_fin",
-    f"{S} operation #k c.t = @s c.qrc", f"{S} operation #k c.t %= @s c.qcl", f"{S} operation #k c.t += @s c.qcx",
-    f"{S} operation #x c.t = #k c.t", f"{S} set #16 c.t 16", f"{S} operation #x c.t *= #16 c.t",
-    f"{S} operation #k c.t = @s c.qrc", f"{S} operation #k c.t /= @s c.qcl", f"{S} operation #k c.t += @s c.qcz",
-    f"{S} operation #z c.t = #k c.t", f"{S} operation #z c.t *= #16 c.t",
-    f"execute store result storage {NS}:t q.x int 1 run {S} get #x c.t",
-    f"execute store result storage {NS}:t q.z int 1 run {S} get #z c.t",
-    f"data modify storage {NS}:t q.y set value 0",
-    f"function {NQ}charge with storage {NS}:t q",
-    f"execute if score #ch c.t matches 0 run return run function {NQ}charger_zone",
-    f"function {NQ}sonder",
-    f"{S} add @s c.qrc 1"])
-# sondes ramenées dans la zone : on ne regarde jamais la hauteur d'une colonne hors des Cibles
-SOND = ["execute store result score #zx1 c.t run data get entity @s data.x", "execute store result score #zz1 c.t run data get entity @s data.z",
-        f"{S} operation #zx2 c.t = #zx1 c.t", f"{S} operation #zx2 c.t += @s c.ql", f"{S} remove #zx2 c.t 1",
-        f"{S} operation #zl c.t = @s c.qn", f"{S} operation #zl c.t /= @s c.ql",
-        f"{S} operation #zz2 c.t = #zz1 c.t", f"{S} operation #zz2 c.t += #zl c.t", f"{S} remove #zz2 c.t 1"]
-for dx in range(0, 16, 2):
-    for dz in range(0, 16, 2):
-        SOND += [f"{S} operation #sx c.t = #x c.t", f"{S} add #sx c.t {dx}", f"{S} operation #sx c.t > #zx1 c.t", f"{S} operation #sx c.t < #zx2 c.t",
-                 f"{S} operation #sz c.t = #z c.t", f"{S} add #sz c.t {dz}", f"{S} operation #sz c.t > #zz1 c.t", f"{S} operation #sz c.t < #zz2 c.t",
-                 f"execute store result storage {NS}:t qs2.x int 1 run {S} get #sx c.t", f"execute store result storage {NS}:t qs2.z int 1 run {S} get #sz c.t",
-                 f"function {NQ}sonde_m with storage {NS}:t qs2"]
-w(Q + "sonder.mcfunction", SOND)
-w(Q + "sonde_m.mcfunction", f"$execute positioned $(x) 0 $(z) positioned over world_surface run function {NQ}sonde")
-w(Q + "sonde.mcfunction", [
-    'summon minecraft:marker ~ ~ ~ {Tags:["commerce.qh"]}',
-    "execute store result score #h c.t run data get entity @e[type=minecraft:marker,tag=commerce.qh,limit=1] Pos[1]",
-    "kill @e[type=minecraft:marker,tag=commerce.qh]",
-    "scoreboard players operation @s c.qy > #h c.t"])
-w(Q + "reperage_fin.mcfunction", [
-    f"function {NQ}liberer",
-    f"{S} remove @s c.qy 1", f"{S} set @s c.qi 0", f"{S} set @s c.qph 1",
-    f"execute store result storage {NS}:t qz.y int 1 run {S} get @s c.qy",
-    f"function {NQ}reperage_dire with storage {NS}:t qz"])
-w(Q + "reperage_dire.mcfunction", "$execute as @a if score @s m.id = #o c.t run " + say("Ta Carrière a repéré sa zone : elle commence à la couche $(y), la plus haute, et descend couche par couche.", "light_purple"))
-# casse (comme le marqueur) : on garde l'avancement du chunk
 w(Q + "sauver.mcfunction", [
     "kill @e[type=minecraft:text_display,tag=commerce.qinfo,distance=..3]",
     f"function {NQ}liberer",
     f"execute unless data storage {NS}:q c run data modify storage {NS}:q c set value []",
-    f"data modify storage {NS}:t qs set value {{}}",
+    f"data modify storage {NS}:t qs set value {{v:3}}",
     f"data modify storage {NS}:t qs.x set from entity @s data.x", f"data modify storage {NS}:t qs.z set from entity @s data.z",
     f"execute store result storage {NS}:t qs.y int 1 run {S} get @s c.qy",
-    f"execute store result storage {NS}:t qs.i int 1 run {S} get @s c.qi",
+    f"execute store result storage {NS}:t qs.k int 1 run {S} get @s c.qk",
+    f"execute store result storage {NS}:t qs.ph int 1 run {S} get @s c.qph",
+    f"execute store result storage {NS}:t qs.rc int 1 run {S} get @s c.qrc",
+    f"data modify storage {NS}:t qs.h set from entity @s data.h",
     f"data modify storage {NS}:t qs.m set from entity @s data.m", f"data modify storage {NS}:t qs.f set from entity @s data.f",
-    # v:2 = avancement d'un creusage par le haut (les anciens, partis sous la Carrière, ne sont pas repris)
-    f"execute if score @s c.qph matches 1 run data modify storage {NS}:t qs.v set value 2",
     f"function {NQ}sauver_m with storage {NS}:t qs",
     f"data modify storage {NS}:q c append from storage {NS}:t qs"])
 w(Q + "sauver_m.mcfunction", f"$data remove storage {NS}:q c[{{x:$(x),z:$(z)}}]")
 
-# ---------------------------------------------------------------- chaque seconde
+# ---------------------------------------------------------------- zone : bornes absolues et grille des chunks
+# c.qx1 c.qx2 c.qz1 c.qz2 = zone (bornes comprises) ; c.qcx c.qcz = premier chunk, c.qcl = chunks en x, c.qcn = total
+w(Q + "zone_chunks.mcfunction", [
+    "execute store result score @s c.qx1 run data get entity @s data.x", "execute store result score @s c.qz1 run data get entity @s data.z",
+    f"{S} operation @s c.qx2 = @s c.qx1", f"{S} operation @s c.qx2 += @s c.ql", f"{S} remove @s c.qx2 1",
+    f"{S} operation #lz c.t = @s c.qn", f"{S} operation #lz c.t /= @s c.ql",
+    f"{S} operation @s c.qz2 = @s c.qz1", f"{S} operation @s c.qz2 += #lz c.t", f"{S} remove @s c.qz2 1",
+    f"{S} set #16 c.t 16",
+    f"{S} operation @s c.qcx = @s c.qx1", f"{S} operation @s c.qcx /= #16 c.t",
+    f"{S} operation @s c.qcz = @s c.qz1", f"{S} operation @s c.qcz /= #16 c.t",
+    f"{S} operation @s c.qcl = @s c.qx2", f"{S} operation @s c.qcl /= #16 c.t", f"{S} operation @s c.qcl -= @s c.qcx", f"{S} add @s c.qcl 1",
+    f"{S} operation @s c.qcn = @s c.qz2", f"{S} operation @s c.qcn /= #16 c.t", f"{S} operation @s c.qcn -= @s c.qcz", f"{S} add @s c.qcn 1",
+    f"{S} operation @s c.qcn *= @s c.qcl"])
+# chunk n° #k -> coin (#X, #Z) et partie dans la zone (#a0..#a1 en x, #b0..#b1 en z, absolus)
+w(Q + "chunk_k.mcfunction", [
+    f"{S} set #16 c.t 16",
+    f"{S} operation #X c.t = #k c.t", f"{S} operation #X c.t %= @s c.qcl", f"{S} operation #X c.t += @s c.qcx", f"{S} operation #X c.t *= #16 c.t",
+    f"{S} operation #Z c.t = #k c.t", f"{S} operation #Z c.t /= @s c.qcl", f"{S} operation #Z c.t += @s c.qcz", f"{S} operation #Z c.t *= #16 c.t",
+    f"{S} operation #a0 c.t = #X c.t", f"{S} operation #a0 c.t > @s c.qx1",
+    f"{S} operation #a1 c.t = #X c.t", f"{S} add #a1 c.t 15", f"{S} operation #a1 c.t < @s c.qx2",
+    f"{S} operation #b0 c.t = #Z c.t", f"{S} operation #b0 c.t > @s c.qz1",
+    f"{S} operation #b1 c.t = #Z c.t", f"{S} add #b1 c.t 15", f"{S} operation #b1 c.t < @s c.qz2"])
+
+# ---------------------------------------------------------------- repérage : un chunk par tick, hauteur exacte de chaque colonne de la zone
+# data.h[k] = plus haut bloc du chunk k (dans la zone) ; c.qy = le plus haut de tous
+w(Q + "reperage.mcfunction", [
+    f"execute if score @s c.qrc >= @s c.qcn run return run function {NQ}reperage_fin",
+    f"{S} operation #k c.t = @s c.qrc", f"function {NQ}chunk_k",
+    f"execute store result storage {NS}:t q.x int 1 run {S} get #X c.t",
+    f"execute store result storage {NS}:t q.z int 1 run {S} get #Z c.t",
+    f"data modify storage {NS}:t q.y set value 0",
+    f"function {NQ}charge with storage {NS}:t q",
+    f"{S} operation #x c.t = #X c.t", f"{S} operation #z c.t = #Z c.t",
+    f"execute if score #ch c.t matches 0 run return run function {NQ}charger_zone",
+    # bornes relatives au coin du chunk
+    f"{S} operation #a0 c.t -= #X c.t", f"{S} operation #a1 c.t -= #X c.t", f"{S} operation #b0 c.t -= #Z c.t", f"{S} operation #b1 c.t -= #Z c.t",
+    f"{S} set #cm c.t -65",
+    f"function {NQ}sonder_m with storage {NS}:t q",
+    f"execute store result storage {NS}:t qh int 1 run {S} get #cm c.t",
+    f"data modify entity @s data.h append from storage {NS}:t qh",
+    f"{S} operation @s c.qy > #cm c.t",
+    f"{S} add @s c.qrc 1"])
+w(Q + "sonder_m.mcfunction", f"$execute positioned $(x) 0 $(z) run function {NQ}sonder")
+SOND = ['summon minecraft:marker ~ ~ ~ {Tags:["commerce.qh"]}']
+for dx in range(16):
+    for dz in range(16):
+        SOND.append(f"execute if score #a0 c.t matches ..{dx} if score #a1 c.t matches {dx}.. if score #b0 c.t matches ..{dz} if score #b1 c.t matches {dz}.. "
+                    f"positioned ~{dx} ~ ~{dz} positioned over world_surface run function {NQ}sonde")
+SOND.append("kill @e[type=minecraft:marker,tag=commerce.qh]")
+w(Q + "sonder.mcfunction", SOND)
+w(Q + "sonde.mcfunction", [
+    "tp @e[type=minecraft:marker,tag=commerce.qh,limit=1] ~ ~ ~",
+    "execute store result score #h c.t run data get entity @e[type=minecraft:marker,tag=commerce.qh,limit=1] Pos[1]",
+    f"{S} remove #h c.t 1", "scoreboard players operation #cm c.t > #h c.t"])
+w(Q + "reperage_fin.mcfunction", [
+    f"function {NQ}liberer",
+    f"{S} set @s c.qph 1", f"{S} set @s c.qk 0", f"{S} set @s c.qen 1",
+    f"execute if score @s c.qy matches ..-65 run return run function {NQ}fini",
+    f"execute store result storage {NS}:t qz.y int 1 run {S} get @s c.qy",
+    f"function {NQ}reperage_dire with storage {NS}:t qz"])
+w(Q + "reperage_dire.mcfunction", "$execute as @a if score @s m.id = #o c.t run " + say("Ta Carrière a repéré sa zone : elle commence à la couche $(y), la plus haute, et descend couche par couche.", "light_purple"))
+# carrières posées avant ce système : elles repartent d'elles-mêmes par un repérage
+w(Q + "migrer.mcfunction", [f"{S} set @s c.qph 0", f"{S} set @s c.qrc 0", f"{S} set @s c.qy -65", "data modify entity @s data.h set value []",
+                            f"function {NQ}zone_chunks"])
 w(Q + "seconde.mcfunction", [])
+
+# ---------------------------------------------------------------- chaque tick
 w(Q + "une.mcfunction", [
     "execute if score @s c.qfin matches 1 run return 0",
-    # carrières posées avant le 13/12/2026 : zone = leur chunk
     f"execute unless score @s c.ql matches 1.. run {S} set @s c.qn 256",
     f"execute unless score @s c.ql matches 1.. run {S} set @s c.ql 16",
+    f"execute unless score @s c.qen matches 0.. run function {NQ}migrer",
     # niveau : celui du propriétaire s'il est là (gardé sur le marqueur sinon)
     f"{S} operation #o c.t = @s c.own", f"{S} operation #lv c.t = @s c.qlv",
     f"execute as @a if score @s m.id = #o c.t if score @s c.qlv matches 2.. run {S} operation #lv c.t = @s c.qlv",
@@ -249,56 +268,76 @@ w(Q + "une.mcfunction", [
     f"execute if items block ~ ~1 ~ container.26 * run return run function {NQ}attente {{m:\"Le coffre de ta Carrière est plein.\"}}",
     f"{S} set @s c.qmsg 0",
     f"execute if score @s c.qph matches 0 run return run function {NQ}reperage",
-    f"{S} set #q c.t 1"] +
-    [f"execute if score #lv c.t matches {n} run {S} set #q c.t {max(1, v // PASSES)}" for n, v in VITESSE.items() if n > 1] + [
-    # cases regardées au plus par passage (l'air ne compte pas dans la vitesse)
-    f"{S} operation #chk c.t = #q c.t", f"{S} set #k3 c.t 8", f"{S} operation #chk c.t *= #k3 c.t", f"{S} add #chk c.t 512",
+    # blocs à creuser ce tick : vitesse / 20, le reste est gardé (c.qac) -> les blocs partent un par un, régulièrement
+    f"{S} set #v c.t 4"] + [f"execute if score #lv c.t matches {n} run {S} set #v c.t {v}" for n, v in VITESSE.items() if n > 1] + [
+    f"{S} operation @s c.qac += #v c.t", f"{S} operation #q c.t = @s c.qac", f"{S} set #k20 c.t 20",
+    f"{S} operation #q c.t /= #k20 c.t", f"{S} operation @s c.qac %= #k20 c.t",
+    # opérations au plus ce tick (air, rangées et chunks vides comptent 1)
+    f"{S} operation #chk c.t = #q c.t", f"{S} set #k8 c.t 8", f"{S} operation #chk c.t *= #k8 c.t", f"{S} add #chk c.t 400",
     "execute store result score #qm c.t run data get entity @s data.m",
     f"data modify storage {NS}:t QF set value []", f"data modify storage {NS}:t QF set from entity @s data.f",
     f"data modify storage {NS}:t q set value {{}}",
     f"data modify storage {NS}:t q.px set from entity @s data.px", f"data modify storage {NS}:t q.pz set from entity @s data.pz",
     f"data modify storage {NS}:t q.cy set from entity @s data.cy",
     f"data modify storage {NS}:t q.ref set value 319", f"execute unless dimension minecraft:overworld run data modify storage {NS}:t q.ref set value 255",
-    "execute store result score #cx c.t run data get entity @s data.x", "execute store result score #cz c.t run data get entity @s data.z",
     f"function {NQ}pas"])
 # message au propriétaire une fois par minute au plus
 w(Q + "attente.mcfunction", [
     f"{S} set @s c.qatt 1", '$data modify entity @s data.att set value "$(m)"',
-    f"{S} add @s c.qmsg 1", "execute if score @s c.qmsg matches 241.. run scoreboard players set @s c.qmsg 1",
+    f"{S} add @s c.qmsg 1", "execute if score @s c.qmsg matches 1201.. run scoreboard players set @s c.qmsg 1",
     "execute unless score @s c.qmsg matches 1 run return 0",
     f"$execute as @a if score @s m.id = #o c.t run title @s actionbar {{text:\"$(m)\",color:\"light_purple\"}}"])
 w(Q + "pas.mcfunction", [
-    "execute unless score #q c.t matches 1.. run return 0",
     "execute unless score #chk c.t matches 1.. run return 0",
     f"execute if score @s c.qy matches ..-65 run return run function {NQ}fini",
     f"{S} remove #chk c.t 1",
-    "scoreboard players operation #x c.t = @s c.qi", "scoreboard players operation #x c.t %= @s c.ql",
-    "scoreboard players operation #x c.t += #cx c.t",
-    "scoreboard players operation #z c.t = @s c.qi", "scoreboard players operation #z c.t /= @s c.ql",
-    "scoreboard players operation #z c.t += #cz c.t",
+    # fin de couche
+    f"execute if score @s c.qk >= @s c.qcn run {S} remove @s c.qy 1",
+    f"execute if score @s c.qk >= @s c.qcn run {S} set @s c.qen 1",
+    f"execute if score @s c.qk >= @s c.qcn run {S} set @s c.qk 0",
+    # entrée dans un chunk : sauté d'un coup s'il n'a rien à cette hauteur (repérage)
+    f"{S} set #saute c.t 0",
+    f"execute if score @s c.qen matches 1 run function {NQ}entrer_chunk",
+    f"execute if score #saute c.t matches 1 run return run function {NQ}pas",
+    f"{S} operation #x c.t = @s c.qlx", f"{S} operation #z c.t = @s c.qlz",
     f"execute store result storage {NS}:t q.x int 1 run {S} get #x c.t",
     f"execute store result storage {NS}:t q.y int 1 run {S} get @s c.qy",
     f"execute store result storage {NS}:t q.z int 1 run {S} get #z c.t",
     f"function {NQ}charge with storage {NS}:t q",
-    # 13/12/2026 : chunk à creuser pas chargé -> la Carrière le charge elle-même (un seul à la fois), on reprend à la seconde suivante
     f"execute if score #ch c.t matches 0 run return run function {NQ}charger_zone",
-    # 13/12/2026 : bout de rangée vide (jusqu'à 64 cases) : comparé d'un coup au ciel (même x, z, tout en haut), puis sauté
-    f"{S} operation #off c.t = @s c.qi", f"{S} operation #off c.t %= @s c.ql",
-    f"{S} operation #L c.t = @s c.ql", f"{S} operation #L c.t -= #off c.t", f"{S} set #k64 c.t 64", f"{S} operation #L c.t < #k64 c.t",
-    f"{S} operation #x2 c.t = #x c.t", f"{S} operation #x2 c.t += #L c.t", f"{S} remove #x2 c.t 1",
-    f"execute store result storage {NS}:t q.x2 int 1 run {S} get #x2 c.t",
+    # début de rangée : rangée vide (comparée au ciel) -> sautée d'un coup
     f"{S} set #vide c.t 0",
-    f"execute if score #L c.t matches 2.. run function {NQ}vide_seg with storage {NS}:t q",
-    f"execute if score #vide c.t matches 1 run {S} operation @s c.qi += #L c.t",
-    f"execute if score #vide c.t matches 1 if score @s c.qi >= @s c.qn run scoreboard players remove @s c.qy 1",
-    f"execute if score #vide c.t matches 1 if score @s c.qi >= @s c.qn run scoreboard players set @s c.qi 0",
+    f"execute if score @s c.qlx = @s c.qa0 run function {NQ}rangee_vide",
     f"execute if score #vide c.t matches 1 run return run function {NQ}pas",
-    f"function {NQ}miner with storage {NS}:t q",
-    f"{S} add @s c.qi 1",
-    "execute if score @s c.qi >= @s c.qn run scoreboard players remove @s c.qy 1",
-    "execute if score @s c.qi >= @s c.qn run scoreboard players set @s c.qi 0",
+    # case : l'air passe sans rien coûter ; un bloc attend le tick suivant s'il ne reste plus de place ce tick
+    f"function {NQ}air with storage {NS}:t q",
+    f"execute if score #air c.t matches 0 if score #q c.t matches ..0 run return run {S} add #chk c.t 1",
+    f"execute if score #air c.t matches 0 run function {NQ}miner with storage {NS}:t q",
+    f"function {NQ}avancer",
     f"function {NQ}pas"])
-# chunk chargé par la Carrière : data.fx / data.fz (coin du chunk), score c.qfl = 1 si c'est elle qui l'a chargé
+w(Q + "air.mcfunction", [f"{S} set #air c.t 0", f"$execute if block $(x) $(y) $(z) #{NS}:carriere_vide run {S} set #air c.t 1"])
+w(Q + "avancer.mcfunction", [
+    f"{S} add @s c.qlx 1",
+    f"execute if score @s c.qlx > @s c.qa1 run {S} add @s c.qlz 1",
+    f"execute if score @s c.qlx > @s c.qa1 run {S} operation @s c.qlx = @s c.qa0",
+    f"execute if score @s c.qlz > @s c.qb1 run {S} add @s c.qk 1",
+    f"execute if score @s c.qlz > @s c.qb1 run {S} set @s c.qen 1"])
+w(Q + "entrer_chunk.mcfunction", [
+    f"{S} set #saute c.t 0",
+    f"{S} operation #k c.t = @s c.qk", f"function {NQ}chunk_k",
+    f"{S} set #hm c.t 999",
+    f"execute store result storage {NS}:t qe.k int 1 run {S} get @s c.qk",
+    f"function {NQ}lire_h with storage {NS}:t qe",
+    f"execute if score #hm c.t < @s c.qy run {S} add @s c.qk 1",
+    f"execute if score #hm c.t < @s c.qy run return run {S} set #saute c.t 1",
+    f"{S} operation @s c.qa0 = #a0 c.t", f"{S} operation @s c.qa1 = #a1 c.t", f"{S} operation @s c.qb0 = #b0 c.t", f"{S} operation @s c.qb1 = #b1 c.t",
+    f"{S} operation @s c.qlx = #a0 c.t", f"{S} operation @s c.qlz = #b0 c.t", f"{S} set @s c.qen 0"])
+w(Q + "lire_h.mcfunction", "$execute store result score #hm c.t run data get entity @s data.h[$(k)]")
+# rangée entière de la zone dans ce chunk, comparée d'un coup au ciel (même x, z, tout en haut)
+w(Q + "rangee_vide.mcfunction", [f"execute store result storage {NS}:t q.x2 int 1 run {S} get @s c.qa1", f"function {NQ}vide_seg with storage {NS}:t q",
+                                 f"execute if score #vide c.t matches 1 run {S} add @s c.qlz 1",
+                                 f"execute if score #vide c.t matches 1 if score @s c.qlz > @s c.qb1 run {S} add @s c.qk 1",
+                                 f"execute if score #vide c.t matches 1 if score @s c.qlz > @s c.qb1 run {S} set @s c.qen 1"])
 w(Q + "vide_seg.mcfunction", f"$execute if blocks $(x) $(y) $(z) $(x2) $(y) $(z) $(x) $(ref) $(z) all run {S} set #vide c.t 1")
 w(Q + "charger_zone.mcfunction", [
     f"function {NQ}liberer",
