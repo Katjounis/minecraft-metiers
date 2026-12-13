@@ -1,8 +1,8 @@
 """Boss sauvages (07/12/2026) : 8 boss qui apparaissent dans le monde, comme un creeper ou une araignée.
 
-Pas d'arène ni d'inscription : toutes les 5 min, un joueur en survie tiré au hasard a une chance qu'un boss apparaisse
+Pas d'arène ni d'inscription : toutes les 5 min, un joueur en survie tiré au hasard a une chance (20 %) qu’un boss apparaisse
 à ~26 blocs de lui, si l'endroit et l'heure correspondent (neige la nuit, désert la nuit, jungle, Nether...).
-Un seul boss sauvage vivant à la fois, 20 min de répit après chaque boss, jamais pendant un boss d'arène ou de Métiers.
+Un seul boss sauvage vivant à la fois, 40 min de répit après chaque boss (13/12/2026), jamais pendant un boss d'arène ou de Métiers.
 
 Chaque boss : un mob invisible porte la vie et les coups (husk, ou phantom pour le dragon), son squelette animé le suit
 (item_display, comme les boss de Métiers redessinés), un point faible qui ouvre une fenêtre de vulnérabilité, quatre
@@ -192,23 +192,10 @@ def generer(ecrire_rp=None):
                                                        "minecraft:mud", "minecraft:rooted_dirt"]})
 
     # conditions d'apparition (exécutées en tant que joueur, à sa position)
-    COND = {
-        "forge": ["execute if dimension minecraft:the_nether run return 1", "return 0"],
-        "glace": ["execute unless dimension minecraft:overworld run return 0", f"execute unless predicate {NS}:sv_nuit run return 0",
-                  f"execute if biome ~ ~ ~ #{NS}:sv_neige run return 1", "return 0"],
-        "kraken": ["execute unless dimension minecraft:overworld run return 0",
-                   "execute if entity @s[y=55,dy=15] if biome ~ ~ ~ #minecraft:is_deep_ocean run return 1",
-                   f"execute if predicate {NS}:sv_nuit if biome ~ ~ ~ #{NS}:sv_kraken_terre run return 1", "return 0"],
-        "horloger": ["execute unless dimension minecraft:overworld run return 0", f"execute unless predicate {NS}:sv_nuit run return 0",
-                     f"execute if predicate {NS}:sv_village run return 1", "return 0"],
-        "jungle": ["execute unless dimension minecraft:overworld run return 0", "execute if biome ~ ~ ~ #minecraft:is_jungle run return 1", "return 0"],
-        "pharaon": ["execute unless dimension minecraft:overworld run return 0", f"execute unless predicate {NS}:sv_nuit run return 0",
-                    "execute if biome ~ ~ ~ minecraft:desert run return 1", "return 0"],
-        "dragon": ["execute unless dimension minecraft:overworld run return 0", "execute unless entity @s[y=90,dy=300] run return 0",
-                   f"execute if biome ~ ~ ~ #{NS}:sv_montagne run return 1", "return 0"],
-        "arbre": ["execute unless dimension minecraft:overworld run return 0", f"execute unless predicate {NS}:sv_nuit run return 0",
-                  "execute if biome ~ ~ ~ #minecraft:is_forest run return 1", "return 0"],
-    }
+    # 13/12/2026 : plus de condition de biome ni d'heure, tous les boss peuvent sortir partout (Surface et Nether),
+    # pour la variété ; l'ordre d'essai tiré au hasard fait le reste
+    COND = {k: ["execute if dimension minecraft:overworld run return 1", "execute if dimension minecraft:the_nether run return 1", "return 0"]
+            for k in ("forge", "glace", "kraken", "horloger", "jungle", "pharaon", "dragon", "arbre")}
     for k, c in COND.items():
         fn(f"sv/cond/{k}", c)
 
@@ -220,7 +207,9 @@ def generer(ecrire_rp=None):
         "scoreboard objectives add bs.para minecraft.used:minecraft.lightning_rod",
         "scoreboard players set #100 bs.w 100", "scoreboard players set #10 bs.w 10", "scoreboard players set #3 bs.w 3", "scoreboard players set #2 bs.w 2",
         "execute unless score #on bs.w matches 0..1 run scoreboard players set #on bs.w 1",
-        "execute unless score #chance bs.w matches 0..100 run scoreboard players set #chance bs.w 35",
+        "execute unless score #chance bs.w matches 0..100 run scoreboard players set #chance bs.w 20",
+        "execute unless score #chv bs.w matches 2 run scoreboard players set #chance bs.w 20",
+        "execute unless score #chv bs.w matches 2 run scoreboard players set #chv bs.w 2",
         "execute unless score #cd bs.w matches -1000000.. run scoreboard players set #cd bs.w 300",
         "execute unless score #chk bs.w matches 0.. run scoreboard players set #chk bs.w 300",
         "execute unless score #inst bs.w matches 0.. run scoreboard players set #inst bs.w 0",
@@ -370,7 +359,7 @@ def generer(ecrire_rp=None):
           for k, b in SV.items()],
         *[f"execute if score #id bs.w matches {b['n']} if score #ph bs.w matches 2 if score #pct bs.w matches ..30 as {HB} at @s run function {NS}:sv/{k}/phase3"
           for k, b in SV.items()]])
-    fin_commune = ["scoreboard players set #id bs.w 0", "scoreboard players set #cd bs.w 1200", "scoreboard players set #chk bs.w 300",
+    fin_commune = ["scoreboard players set #id bs.w 0", "scoreboard players set #cd bs.w 2400", "scoreboard players set #chk bs.w 300",
                    "bossbar set boss:sauvage visible false", "bossbar set boss:sauvage players", "tag @a remove bs.wt"]
     fn("sv/perdu", fin_commune + ["kill @e[tag=bs.w]"])
     fn("sv/depart", [
@@ -404,7 +393,7 @@ def generer(ecrire_rp=None):
         f"execute as @a if score @s bs.wid = #inst bs.w at @s run function {NS}:sv/recompense",
         "execute at @s run particle minecraft:totem_of_undying ~ ~2 ~ 2 2 2 0.3 150 force",
         "kill @e[tag=bs.w,type=!minecraft:item_display]",
-        "scoreboard players set #id bs.w 0", "scoreboard players set #cd bs.w 1200", "scoreboard players set #chk bs.w 300",
+        "scoreboard players set #id bs.w 0", "scoreboard players set #cd bs.w 2400", "scoreboard players set #chk bs.w 300",
         "bossbar set boss:sauvage visible false", "bossbar set boss:sauvage players",
         # on laisse le rugissement se jouer, puis le squelette part en fumée
         f"schedule function {NS}:sv/fumee 40t replace"])
