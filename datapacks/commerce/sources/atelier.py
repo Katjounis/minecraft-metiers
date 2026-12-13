@@ -295,7 +295,7 @@ def _b(label, col, cmd, tip):
 REGL = {1: (_b("Filtre", "white", 8020, "Regarde ton Entonnoir aspirateur (6 blocs au plus), puis clique : ce qu’il garde ou non."),
             _b("Débit", "gold", 8020, "Regarde ton Entonnoir aspirateur, puis clique : le débit x2, x4, x8 s’achète en bas de sa page.")),
         4: (_b("Filtre", "white", 8020, "Regarde ta Carrière (6 blocs au plus), puis clique : ce qu’elle garde ou détruit."),
-            _b("Améliorer", "light_purple", 8085, "Niveau 2 : 8 blocs/s (60 000 Écus). Niveau 3 : 16 blocs/s (180 000 Écus + 10 éclats).")),
+            _b("Améliorer", "light_purple", 8085, "Un niveau de plus à chaque clic, vitesse doublée : 8, 16, 32... jusqu’à 2 048 blocs/s (niveau 10). Du niveau 2 à 10 : 60 000, 180 000, 500 000, 1,5 M, 4 M, 10 M, 25 M, 60 M, 150 M Écus, plus des éclats de boss dès le niveau 3.")),
         5: (VIDE, _b("Améliorer", "red", 8070, "Regarde ton Tueur (6 blocs au plus), puis clique : Tranchant, Butin, Portée, Aura de feu, Expérience."))}
 ACTS = []
 for k, b, nom, col, prix, ecl, desc in GADGETS:

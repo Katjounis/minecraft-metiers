@@ -17,9 +17,14 @@
 # Exécuté par atelier.py (partage w, wj, F, NS, S, A, ATL, say, GIVE).
 Q = F + "carriere/"
 NQ = f"{NS}:carriere/"
-PRIX_NIV = {2: (60000, 0), 3: (180000, 10)}
-VITESSE = {1: 4, 2: 8, 3: 16}
-BUDGET = 512          # cases regardées par seconde au plus (l'air ne compte pas dans la vitesse)
+# 13/12/2026 : niveaux 4 à 10 (jusqu'à 2 048 blocs par seconde) pour les grandes zones ; elle tourne 4 fois par seconde
+PRIX_NIV = {2: (60000, 0), 3: (180000, 10), 4: (500000, 20), 5: (1500000, 30), 6: (4000000, 50), 7: (10000000, 80),
+            8: (25000000, 120), 9: (60000000, 200), 10: (150000000, 300)}
+VITESSE = {1: 4, 2: 8, 3: 16, 4: 32, 5: 64, 6: 128, 7: 256, 8: 512, 9: 1024, 10: 2048}
+NMAX = max(VITESSE)
+PASSES = 4            # passages par seconde (toutes les 5 ticks)
+def _fmtq(n):
+    return f"{n:,}".replace(",", " ")
 BORNE = "minecraft:target"
 
 wj(f"data/{NS}/tags/block/carriere_coffres.json", {"values": ["minecraft:chest", "minecraft:trapped_chest", "minecraft:barrel"]})
@@ -60,7 +65,9 @@ w(Q + "installer.mcfunction", [
     f"execute if score #nb c.t matches 2 run function {NQ}dire_zone with storage {NS}:t qz",
     f"execute unless score #nb c.t matches 2.. run " + say("Carrière posée. Mets un coffre ou un tonneau dessus : elle creuse son chunk en dessous. Pour choisir une autre zone (de la taille que tu veux) : pose deux Cibles aux coins opposés, puis casse et repose la Carrière.", "light_purple", "@p")])
 # ---------------------------------------------------------------- Cibles : notées à la pose, lues par la Carrière
-w(Q + "tick.mcfunction", f"execute as @a[scores={{c.cib=1..}}] at @s run function {NQ}cible_posee")
+w(Q + "tick.mcfunction", [f"execute as @a[scores={{c.cib=1..}}] at @s run function {NQ}cible_posee",
+                          f"{S} add #qtk c.g 1", f"execute if score #qtk c.g matches 5.. run {S} set #qtk c.g 0",
+                          f"execute if score #qtk c.g matches 0 as @e[{ATL},tag=commerce.atl4] at @s run function {NQ}une"])
 w(Q + "cible_posee.mcfunction", [f"{S} set @s c.cib 0", f"{S} set #ray c.t 0", f"execute anchored eyes positioned ^ ^ ^ run function {NQ}cible_rayon"])
 w(Q + "cible_rayon.mcfunction", [
     f"execute if block ~ ~ ~ {BORNE} align xyz run return run function {NQ}cible_noter",
@@ -139,7 +146,7 @@ w(Q + "sauver.mcfunction", [
 w(Q + "sauver_m.mcfunction", f"$data remove storage {NS}:q c[{{x:$(x),z:$(z)}}]")
 
 # ---------------------------------------------------------------- chaque seconde
-w(Q + "seconde.mcfunction", f"execute as @e[{ATL},tag=commerce.atl4] at @s run function {NQ}une")
+w(Q + "seconde.mcfunction", [])
 w(Q + "une.mcfunction", [
     "execute if score @s c.qfin matches 1 run return 0",
     # carrières posées avant le 13/12/2026 : zone = leur chunk
@@ -152,9 +159,10 @@ w(Q + "une.mcfunction", [
     f"execute unless block ~ ~1 ~ #{NS}:carriere_coffres run return run function {NQ}attente {{m:\"Pose un coffre ou un tonneau sur ta Carrière.\"}}",
     f"execute if items block ~ ~1 ~ container.26 * run return run function {NQ}attente {{m:\"Le coffre de ta Carrière est plein.\"}}",
     f"{S} set @s c.qmsg 0",
-    f"{S} set #q c.t {VITESSE[1]}"] +
-    [f"execute if score #lv c.t matches {n} run {S} set #q c.t {v}" for n, v in VITESSE.items() if n > 1] + [
-    f"{S} set #chk c.t {BUDGET}",
+    f"{S} set #q c.t 1"] +
+    [f"execute if score #lv c.t matches {n} run {S} set #q c.t {max(1, v // PASSES)}" for n, v in VITESSE.items() if n > 1] + [
+    # cases regardées au plus par passage (l'air ne compte pas dans la vitesse)
+    f"{S} operation #chk c.t = #q c.t", f"{S} set #k3 c.t 3", f"{S} operation #chk c.t *= #k3 c.t", f"{S} add #chk c.t 128",
     "execute store result score #qm c.t run data get entity @s data.m",
     f"data modify storage {NS}:t QF set value []", f"data modify storage {NS}:t QF set from entity @s data.f",
     f"data modify storage {NS}:t q set value {{}}",
@@ -164,7 +172,7 @@ w(Q + "une.mcfunction", [
     f"function {NQ}pas"])
 # message au propriétaire une fois par minute au plus
 w(Q + "attente.mcfunction", [
-    f"{S} add @s c.qmsg 1", "execute if score @s c.qmsg matches 61.. run scoreboard players set @s c.qmsg 1",
+    f"{S} add @s c.qmsg 1", "execute if score @s c.qmsg matches 241.. run scoreboard players set @s c.qmsg 1",
     "execute unless score @s c.qmsg matches 1 run return 0",
     f"$execute as @a if score @s m.id = #o c.t run title @s actionbar {{text:\"$(m)\",color:\"light_purple\"}}"])
 w(Q + "pas.mcfunction", [
@@ -244,14 +252,14 @@ w(Q + "fini.mcfunction", [
     f"execute as @a if score @s m.id = #o c.t run " + say("Ta Carrière a creusé toute sa zone jusqu’au fond. Casse-la et pose-la ailleurs.", "light_purple")])
 # ---------------------------------------------------------------- amélioration (8005, exécuté comme le joueur)
 AM = [f"execute unless score @s c.qlv matches 1.. run {S} set @s c.qlv 1",
-      "execute if score @s c.qlv matches 3.. run return run " + say("Ta Carrière est déjà au niveau maximal (16 blocs par seconde).", "yellow")]
+      f"execute if score @s c.qlv matches {NMAX}.. run return run " + say(f"Ta Carrière est déjà au niveau maximal ({_fmtq(VITESSE[NMAX])} blocs par seconde).", "yellow")]
 for n, (prix, ecl) in PRIX_NIV.items():
     cond = f"execute if score @s c.qlv matches {n - 1}"
-    AM.append(f"{cond} unless score @s c.ecus matches {prix}.. run return run " + say(f"Le niveau {n} coûte {prix} Écus" + (f" et {ecl} éclats de boss." if ecl else "."), "red"))
+    AM.append(f"{cond} unless score @s c.ecus matches {prix}.. run return run " + say(f"Le niveau {n} coûte {_fmtq(prix)} Écus" + (f" et {ecl} éclats de boss." if ecl else "."), "red"))
     if ecl:
         AM.append(f"{cond} unless score @s m.ecl matches {ecl}.. run return run " + say(f"Le niveau {n} coûte aussi {ecl} éclats de boss.", "red"))
     AM.append(f"{cond} run return run function {NQ}niveau_{n}")
     w(Q + f"niveau_{n}.mcfunction", [f"{S} remove @s c.ecus {prix}", f"{S} add @s c.ta {prix}"] + ([f"{S} remove @s m.ecl {ecl}"] if ecl else []) + [
         f"{S} set @s c.qlv {n}", "playsound minecraft:block.anvil.use master @s ~ ~ ~ 0.8 1.2",
-        say(f"Carrière niveau {n} : {VITESSE[n]} blocs par seconde (aussi si tu la déplaces).", "green"), f"function {NS}:atelier/page"])
+        say(f"Carrière niveau {n} : {_fmtq(VITESSE[n])} blocs par seconde (aussi si tu la déplaces)." + (f" Niveau suivant : {_fmtq(PRIX_NIV[n + 1][0])} Écus et {PRIX_NIV[n + 1][1]} éclats." if n < NMAX else ""), "green"), f"function {NS}:atelier/page"])
 w(Q + "ameliorer.mcfunction", AM)
