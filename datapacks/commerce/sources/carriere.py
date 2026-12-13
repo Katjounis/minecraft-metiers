@@ -48,7 +48,7 @@ add_obj = ["scoreboard objectives add c.qy dummy", "scoreboard objectives add c.
            f"scoreboard objectives add c.{o} dummy" for o in ("qk", "qen", "qac", "qlx", "qlz", "qa0", "qa1", "qb0", "qb1", "qx1", "qx2", "qz1", "qz2")] + [ "scoreboard objectives add c.qrc dummy", "scoreboard objectives add c.qcx dummy",
            "scoreboard objectives add c.qcz dummy", "scoreboard objectives add c.qcl dummy", "scoreboard objectives add c.qcn dummy",
            "scoreboard objectives add c.cib minecraft.used:minecraft.target", "scoreboard objectives add c.cbn dummy"] + [
-           f"scoreboard objectives add c.cb{n}{a} dummy" for n in (1, 2) for a in "xz"]
+           f"scoreboard objectives add c.cb{n}{a} dummy" for n in (1, 2) for a in "xyz"] + ["scoreboard objectives add c.qyb dummy"]
 w(Q + "load.mcfunction", add_obj)
 
 # ---------------------------------------------------------------- pose (exécuté comme le marqueur, à sa position)
@@ -62,6 +62,7 @@ w(Q + "installer.mcfunction", [
     f"{S} set @s c.qi 0", f"{S} set @s c.qfin 0", f"{S} set @s c.qlv 1",
     "data modify entity @s data.m set value 0", "data modify entity @s data.f set value []",
     f"{S} set @s c.ql 16", f"{S} set @s c.qn 256",
+    f"{S} set @s c.qyb -64",
     f"function {NQ}bornes",
     # 13/12/2026 : repérage d'abord (point le plus haut de la zone), puis couche par couche depuis le haut
     f"{S} set @s c.qph 0", f"{S} set @s c.qrc 0", f"{S} set @s c.qy -65", f"{S} set @s c.qk 0", f"{S} set @s c.qen 1", f"{S} set @s c.qac 0",
@@ -106,7 +107,7 @@ w(Q + "info_att.mcfunction", "$" + _TD + '[{text:"Carrière",color:"light_purple
                                         '{text:"$(att)",color:"red"}]}')
 w(Q + "info_old.mcfunction", "$" + _TD + '[{text:"Carrière (ancienne méthode)",color:"light_purple",bold:true},{text:"  couche $(y)\\n",color:"gray"},'
                                         '{text:"Elle creuse sous elle. Casse-la et repose-la pour qu’elle parte du haut.",color:"red"}]}')
-w(Q + "info_fin.mcfunction", _TD + '[{text:"Carrière",color:"light_purple",bold:true},{text:"\\nZone creusée jusqu’au fond.",color:"green"}]}')
+w(Q + "info_fin.mcfunction", _TD + '[{text:"Carrière",color:"light_purple",bold:true},{text:"\\nZone entièrement creusée.",color:"green"}]}')
 w(Q + "cible_posee.mcfunction", [f"{S} set @s c.cib 0", f"{S} set #ray c.t 0", f"execute anchored eyes positioned ^ ^ ^ run function {NQ}cible_rayon"])
 w(Q + "cible_rayon.mcfunction", [
     f"execute if block ~ ~ ~ {BORNE} align xyz run return run function {NQ}cible_noter",
@@ -116,11 +117,12 @@ w(Q + "cible_noter.mcfunction", [
     'summon minecraft:marker ~ ~ ~ {Tags:["commerce.cibt"]}',
     "execute store result score #nx c.t run data get entity @e[type=minecraft:marker,tag=commerce.cibt,limit=1] Pos[0]",
     "execute store result score #nz c.t run data get entity @e[type=minecraft:marker,tag=commerce.cibt,limit=1] Pos[2]",
+    "execute store result score #ny c.t run data get entity @e[type=minecraft:marker,tag=commerce.cibt,limit=1] Pos[1]",
     "kill @e[type=minecraft:marker,tag=commerce.cibt]",
     # même case que la dernière : rien
     "execute if score @s c.cbn matches 1.. if score #nx c.t = @s c.cb1x if score #nz c.t = @s c.cb1z run return 0",
-    f"{S} operation @s c.cb2x = @s c.cb1x", f"{S} operation @s c.cb2z = @s c.cb1z",
-    f"{S} operation @s c.cb1x = #nx c.t", f"{S} operation @s c.cb1z = #nz c.t",
+    f"{S} operation @s c.cb2x = @s c.cb1x", f"{S} operation @s c.cb2z = @s c.cb1z", f"{S} operation @s c.cb2y = @s c.cb1y",
+    f"{S} operation @s c.cb1x = #nx c.t", f"{S} operation @s c.cb1z = #nz c.t", f"{S} operation @s c.cb1y = #ny c.t",
     f"execute unless score @s c.cbn matches 2.. run {S} add @s c.cbn 1",
     "particle minecraft:happy_villager ~0.5 ~1.2 ~0.5 0.2 0.3 0.2 0 12", "playsound minecraft:block.note_block.bell master @s ~ ~ ~ 0.6 1.5",
     "execute if score @s c.cbn matches 1 run " + say("Cible n° 1 notée pour ta Carrière. Pose la seconde au coin opposé de la zone à creuser.", "light_purple"),
@@ -153,12 +155,16 @@ w(Q + "bornes.mcfunction", [
     f"{S} operation @s c.ql = #lx c.t",
     f"{S} operation @s c.qn = #lx c.t", f"{S} operation @s c.qn *= #lz c.t",
     "execute store result storage commerce:t qz.lx int 1 run scoreboard players get #lx c.t",
-    "execute store result storage commerce:t qz.lz int 1 run scoreboard players get #lz c.t"])
+    "execute store result storage commerce:t qz.lz int 1 run scoreboard players get #lz c.t",
+    f"{S} operation @s c.qyb = #yb c.t",
+    "execute store result storage commerce:t qz.yb int 1 run scoreboard players get #yb c.t"])
 w(Q + "bornes_lire.mcfunction", [
     f"{S} operation #b1x c.t = @s c.cb1x", f"{S} operation #b1z c.t = @s c.cb1z",
     f"{S} operation #b2x c.t = @s c.cb2x", f"{S} operation #b2z c.t = @s c.cb2z",
+    # 13/12/2026 : la Cible la plus basse fixe la dernière couche creusée (elle comprise)
+    f"{S} operation #yb c.t = @s c.cb1y", f"{S} operation #yb c.t < @s c.cb2y",
     f"{S} set #nb c.t 2", f"{S} set @s c.cbn 0"])
-w(Q + "dire_zone.mcfunction", "$" + say("Carrière posée : elle creuse la zone de $(lx) x $(lz) blocs entre tes deux Cibles. Mets un coffre ou un tonneau dessus. Tu peux casser les Cibles.", "light_purple", "@p"))
+w(Q + "dire_zone.mcfunction", "$" + say("Carrière posée : elle creuse la zone de $(lx) x $(lz) blocs entre tes deux Cibles, du haut jusqu’à la couche $(yb) (celle de ta Cible la plus basse). Mets un coffre ou un tonneau dessus. Tu peux casser les Cibles.", "light_purple", "@p"))
 # ---------------------------------------------------------------- reprise après casse (même zone) : avancement v:3 seulement
 w(Q + "reprendre.mcfunction", [
     f"$execute unless data storage {NS}:q c[{{x:$(x),z:$(z),v:3}}] run return run data remove storage {NS}:q c[{{x:$(x),z:$(z)}}]",
@@ -245,7 +251,7 @@ w(Q + "sonde.mcfunction", [
 w(Q + "reperage_fin.mcfunction", [
     f"function {NQ}liberer",
     f"{S} set @s c.qph 1", f"{S} set @s c.qk 0", f"{S} set @s c.qen 1",
-    f"execute if score @s c.qy matches ..-65 run return run function {NQ}fini",
+    f"execute if score @s c.qy < @s c.qyb run return run function {NQ}fini",
     f"execute store result storage {NS}:t qz.y int 1 run {S} get @s c.qy",
     f"function {NQ}reperage_dire with storage {NS}:t qz"])
 w(Q + "reperage_dire.mcfunction", "$execute as @a if score @s m.id = #o c.t run " + say("Ta Carrière a repéré sa zone : elle commence à la couche $(y), la plus haute, et descend couche par couche.", "light_purple"))
@@ -259,6 +265,7 @@ w(Q + "une.mcfunction", [
     "execute if score @s c.qfin matches 1 run return 0",
     f"execute unless score @s c.ql matches 1.. run {S} set @s c.qn 256",
     f"execute unless score @s c.ql matches 1.. run {S} set @s c.ql 16",
+    f"execute unless score @s c.qyb = @s c.qyb run {S} set @s c.qyb -64",
     f"execute unless score @s c.qen matches 0.. run function {NQ}migrer",
     # niveau : celui du propriétaire s'il est là (gardé sur le marqueur sinon)
     f"{S} operation #o c.t = @s c.own", f"{S} operation #lv c.t = @s c.qlv",
@@ -289,7 +296,7 @@ w(Q + "attente.mcfunction", [
     f"$execute as @a if score @s m.id = #o c.t run title @s actionbar {{text:\"$(m)\",color:\"light_purple\"}}"])
 w(Q + "pas.mcfunction", [
     "execute unless score #chk c.t matches 1.. run return 0",
-    f"execute if score @s c.qy matches ..-65 run return run function {NQ}fini",
+    f"execute if score @s c.qy < @s c.qyb run return run function {NQ}fini",
     f"{S} remove #chk c.t 1",
     # fin de couche
     f"execute if score @s c.qk >= @s c.qcn run {S} remove @s c.qy 1",
@@ -393,7 +400,7 @@ w(Q + "tri.mcfunction", [
 w(Q + "tri_m.mcfunction", f'$execute if data storage {NS}:t QF[{{i:"$(i)"}}] run scoreboard players set #in c.t 1')
 w(Q + "fini.mcfunction", [
     f"{S} set @s c.qfin 1", f"function {NQ}liberer",
-    f"execute as @a if score @s m.id = #o c.t run " + say("Ta Carrière a creusé toute sa zone jusqu’au fond. Casse-la et pose-la ailleurs.", "light_purple")])
+    f"execute as @a if score @s m.id = #o c.t run " + say("Ta Carrière a creusé toute sa zone. Casse-la et pose-la ailleurs.", "light_purple")])
 # ---------------------------------------------------------------- amélioration (8005, exécuté comme le joueur)
 AM = [f"execute unless score @s c.qlv matches 1.. run {S} set @s c.qlv 1",
       f"execute if score @s c.qlv matches {NMAX}.. run return run " + say(f"Ta Carrière est déjà au niveau maximal ({_fmtq(VITESSE[NMAX])} blocs par seconde).", "yellow")]
