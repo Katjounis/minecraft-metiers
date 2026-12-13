@@ -101,7 +101,7 @@ SV = {
                     coul="[0.95,0.8,0.25]", lum=13,
                     sous="Mets-lui le feu !",
                     astuce="Ses bandelettes absorbent tout : enflamme-le (flèche enflammée, Aura de feu, feu, lave), il prend les coups tant qu'il brûle."),
-    "dragon": dict(n=7, nom="Le Dragon de cuivre", col="dark_aqua", bar="green", mob="phantom", ech=5.0, base=360, par=143, vit=0.0, atk=7,
+    "dragon": dict(n=7, nom="Le Dragon de cuivre", col="dark_aqua", bar="green", mob="phantom", ech=5.0, base=280, par=110, vit=0.0, atk=7,
                    rig=modele_dragon.dragon, anims=modele_dragon.DRAGON_ANIM, repos="vol", marche=None, fen=("foudroye", 120),
                    coul="[0.5,0.95,1.0]", lum=15,
                    sous="Pose un paratonnerre quand il charge !",
@@ -444,7 +444,7 @@ def generer(ecrire_rp=None):
         extra = ""
         if k == "kraken":
             extra = "NoAI:1b,NoGravity:1b,Invulnerable:1b,"
-        elif k in ("forge", "glace", "dragon", "arbre"):
+        elif k in ("forge", "glace", "arbre"):   # 13/12/2026 : le dragon n'est plus invulnérable (on ne pouvait jamais le toucher)
             extra = "Invulnerable:1b,"
         fn(f"sv/{k}/invoquer", f"$summon minecraft:{b['mob']} ~ ~ ~ {{Tags:{tags},{extra}Silent:1b,PersistenceRequired:1b,CanPickUpLoot:0b,"
                                f"DeathLootTable:\"minecraft:empty\",Health:$(hp)f,CustomName:{nom},attributes:[{attr}],{INVIS},"
@@ -904,7 +904,7 @@ SECONDE["dragon"] = ["execute if score #st bs.w matches 2 run title @a[distance=
                      + js({"text": "Il charge la foudre : pose un paratonnerre près de lui !", "color": "aqua", "bold": True})]
 FEN_DEBUT["dragon"] = ["summon minecraft:lightning_bolt ~ ~ ~", "data merge entity @s {Invulnerable:0b,NoAI:1b}",
                        "execute positioned over motion_blocking_no_leaves run tp @s ~ ~ ~", "scoreboard players set #m bs.w 0"]
-FEN_FIN["dragon"] = ["data merge entity @s {Invulnerable:1b,NoAI:0b}", "tp @s ~ ~8 ~"]
+FEN_FIN["dragon"] = ["data merge entity @s {NoAI:0b}", "tp @s ~ ~8 ~"]
 DEBUT[("dragon", "charge")] = ["scoreboard players set #st bs.w 2", "scoreboard players set #m bs.w 0", "scoreboard players reset @a bs.para",
                                "scoreboard players set #ct bs.w 60", "execute if score #ph bs.w matches 2.. run scoreboard players set #ct bs.w 40",
                                "scoreboard players set #need bs.w 1", "execute if score #ph bs.w matches 3 run scoreboard players set #need bs.w 2",
