@@ -6,9 +6,10 @@
 # ou spéciaux (composants), et ceux que le marché ne rachète pas, restent dans le coffre.
 # Exécuté par datapack.py (partage w, F, NS, S, ITL, GARDES, T, L, say).
 V = F + "vc/"
-PAR_SECONDE = 6          # piles vendues par seconde et par moitié de coffre
+PAR_SECONDE = 54         # piles vendues à chaque passage (13/12/2026 : tout le coffre, 5 passages par seconde)
 
 w(V + "seconde.mcfunction", [f"execute as @e[type=minecraft:marker,tag=commerce.sell] at @s run function {NS}:vc/coffre"])
+w(V + "passe.mcfunction", ["scoreboard players set #vct c.g 0", f"function {NS}:vc/seconde"])
 # 09/12/2026 : vente même quand le propriétaire est déconnecté. La vente se fait au nom du marqueur (il prend une copie des
 # niveaux de métier du propriétaire pour le bonus), puis les Écus passent sur le compte du propriétaire par son nom
 # (registre commerce:j), ce qui marche aussi hors ligne.
@@ -89,4 +90,4 @@ w(V + "annonce.mcfunction", [
 # panneau [SELL] : reconnu par prive/panneau (#pv = 4), puis toutes les moitiés du coffre passent en vente
 w(F + "prive/sell.mcfunction", [
     "execute as @e[type=minecraft:marker,tag=commerce.prive_c] if score @s c.grp = #gid c.g run tag @s add commerce.sell",
-    say("Coffre [SELL] : tout ce qui y entre est vendu au marché chaque seconde (prix du jour moins 10 %). Quand tu es déconnecté, tu n’en touches que 10 %. Toi seul peux l’ouvrir. Casse le panneau pour l’arrêter.", "green")])
+    say("Coffre [SELL] : tout ce qui y entre est vendu au marché en continu, 5 fois par seconde (prix du jour moins 10 %). Quand tu es déconnecté, tu n’en touches que 10 %. Toi seul peux l’ouvrir. Casse le panneau pour l’arrêter.", "green")])

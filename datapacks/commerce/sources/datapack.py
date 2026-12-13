@@ -157,6 +157,9 @@ w(F + "tick.mcfunction", [
     f"function {NS}:atelier/tick",
     "scoreboard players add #pt c.g 1",
     f"execute if score #pt c.g matches 2.. run function {NS}:prive/tick",
+    # 13/12/2026 : coffres [SELL] vidés 5 fois par seconde (une Carrière à pleine vitesse remplit son coffre en moins d'une seconde)
+    "execute if entity @a run scoreboard players add #vct c.g 1",
+    f"execute if score #vct c.g matches 4.. run function {NS}:vc/passe",
     "execute if entity @a run scoreboard players add #t c.g 1",
     f"execute if score #t c.g matches 20.. run function {NS}:seconde"])
 
@@ -166,7 +169,6 @@ w(F + "seconde.mcfunction", [
     f"function {NS}:stat/seconde",
     f"function {NS}:spawner/seconde",
     f"function {NS}:atelier/seconde",
-    f"function {NS}:vc/seconde",
     f"execute as @a at @s run function {NS}:joueur/seconde",
     "execute as @e[type=minecraft:villager,tag=commerce.comptoir] at @s run rotate @s facing entity @p[distance=..6,gamemode=!spectator] eyes",
     "scoreboard players add #cv c.g 1",
