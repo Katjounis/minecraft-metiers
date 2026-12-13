@@ -125,7 +125,7 @@ w(Q + "cible_noter.mcfunction", [
     f"{S} operation @s c.cb1x = #nx c.t", f"{S} operation @s c.cb1z = #nz c.t", f"{S} operation @s c.cb1y = #ny c.t",
     f"execute unless score @s c.cbn matches 2.. run {S} add @s c.cbn 1",
     "particle minecraft:happy_villager ~0.5 ~1.2 ~0.5 0.2 0.3 0.2 0 12", "playsound minecraft:block.note_block.bell master @s ~ ~ ~ 0.6 1.5",
-    "execute if score @s c.cbn matches 1 run " + say("Cible n° 1 notée pour ta Carrière. Pose la seconde au coin opposé de la zone à creuser.", "light_purple"),
+    "execute if score @s c.cbn matches 1 run " + say("Cible n° 1 notée pour ta Carrière. Pose la seconde au coin opposé de la zone à creuser : la plus haute des deux fixe la première couche, la plus basse la dernière.", "light_purple"),
     f"execute if score @s c.cbn matches 2 run function {NQ}cible_zone"])
 w(Q + "cible_zone.mcfunction", [
     f"{S} set #m1 c.t -1",
