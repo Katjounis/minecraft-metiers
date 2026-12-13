@@ -157,10 +157,21 @@ w(Q + "reperage.mcfunction", [
     f"data modify storage {NS}:t q.y set value 0",
     f"function {NQ}charge with storage {NS}:t q",
     f"execute if score #ch c.t matches 0 run return run function {NQ}charger_zone",
-    f"function {NQ}sonder with storage {NS}:t q",
+    f"function {NQ}sonder",
     f"{S} add @s c.qrc 1"])
-w(Q + "sonder.mcfunction", [f"$execute positioned $(x) 0 $(z) positioned ~{dx} ~ ~{dz} positioned over world_surface run function {NQ}sonde"
-                            for dx in range(0, 16, 2) for dz in range(0, 16, 2)])
+# sondes ramenées dans la zone : on ne regarde jamais la hauteur d'une colonne hors des Cibles
+SOND = ["execute store result score #zx1 c.t run data get entity @s data.x", "execute store result score #zz1 c.t run data get entity @s data.z",
+        f"{S} operation #zx2 c.t = #zx1 c.t", f"{S} operation #zx2 c.t += @s c.ql", f"{S} remove #zx2 c.t 1",
+        f"{S} operation #zl c.t = @s c.qn", f"{S} operation #zl c.t /= @s c.ql",
+        f"{S} operation #zz2 c.t = #zz1 c.t", f"{S} operation #zz2 c.t += #zl c.t", f"{S} remove #zz2 c.t 1"]
+for dx in range(0, 16, 2):
+    for dz in range(0, 16, 2):
+        SOND += [f"{S} operation #sx c.t = #x c.t", f"{S} add #sx c.t {dx}", f"{S} operation #sx c.t > #zx1 c.t", f"{S} operation #sx c.t < #zx2 c.t",
+                 f"{S} operation #sz c.t = #z c.t", f"{S} add #sz c.t {dz}", f"{S} operation #sz c.t > #zz1 c.t", f"{S} operation #sz c.t < #zz2 c.t",
+                 f"execute store result storage {NS}:t qs2.x int 1 run {S} get #sx c.t", f"execute store result storage {NS}:t qs2.z int 1 run {S} get #sz c.t",
+                 f"function {NQ}sonde_m with storage {NS}:t qs2"]
+w(Q + "sonder.mcfunction", SOND)
+w(Q + "sonde_m.mcfunction", f"$execute positioned $(x) 0 $(z) positioned over world_surface run function {NQ}sonde")
 w(Q + "sonde.mcfunction", [
     'summon minecraft:marker ~ ~ ~ {Tags:["commerce.qh"]}',
     "execute store result score #h c.t run data get entity @e[type=minecraft:marker,tag=commerce.qh,limit=1] Pos[1]",
