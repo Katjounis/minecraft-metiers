@@ -27,7 +27,7 @@ GADGETS = [(1, "hopper", "Entonnoir aspirateur", "gold", 20000, 0,
             "Aucun monstre ne reste à moins de 64 blocs : il disparaît sans butin. Les boss et les monstres de spawner ne sont pas touchés."),
            # 07/12/2026 : Carrière (carriere.py)
            (4, "observer", "Carrière", "light_purple", 150000, 10,
-            "Creuse son chunk sous elle, ou la zone entre deux Cibles posées à sa hauteur (64 x 64 au plus), couche par couche, et range le butin dans le coffre posé sur elle. 4 blocs par seconde, améliorable. 4 par joueur."),
+            "Creuse sous elle, couche par couche, et range le butin dans le coffre posé dessus. Zone : son chunk, ou pose d’abord deux Cibles aux coins opposés de la zone voulue (toute taille), puis la Carrière. 4 blocs par seconde, améliorable. 4 par joueur."),
            # 08/12/2026 : Tueur de monstres (tueur.py)
            (5, "stonecutter", "Tueur de monstres", "red", 60000, 3,
             "Frappe chaque seconde les monstres autour de lui (et les créatures de spawner). Tranchant, Butin, Portée, Aura de feu et Expérience améliorables. 2 par joueur.")]
@@ -59,7 +59,7 @@ w(A + "load.mcfunction", [f"function {NS}:carriere/load", f"function {NS}:tueur/
 
 # ---------------------------------------------------------------- chaque tick : pose, puis objet tenu
 TK = [f"execute as @a[scores={{c.au{k}=1..}}] at @s run function {NS}:atelier/pose_{k}" for k, *_ in GADGETS]
-TK += [f"execute as @a run function {NS}:atelier/memo", f"function {NS}:capture/tick", f"function {NS}:seau/tick", f"function {NS}:parcelle/tick",
+TK += [f"function {NS}:carriere/tick", f"execute as @a run function {NS}:atelier/memo", f"function {NS}:capture/tick", f"function {NS}:seau/tick", f"function {NS}:parcelle/tick",
        f"{S} add #at10 c.g 1", f"execute if score #at10 c.g matches 10.. run function {NS}:atelier/dix",
        # 08/12/2026 : débit de l'entonnoir (x2, x4, x8) : on remet son délai de transfert à 0
        f"{S} add #at4 c.g 1", f"execute if score #at4 c.g matches 4.. run {S} set #at4 c.g 0",

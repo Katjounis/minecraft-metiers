@@ -9,9 +9,10 @@
 #   - Coffre absent ou plein (dernière case occupée) : elle attend.
 #   - Cassée puis reposée dans le même chunk, elle reprend où elle en était (stockage commerce:q c).
 #   - Elle ne tourne que si son chunk est chargé (joueur à côté, ou Chargeur de chunk).
-#   - 13/12/2026 : zone sur mesure. Deux Cibles (bloc « target ») posées à la même hauteur que la Carrière, à moins de
-#     48 blocs d’elle, marquent deux coins opposés : elle creuse le rectangle entre les deux (bornes comprises, 64 x 64 au
-#     plus) au lieu de son chunk. Sans bornes trouvées, elle creuse son chunk comme avant.
+#   - 13/12/2026 : zone sur mesure, sans limite de taille. Le joueur pose deux Cibles (bloc « target ») aux deux coins
+#     opposés de la zone : chaque Cible posée est notée sur lui (les deux dernières comptent, où qu'elles soient). La
+#     Carrière qu'il pose ensuite creuse le rectangle entre les deux (bornes comprises), puis les Cibles notées sont oubliées.
+#     Sans Cibles notées, elle creuse son chunk. Une partie de zone non chargée : elle attend.
 # Exécuté par atelier.py (partage w, wj, F, NS, S, A, ATL, say, GIVE).
 Q = F + "carriere/"
 NQ = f"{NS}:carriere/"
@@ -19,8 +20,6 @@ PRIX_NIV = {2: (60000, 0), 3: (180000, 10)}
 VITESSE = {1: 4, 2: 8, 3: 16}
 BUDGET = 512          # cases regardées par seconde au plus (l'air ne compte pas dans la vitesse)
 BORNE = "minecraft:target"
-RAYON = 48            # distance max des bornes à la Carrière (balayage 97 x 97, sous la limite de commandes par tick)
-COTE_MAX = 64         # côté max de la zone
 
 wj(f"data/{NS}/tags/block/carriere_coffres.json", {"values": ["minecraft:chest", "minecraft:trapped_chest", "minecraft:barrel"]})
 wj(f"data/{NS}/tags/block/carriere_vide.json", {"values": ["minecraft:air", "minecraft:cave_air", "minecraft:void_air"]})
@@ -39,7 +38,9 @@ wj(f"data/{NS}/tags/block/carriere_jamais.json", {"values": [
 
 add_obj = ["scoreboard objectives add c.qy dummy", "scoreboard objectives add c.qi dummy", "scoreboard objectives add c.qfin dummy",
            "scoreboard objectives add c.qlv dummy", "scoreboard objectives add c.qmsg dummy",
-           "scoreboard objectives add c.ql dummy", "scoreboard objectives add c.qn dummy"]
+           "scoreboard objectives add c.ql dummy", "scoreboard objectives add c.qn dummy",
+           "scoreboard objectives add c.cib minecraft.used:minecraft.target", "scoreboard objectives add c.cbn dummy"] + [
+           f"scoreboard objectives add c.cb{n}{a} dummy" for n in (1, 2) for a in "xz"]
 w(Q + "load.mcfunction", add_obj)
 
 # ---------------------------------------------------------------- pose (exécuté comme le marqueur, à sa position)
@@ -55,46 +56,62 @@ w(Q + "installer.mcfunction", [
     f"{S} set @s c.ql 16", f"{S} set @s c.qn 256",
     f"function {NQ}bornes",
     f"function {NQ}reprendre with entity @s data",
-    f"execute if score #nb c.t matches 2.. run function {NQ}dire_zone with storage {NS}:t qz",
-    f"execute unless score #nb c.t matches 2.. run " + say("Carrière posée. Mets un coffre ou un tonneau dessus : elle creuse son chunk en dessous. Pour choisir la zone, pose deux Cibles (bloc cible) à deux coins opposés, à la même hauteur qu’elle, puis repose-la.", "light_purple", "@p")])
-# ---------------------------------------------------------------- bornes : recherche des Cibles autour (une fois, à la pose)
-# balayage du carré de rayon RAYON à la hauteur de la Carrière ; les deux premières trouvées font la zone
+    f"execute if score #nb c.t matches 2 run function {NQ}dire_zone with storage {NS}:t qz",
+    f"execute unless score #nb c.t matches 2.. run " + say("Carrière posée. Mets un coffre ou un tonneau dessus : elle creuse son chunk en dessous. Pour choisir une autre zone (de la taille que tu veux) : pose deux Cibles aux coins opposés, puis casse et repose la Carrière.", "light_purple", "@p")])
+# ---------------------------------------------------------------- Cibles : notées à la pose, lues par la Carrière
+w(Q + "tick.mcfunction", f"execute as @a[scores={{c.cib=1..}}] at @s run function {NQ}cible_posee")
+w(Q + "cible_posee.mcfunction", [f"{S} set @s c.cib 0", f"{S} set #ray c.t 0", f"execute anchored eyes positioned ^ ^ ^ run function {NQ}cible_rayon"])
+w(Q + "cible_rayon.mcfunction", [
+    f"execute if block ~ ~ ~ {BORNE} align xyz run return run function {NQ}cible_noter",
+    f"{S} add #ray c.t 1",
+    f"execute if score #ray c.t matches ..70 positioned ^ ^ ^0.1 run function {NQ}cible_rayon"])
+w(Q + "cible_noter.mcfunction", [
+    'summon minecraft:marker ~ ~ ~ {Tags:["commerce.cibt"]}',
+    "execute store result score #nx c.t run data get entity @e[type=minecraft:marker,tag=commerce.cibt,limit=1] Pos[0]",
+    "execute store result score #nz c.t run data get entity @e[type=minecraft:marker,tag=commerce.cibt,limit=1] Pos[2]",
+    "kill @e[type=minecraft:marker,tag=commerce.cibt]",
+    # même case que la dernière : rien
+    "execute if score @s c.cbn matches 1.. if score #nx c.t = @s c.cb1x if score #nz c.t = @s c.cb1z run return 0",
+    f"{S} operation @s c.cb2x = @s c.cb1x", f"{S} operation @s c.cb2z = @s c.cb1z",
+    f"{S} operation @s c.cb1x = #nx c.t", f"{S} operation @s c.cb1z = #nz c.t",
+    f"execute unless score @s c.cbn matches 2.. run {S} add @s c.cbn 1",
+    "particle minecraft:happy_villager ~0.5 ~1.2 ~0.5 0.2 0.3 0.2 0 12", "playsound minecraft:block.note_block.bell master @s ~ ~ ~ 0.6 1.5",
+    "execute if score @s c.cbn matches 1 run " + say("Cible n° 1 notée pour ta Carrière. Pose la seconde au coin opposé de la zone à creuser.", "light_purple"),
+    f"execute if score @s c.cbn matches 2 run function {NQ}cible_zone"])
+w(Q + "cible_zone.mcfunction", [
+    f"{S} set #m1 c.t -1",
+    f"{S} operation #lx c.t = @s c.cb1x", f"{S} operation #lx c.t -= @s c.cb2x",
+    "execute if score #lx c.t matches ..-1 run scoreboard players operation #lx c.t *= #m1 c.t",
+    f"{S} add #lx c.t 1",
+    f"{S} operation #lz c.t = @s c.cb1z", f"{S} operation #lz c.t -= @s c.cb2z",
+    "execute if score #lz c.t matches ..-1 run scoreboard players operation #lz c.t *= #m1 c.t",
+    f"{S} add #lz c.t 1",
+    "execute store result storage commerce:t qz.lx int 1 run scoreboard players get #lx c.t",
+    "execute store result storage commerce:t qz.lz int 1 run scoreboard players get #lz c.t",
+    f"function {NQ}cible_zone_m with storage {NS}:t qz"])
+w(Q + "cible_zone_m.mcfunction", "$" + say("Zone notée : $(lx) x $(lz) blocs entre tes deux dernières Cibles. Pose maintenant ta Carrière (n’importe où) : elle creusera cette zone.", "light_purple"))
+# à la pose de la Carrière (comme le marqueur) : zone du propriétaire s'il a deux Cibles notées
 w(Q + "bornes.mcfunction", [
-    f"{S} set #nb c.t 0", f"{S} set #rz c.t -{RAYON}",
-    f"execute positioned ~-{RAYON} ~ ~-{RAYON} run function {NQ}bornes_z",
-    "execute unless score #nb c.t matches 2.. run return 0",
-    # zone : coin min et côtés (bornes comprises)
-    "execute store result score #ox c.t run data get entity @s Pos[0]", "execute store result score #oz c.t run data get entity @s Pos[2]",
+    f"{S} set #nb c.t 0", f"{S} operation #o c.t = @s c.own",
+    f"execute as @a if score @s m.id = #o c.t if score @s c.cbn matches 2.. run function {NQ}bornes_lire",
+    "execute unless score #nb c.t matches 2 run return 0",
     f"{S} operation #x1 c.t = #b1x c.t", f"{S} operation #x1 c.t < #b2x c.t",
     f"{S} operation #x2 c.t = #b1x c.t", f"{S} operation #x2 c.t > #b2x c.t",
     f"{S} operation #z1 c.t = #b1z c.t", f"{S} operation #z1 c.t < #b2z c.t",
     f"{S} operation #z2 c.t = #b1z c.t", f"{S} operation #z2 c.t > #b2z c.t",
     f"{S} operation #lx c.t = #x2 c.t", f"{S} operation #lx c.t -= #x1 c.t", f"{S} add #lx c.t 1",
     f"{S} operation #lz c.t = #z2 c.t", f"{S} operation #lz c.t -= #z1 c.t", f"{S} add #lz c.t 1",
-    f"execute if score #lx c.t matches {COTE_MAX + 1}.. run {S} set #nb c.t -1",
-    f"execute if score #lz c.t matches {COTE_MAX + 1}.. run {S} set #nb c.t -1",
-    "execute if score #nb c.t matches -1 run return run " + say(f"Tes deux Cibles délimitent une zone de plus de {COTE_MAX} x {COTE_MAX} : la Carrière creuse son chunk à la place.", "red", "@p"),
-    f"{S} operation #x1 c.t += #ox c.t", f"{S} operation #z1 c.t += #oz c.t",
     "execute store result entity @s data.x int 1 run scoreboard players get #x1 c.t",
     "execute store result entity @s data.z int 1 run scoreboard players get #z1 c.t",
     f"{S} operation @s c.ql = #lx c.t",
     f"{S} operation @s c.qn = #lx c.t", f"{S} operation @s c.qn *= #lz c.t",
     "execute store result storage commerce:t qz.lx int 1 run scoreboard players get #lx c.t",
     "execute store result storage commerce:t qz.lz int 1 run scoreboard players get #lz c.t"])
-w(Q + "bornes_z.mcfunction", [
-    f"{S} set #rx c.t -{RAYON}", f"function {NQ}bornes_x",
-    f"{S} add #rz c.t 1",
-    f"execute if score #nb c.t matches ..1 if score #rz c.t matches ..{RAYON} positioned ~ ~ ~1 run function {NQ}bornes_z"])
-w(Q + "bornes_x.mcfunction", [
-    f"execute if block ~ ~ ~ {BORNE} run function {NQ}borne",
-    f"{S} add #rx c.t 1",
-    f"execute if score #nb c.t matches ..1 if score #rx c.t matches ..{RAYON} positioned ~1 ~ ~ run function {NQ}bornes_x"])
-w(Q + "borne.mcfunction", [
-    f"{S} add #nb c.t 1",
-    f"execute if score #nb c.t matches 1 run {S} operation #b1x c.t = #rx c.t", f"execute if score #nb c.t matches 1 run {S} operation #b1z c.t = #rz c.t",
-    f"execute if score #nb c.t matches 2 run {S} operation #b2x c.t = #rx c.t", f"execute if score #nb c.t matches 2 run {S} operation #b2z c.t = #rz c.t",
-    "particle minecraft:happy_villager ~0.5 ~1.2 ~0.5 0.2 0.3 0.2 0 10"])
-w(Q + "dire_zone.mcfunction", "$" + say("Carrière posée : elle creuse la zone de $(lx) x $(lz) blocs entre tes deux Cibles. Mets un coffre ou un tonneau dessus.", "light_purple", "@p"))
+w(Q + "bornes_lire.mcfunction", [
+    f"{S} operation #b1x c.t = @s c.cb1x", f"{S} operation #b1z c.t = @s c.cb1z",
+    f"{S} operation #b2x c.t = @s c.cb2x", f"{S} operation #b2z c.t = @s c.cb2z",
+    f"{S} set #nb c.t 2", f"{S} set @s c.cbn 0"])
+w(Q + "dire_zone.mcfunction", "$" + say("Carrière posée : elle creuse la zone de $(lx) x $(lz) blocs entre tes deux Cibles. Mets un coffre ou un tonneau dessus. Tu peux casser les Cibles.", "light_purple", "@p"))
 w(Q + "reprendre.mcfunction", [
     f"$execute unless data storage {NS}:q c[{{x:$(x),z:$(z)}}] run return 0",
     f"$execute store result score @s c.qy run data get storage {NS}:q c[{{x:$(x),z:$(z)}}].y",
@@ -160,11 +177,14 @@ w(Q + "pas.mcfunction", [
     f"execute store result storage {NS}:t q.x int 1 run {S} get #x c.t",
     f"execute store result storage {NS}:t q.y int 1 run {S} get @s c.qy",
     f"execute store result storage {NS}:t q.z int 1 run {S} get #z c.t",
+    f"function {NQ}charge with storage {NS}:t q",
+    f"execute if score #ch c.t matches 0 run return run function {NQ}attente {{m:\"Une partie de la zone de ta Carrière n’est pas chargée : reste à côté ou pose un Chargeur de chunk.\"}}",
     f"function {NQ}miner with storage {NS}:t q",
     f"{S} add @s c.qi 1",
     "execute if score @s c.qi >= @s c.qn run scoreboard players remove @s c.qy 1",
     "execute if score @s c.qi >= @s c.qn run scoreboard players set @s c.qi 0",
     f"function {NQ}pas"])
+w(Q + "charge.mcfunction", [f"{S} set #ch c.t 0", f"$execute if loaded $(x) $(y) $(z) run {S} set #ch c.t 1"])
 w(Q + "miner.mcfunction", f"$execute positioned $(x) $(y) $(z) run function {NQ}bloc with storage {NS}:t q")
 # 11/12/2026 : avant de regarder une case, on bouche à la pierre l'eau et la lave des 6 cases qui la touchent, y compris
 # celles juste en dehors du chunk (sinon une source au bord coulait dans tout le trou).
