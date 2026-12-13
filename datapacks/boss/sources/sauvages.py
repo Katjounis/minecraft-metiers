@@ -220,8 +220,19 @@ def generer(ecrire_rp=None):
         "scoreboard players remove #cd bs.w 1",
         f"execute if score #id bs.w matches 0 run kill @e[tag=bs.w]",
         f"execute if score #id bs.w matches 1.. run function {NS}:sv/actif_s",
-        f"execute if score #id bs.w matches 0 run function {NS}:sv/attente"])
-    fn("sv/attente", [
+        # (plus d'apparition au hasard ici : voir sv/declencher)
+        ])
+    # 13/12/2026 : plus de minuteur propre. Un seul cycle de boss pour tout le serveur, celui de Métiers (toutes les 1 h 30) :
+    # une fois sur deux, il appelle boss:sv/declencher au lieu de réveiller un boss de Métiers.
+    fn("sv/declencher", [
+        "execute unless score #on bs.w matches 1 run return 0",
+        "execute if score #id bs.w matches 1.. run return 0",
+        "execute unless score #etat bs.ev matches 0 run return 0",
+        "execute if entity @e[tag=hr.c.croque] run return 0",
+        "scoreboard players set #ok bs.w 0",
+        f"execute as @r[gamemode=survival] at @s store result score #ok bs.w run function {NS}:sv/essai",
+        "return run scoreboard players get #ok bs.w"])
+    fn("sv/attente_ancienne", [
         "scoreboard players remove #chk bs.w 1",
         "execute if score #chk bs.w matches 1.. run return 0",
         "scoreboard players set #chk bs.w 300",
