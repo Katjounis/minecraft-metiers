@@ -12,7 +12,8 @@
 #   - 13/12/2026 : zone sur mesure, sans limite de taille. Le joueur pose deux Cibles (bloc « target ») aux deux coins
 #     opposés de la zone : chaque Cible posée est notée sur lui (les deux dernières comptent, où qu'elles soient). La
 #     Carrière qu'il pose ensuite creuse le rectangle entre les deux (bornes comprises), puis les Cibles notées sont oubliées.
-#     Sans Cibles notées, elle creuse son chunk. Une partie de zone non chargée : elle attend.
+#     Sans Cibles notées, elle creuse son chunk. Un chunk de la zone pas chargé : elle le charge elle-même (un seul à la fois),
+#     il suffit donc que la Carrière elle-même soit chargée (joueur à côté ou Chargeur de chunk). Une seule par joueur.
 # Exécuté par atelier.py (partage w, wj, F, NS, S, A, ATL, say, GIVE).
 Q = F + "carriere/"
 NQ = f"{NS}:carriere/"
@@ -38,7 +39,7 @@ wj(f"data/{NS}/tags/block/carriere_jamais.json", {"values": [
 
 add_obj = ["scoreboard objectives add c.qy dummy", "scoreboard objectives add c.qi dummy", "scoreboard objectives add c.qfin dummy",
            "scoreboard objectives add c.qlv dummy", "scoreboard objectives add c.qmsg dummy",
-           "scoreboard objectives add c.ql dummy", "scoreboard objectives add c.qn dummy",
+           "scoreboard objectives add c.ql dummy", "scoreboard objectives add c.qn dummy", "scoreboard objectives add c.qfl dummy",
            "scoreboard objectives add c.cib minecraft.used:minecraft.target", "scoreboard objectives add c.cbn dummy"] + [
            f"scoreboard objectives add c.cb{n}{a} dummy" for n in (1, 2) for a in "xz"]
 w(Q + "load.mcfunction", add_obj)
@@ -126,6 +127,7 @@ w(Q + "reprendre.mcfunction", [
     say("Elle reprend là où elle s’était arrêtée dans ce chunk.", "gray", "@p")])
 # casse (comme le marqueur) : on garde l'avancement du chunk
 w(Q + "sauver.mcfunction", [
+    f"function {NQ}liberer",
     f"execute unless data storage {NS}:q c run data modify storage {NS}:q c set value []",
     f"data modify storage {NS}:t qs set value {{}}",
     f"data modify storage {NS}:t qs.x set from entity @s data.x", f"data modify storage {NS}:t qs.z set from entity @s data.z",
@@ -178,12 +180,33 @@ w(Q + "pas.mcfunction", [
     f"execute store result storage {NS}:t q.y int 1 run {S} get @s c.qy",
     f"execute store result storage {NS}:t q.z int 1 run {S} get #z c.t",
     f"function {NQ}charge with storage {NS}:t q",
-    f"execute if score #ch c.t matches 0 run return run function {NQ}attente {{m:\"Une partie de la zone de ta Carrière n’est pas chargée : reste à côté ou pose un Chargeur de chunk.\"}}",
+    # 13/12/2026 : chunk à creuser pas chargé -> la Carrière le charge elle-même (un seul à la fois), on reprend à la seconde suivante
+    f"execute if score #ch c.t matches 0 run return run function {NQ}charger_zone",
     f"function {NQ}miner with storage {NS}:t q",
     f"{S} add @s c.qi 1",
     "execute if score @s c.qi >= @s c.qn run scoreboard players remove @s c.qy 1",
     "execute if score @s c.qi >= @s c.qn run scoreboard players set @s c.qi 0",
     f"function {NQ}pas"])
+# chunk chargé par la Carrière : data.fx / data.fz (coin du chunk), score c.qfl = 1 si c'est elle qui l'a chargé
+w(Q + "charger_zone.mcfunction", [
+    f"function {NQ}liberer",
+    f"{S} operation #fx c.t = #x c.t", f"{S} operation #fz c.t = #z c.t",
+    f"{S} set #16 c.t 16",
+    f"{S} operation #fx c.t /= #16 c.t", f"{S} operation #fx c.t *= #16 c.t",
+    f"{S} operation #fz c.t /= #16 c.t", f"{S} operation #fz c.t *= #16 c.t",
+    "execute store result entity @s data.fx int 1 run scoreboard players get #fx c.t",
+    "execute store result entity @s data.fz int 1 run scoreboard players get #fz c.t",
+    f"{S} set @s c.qfl 1",
+    f"function {NQ}forceload_m with entity @s data"])
+w(Q + "forceload_m.mcfunction", ["$forceload add $(fx) $(fz)"])
+# libère le chunk qu'elle avait chargé, sauf s'il est dans la zone d'un Chargeur de chunk (3 x 3 chunks autour de lui)
+w(Q + "liberer.mcfunction", [
+    "execute unless score @s c.qfl matches 1 run return 0",
+    f"{S} set @s c.qfl 0",
+    f"function {NQ}liberer_m with entity @s data"])
+w(Q + "liberer_m.mcfunction", [
+    f"$execute positioned $(fx) -64 $(fz) positioned ~-16 ~ ~-16 if entity @e[{ATL},tag=commerce.atl2,dx=47,dy=400,dz=47] run return 0",
+    "$forceload remove $(fx) $(fz)"])
 w(Q + "charge.mcfunction", [f"{S} set #ch c.t 0", f"$execute if loaded $(x) $(y) $(z) run {S} set #ch c.t 1"])
 w(Q + "miner.mcfunction", f"$execute positioned $(x) $(y) $(z) run function {NQ}bloc with storage {NS}:t q")
 # 11/12/2026 : avant de regarder une case, on bouche à la pierre l'eau et la lave des 6 cases qui la touchent, y compris
@@ -217,7 +240,7 @@ w(Q + "tri.mcfunction", [
     f"execute if score #qm c.t matches 2 if score #in c.t matches 1 run {S} set #garde c.t 0"])
 w(Q + "tri_m.mcfunction", f'$execute if data storage {NS}:t QF[{{i:"$(i)"}}] run scoreboard players set #in c.t 1')
 w(Q + "fini.mcfunction", [
-    f"{S} set @s c.qfin 1",
+    f"{S} set @s c.qfin 1", f"function {NQ}liberer",
     f"execute as @a if score @s m.id = #o c.t run " + say("Ta Carrière a creusé toute sa zone jusqu’au fond. Casse-la et pose-la ailleurs.", "light_purple")])
 # ---------------------------------------------------------------- amélioration (8005, exécuté comme le joueur)
 AM = [f"execute unless score @s c.qlv matches 1.. run {S} set @s c.qlv 1",

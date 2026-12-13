@@ -27,7 +27,7 @@ GADGETS = [(1, "hopper", "Entonnoir aspirateur", "gold", 20000, 0,
             "Aucun monstre ne reste à moins de 64 blocs : il disparaît sans butin. Les boss et les monstres de spawner ne sont pas touchés."),
            # 07/12/2026 : Carrière (carriere.py)
            (4, "observer", "Carrière", "light_purple", 150000, 10,
-            "Creuse sous elle, couche par couche, et range le butin dans le coffre posé dessus. Zone : son chunk, ou pose d’abord deux Cibles aux coins opposés de la zone voulue (toute taille), puis la Carrière. 4 blocs par seconde, améliorable. 4 par joueur."),
+            "Creuse sous elle, couche par couche, et range le butin dans le coffre posé dessus. Zone : son chunk, ou pose d’abord deux Cibles aux coins opposés de la zone voulue (toute taille), puis la Carrière. 4 blocs par seconde, améliorable. Une seule par joueur."),
            # 08/12/2026 : Tueur de monstres (tueur.py)
            (5, "stonecutter", "Tueur de monstres", "red", 60000, 3,
             "Frappe chaque seconde les monstres autour de lui (et les créatures de spawner). Tranchant, Butin, Portée, Aura de feu et Expérience améliorables. 2 par joueur.")]
@@ -108,7 +108,7 @@ for k, b, nom, col, prix, ecl, desc in GADGETS:
     if k == 4:
         INST = [f"{S} set #n c.t 0", f"{S} operation #o c.t = @s m.id",
                 f"execute as @e[{ATL},tag=commerce.atl4] if score @s c.own = #o c.t run {S} add #n c.t 1",
-                f"execute if score #n c.t matches 4.. run return run function {NS}:atelier/trop_carrieres"] + INST + [
+                f"execute if score #n c.t matches 1.. run return run function {NS}:atelier/trop_carrieres"] + INST + [
                 f"execute as @e[{ATL},tag=commerce.atl4,distance=..0.3] run function {NS}:carriere/installer"]
     INST += ["particle minecraft:enchant ~ ~0.5 ~ 0.4 0.4 0.4 0.5 30", "playsound minecraft:block.enchantment_table.use master @s ~ ~ ~ 0.8 1.4",
              say(f"{nom} : en place. Si le bloc est cassé, il te revient tel quel.", "green")]
@@ -344,7 +344,7 @@ ENT += [f"execute if score #v c.t matches 8070..8079 run return run function {NS
         f"execute if score #v c.t matches 8030..{8030 + MAXA - 1} run return run function {NS}:atelier/f_retirer"]
 w(A + "f_viser_tag.mcfunction", ["tag @s add commerce.atvis", f"function {NS}:atelier/f_viser", "tag @s remove commerce.atvis"])
 w(A + "entree.mcfunction", ENT)
-w(A + "trop_carrieres.mcfunction", ["setblock ~ ~ ~ minecraft:air", GIVE[4], say("Tu as déjà 4 Carrières posées. Casse-en une pour poser celle-ci.", "red")])
+w(A + "trop_carrieres.mcfunction", ["setblock ~ ~ ~ minecraft:air", GIVE[4], say("Tu as déjà une Carrière posée (une seule par joueur). Casse-la pour poser celle-ci.", "red")])
 exec(open(os.path.join(HERE, "carriere.py"), encoding="utf-8").read())
 w(A + "trop_tueurs.mcfunction", ["setblock ~ ~ ~ minecraft:air", GIVE[5], say(f"Tu as déjà {MAX_TUEURS} tueurs de monstres posés. Casse-en un pour poser celui-ci.", "red")])
 exec(open(os.path.join(HERE, "tueur.py"), encoding="utf-8").read())
