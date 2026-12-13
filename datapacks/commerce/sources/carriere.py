@@ -45,7 +45,7 @@ wj(f"data/{NS}/tags/block/carriere_jamais.json", {"values": [
 add_obj = ["scoreboard objectives add c.qy dummy", "scoreboard objectives add c.qi dummy", "scoreboard objectives add c.qfin dummy",
            "scoreboard objectives add c.qlv dummy", "scoreboard objectives add c.qmsg dummy",
            "scoreboard objectives add c.ql dummy", "scoreboard objectives add c.qn dummy", "scoreboard objectives add c.qfl dummy",
-           "scoreboard objectives add c.qph dummy", "scoreboard objectives add c.qrc dummy", "scoreboard objectives add c.qcx dummy",
+           "scoreboard objectives add c.qph dummy", "scoreboard objectives add c.qatt dummy", "scoreboard objectives add c.qrc dummy", "scoreboard objectives add c.qcx dummy",
            "scoreboard objectives add c.qcz dummy", "scoreboard objectives add c.qcl dummy", "scoreboard objectives add c.qcn dummy",
            "scoreboard objectives add c.cib minecraft.used:minecraft.target", "scoreboard objectives add c.cbn dummy"] + [
            f"scoreboard objectives add c.cb{n}{a} dummy" for n in (1, 2) for a in "xz"]
@@ -71,7 +71,42 @@ w(Q + "installer.mcfunction", [
 # ---------------------------------------------------------------- Cibles : notées à la pose, lues par la Carrière
 w(Q + "tick.mcfunction", [f"execute as @a[scores={{c.cib=1..}}] at @s run function {NQ}cible_posee",
                           f"{S} add #qtk c.g 1", f"execute if score #qtk c.g matches 5.. run {S} set #qtk c.g 0",
-                          f"execute if score #qtk c.g matches 0 as @e[{ATL},tag=commerce.atl4] at @s run function {NQ}une"])
+                          f"execute if score #qtk c.g matches 0 as @e[{ATL},tag=commerce.atl4] at @s run function {NQ}une_info"])
+# 13/12/2026 : panneau d'état au-dessus de la Carrière (mis à jour 4 fois par seconde)
+w(Q + "une_info.mcfunction", [f"{S} set @s c.qatt 0", f"function {NQ}une", f"function {NQ}info"])
+w(Q + "info.mcfunction", [
+    "execute unless entity @e[type=minecraft:text_display,tag=commerce.qinfo,distance=..2.5] run summon minecraft:text_display ~ ~2.25 ~ "
+    "{Tags:[\"commerce.qinfo\"],billboard:\"center\",background:1342177280,see_through:0b,shadow:1b,line_width:220,"
+    "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.6f,0.6f,0.6f]},text:{text:\"Carrière\"}}",
+    f"execute store result storage {NS}:t qi.y int 1 run {S} get @s c.qy",
+    f"{S} operation #p c.t = @s c.qi", f"{S} set #k100 c.t 100", f"{S} operation #p c.t *= #k100 c.t", f"{S} operation #p c.t /= @s c.qn",
+    f"execute store result storage {NS}:t qi.p int 1 run {S} get #p c.t",
+    f"execute store result storage {NS}:t qi.rc int 1 run {S} get @s c.qrc",
+    f"execute store result storage {NS}:t qi.cn int 1 run {S} get @s c.qcn",
+    f"execute store result storage {NS}:t qi.lx int 1 run {S} get @s c.ql",
+    f"{S} operation #lz c.t = @s c.qn", f"{S} operation #lz c.t /= @s c.ql",
+    f"execute store result storage {NS}:t qi.lz int 1 run {S} get #lz c.t",
+    f"execute store result storage {NS}:t qi.lv int 1 run {S} get @s c.qlv",
+    f'data modify storage {NS}:t qi.v set value "4"'] +
+    [f'execute if score @s c.qlv matches {n} run data modify storage {NS}:t qi.v set value "{_fmtq(v)}"' for n, v in VITESSE.items()] + [
+    f'data modify storage {NS}:t qi.att set value ""',
+    f"execute if score @s c.qatt matches 1 run data modify storage {NS}:t qi.att set from entity @s data.att",
+    f"execute if score @s c.qfin matches 1 run return run function {NQ}info_fin",
+    f"execute if score @s c.qatt matches 1 run return run function {NQ}info_att with storage {NS}:t qi",
+    f"execute if score @s c.qph matches 0 run return run function {NQ}info_rep with storage {NS}:t qi",
+    f"execute unless score @s c.qph matches 0.. run return run function {NQ}info_old with storage {NS}:t qi",
+    f"function {NQ}info_m with storage {NS}:t qi"])
+_TD = "data merge entity @e[type=minecraft:text_display,tag=commerce.qinfo,distance=..2.5,limit=1] {text:"
+w(Q + "info_m.mcfunction", "$" + _TD + '[{text:"Carrière",color:"light_purple",bold:true},{text:"  niveau $(lv) · $(v) blocs/s\\n",color:"gray"},'
+                                      '{text:"Couche $(y)",color:"gold",bold:true},{text:"   $(p) % de la couche\\n",color:"white"},'
+                                      '{text:"zone $(lx) x $(lz) · de haut en bas",color:"gray"}]}')
+w(Q + "info_rep.mcfunction", "$" + _TD + '[{text:"Carrière",color:"light_purple",bold:true},{text:"  repérage du point le plus haut\\n",color:"gray"},'
+                                        '{text:"chunk $(rc) / $(cn)",color:"gold",bold:true},{text:"   zone $(lx) x $(lz)",color:"gray"}]}')
+w(Q + "info_att.mcfunction", "$" + _TD + '[{text:"Carrière",color:"light_purple",bold:true},{text:"  en pause (couche $(y))\\n",color:"gray"},'
+                                        '{text:"$(att)",color:"red"}]}')
+w(Q + "info_old.mcfunction", "$" + _TD + '[{text:"Carrière (ancienne méthode)",color:"light_purple",bold:true},{text:"  couche $(y)\\\\n",color:"gray"},'
+                                        '{text:"Elle creuse sous elle. Casse-la et repose-la pour qu’elle parte du haut.",color:"red"}]}')
+w(Q + "info_fin.mcfunction", _TD + '[{text:"Carrière",color:"light_purple",bold:true},{text:"\\nZone creusée jusqu’au fond.",color:"green"}]}')
 w(Q + "cible_posee.mcfunction", [f"{S} set @s c.cib 0", f"{S} set #ray c.t 0", f"execute anchored eyes positioned ^ ^ ^ run function {NQ}cible_rayon"])
 w(Q + "cible_rayon.mcfunction", [
     f"execute if block ~ ~ ~ {BORNE} align xyz run return run function {NQ}cible_noter",
@@ -185,6 +220,7 @@ w(Q + "reperage_fin.mcfunction", [
 w(Q + "reperage_dire.mcfunction", "$execute as @a if score @s m.id = #o c.t run " + say("Ta Carrière a repéré sa zone : elle commence à la couche $(y), la plus haute, et descend couche par couche.", "light_purple"))
 # casse (comme le marqueur) : on garde l'avancement du chunk
 w(Q + "sauver.mcfunction", [
+    "kill @e[type=minecraft:text_display,tag=commerce.qinfo,distance=..3]",
     f"function {NQ}liberer",
     f"execute unless data storage {NS}:q c run data modify storage {NS}:q c set value []",
     f"data modify storage {NS}:t qs set value {{}}",
@@ -227,6 +263,7 @@ w(Q + "une.mcfunction", [
     f"function {NQ}pas"])
 # message au propriétaire une fois par minute au plus
 w(Q + "attente.mcfunction", [
+    f"{S} set @s c.qatt 1", '$data modify entity @s data.att set value "$(m)"',
     f"{S} add @s c.qmsg 1", "execute if score @s c.qmsg matches 241.. run scoreboard players set @s c.qmsg 1",
     "execute unless score @s c.qmsg matches 1 run return 0",
     f"$execute as @a if score @s m.id = #o c.t run title @s actionbar {{text:\"$(m)\",color:\"light_purple\"}}"])
