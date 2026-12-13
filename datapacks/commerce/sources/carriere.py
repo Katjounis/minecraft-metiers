@@ -125,8 +125,8 @@ w(Q + "bornes_lire.mcfunction", [
     f"{S} set #nb c.t 2", f"{S} set @s c.cbn 0"])
 w(Q + "dire_zone.mcfunction", "$" + say("Carrière posée : elle creuse la zone de $(lx) x $(lz) blocs entre tes deux Cibles. Mets un coffre ou un tonneau dessus. Tu peux casser les Cibles.", "light_purple", "@p"))
 w(Q + "reprendre.mcfunction", [
-    f"$execute unless data storage {NS}:q c[{{x:$(x),z:$(z)}}] run return 0",
-    f"$execute store result score @s c.qy run data get storage {NS}:q c[{{x:$(x),z:$(z)}}].y",
+    f"$execute unless data storage {NS}:q c[{{x:$(x),z:$(z),v:2}}] run return run data remove storage {NS}:q c[{{x:$(x),z:$(z)}}]",
+    f"$execute store result score @s c.qy run data get storage {NS}:q c[{{x:$(x),z:$(z),v:2}}].y",
     f"$execute store result score @s c.qi run data get storage {NS}:q c[{{x:$(x),z:$(z)}}].i",
     f"$data modify entity @s data.m set from storage {NS}:q c[{{x:$(x),z:$(z)}}].m",
     f"$data modify entity @s data.f set from storage {NS}:q c[{{x:$(x),z:$(z)}}].f",
@@ -192,6 +192,8 @@ w(Q + "sauver.mcfunction", [
     f"execute store result storage {NS}:t qs.y int 1 run {S} get @s c.qy",
     f"execute store result storage {NS}:t qs.i int 1 run {S} get @s c.qi",
     f"data modify storage {NS}:t qs.m set from entity @s data.m", f"data modify storage {NS}:t qs.f set from entity @s data.f",
+    # v:2 = avancement d'un creusage par le haut (les anciens, partis sous la Carrière, ne sont pas repris)
+    f"execute if score @s c.qph matches 1 run data modify storage {NS}:t qs.v set value 2",
     f"function {NQ}sauver_m with storage {NS}:t qs",
     f"data modify storage {NS}:q c append from storage {NS}:t qs"])
 w(Q + "sauver_m.mcfunction", f"$data remove storage {NS}:q c[{{x:$(x),z:$(z)}}]")
@@ -220,6 +222,7 @@ w(Q + "une.mcfunction", [
     f"data modify storage {NS}:t q set value {{}}",
     f"data modify storage {NS}:t q.px set from entity @s data.px", f"data modify storage {NS}:t q.pz set from entity @s data.pz",
     f"data modify storage {NS}:t q.cy set from entity @s data.cy",
+    f"data modify storage {NS}:t q.ref set value 319", f"execute unless dimension minecraft:overworld run data modify storage {NS}:t q.ref set value 255",
     "execute store result score #cx c.t run data get entity @s data.x", "execute store result score #cz c.t run data get entity @s data.z",
     f"function {NQ}pas"])
 # message au propriétaire une fois par minute au plus
@@ -242,12 +245,24 @@ w(Q + "pas.mcfunction", [
     f"function {NQ}charge with storage {NS}:t q",
     # 13/12/2026 : chunk à creuser pas chargé -> la Carrière le charge elle-même (un seul à la fois), on reprend à la seconde suivante
     f"execute if score #ch c.t matches 0 run return run function {NQ}charger_zone",
+    # 13/12/2026 : bout de rangée vide (jusqu'à 64 cases) : comparé d'un coup au ciel (même x, z, tout en haut), puis sauté
+    f"{S} operation #off c.t = @s c.qi", f"{S} operation #off c.t %= @s c.ql",
+    f"{S} operation #L c.t = @s c.ql", f"{S} operation #L c.t -= #off c.t", f"{S} set #k64 c.t 64", f"{S} operation #L c.t < #k64 c.t",
+    f"{S} operation #x2 c.t = #x c.t", f"{S} operation #x2 c.t += #L c.t", f"{S} remove #x2 c.t 1",
+    f"execute store result storage {NS}:t q.x2 int 1 run {S} get #x2 c.t",
+    f"{S} set #vide c.t 0",
+    f"execute if score #L c.t matches 2.. run function {NQ}vide_seg with storage {NS}:t q",
+    f"execute if score #vide c.t matches 1 run {S} operation @s c.qi += #L c.t",
+    f"execute if score #vide c.t matches 1 if score @s c.qi >= @s c.qn run scoreboard players remove @s c.qy 1",
+    f"execute if score #vide c.t matches 1 if score @s c.qi >= @s c.qn run scoreboard players set @s c.qi 0",
+    f"execute if score #vide c.t matches 1 run return run function {NQ}pas",
     f"function {NQ}miner with storage {NS}:t q",
     f"{S} add @s c.qi 1",
     "execute if score @s c.qi >= @s c.qn run scoreboard players remove @s c.qy 1",
     "execute if score @s c.qi >= @s c.qn run scoreboard players set @s c.qi 0",
     f"function {NQ}pas"])
 # chunk chargé par la Carrière : data.fx / data.fz (coin du chunk), score c.qfl = 1 si c'est elle qui l'a chargé
+w(Q + "vide_seg.mcfunction", f"$execute if blocks $(x) $(y) $(z) $(x2) $(y) $(z) $(x) $(ref) $(z) all run {S} set #vide c.t 1")
 w(Q + "charger_zone.mcfunction", [
     f"function {NQ}liberer",
     f"{S} operation #fx c.t = #x c.t", f"{S} operation #fz c.t = #z c.t",
