@@ -104,7 +104,7 @@ w(Q + "info_rep.mcfunction", "$" + _TD + '[{text:"Carrière",color:"light_purple
                                         '{text:"chunk $(rc) / $(cn)",color:"gold",bold:true},{text:"   zone $(lx) x $(lz)",color:"gray"}]}')
 w(Q + "info_att.mcfunction", "$" + _TD + '[{text:"Carrière",color:"light_purple",bold:true},{text:"  en pause (couche $(y))\\n",color:"gray"},'
                                         '{text:"$(att)",color:"red"}]}')
-w(Q + "info_old.mcfunction", "$" + _TD + '[{text:"Carrière (ancienne méthode)",color:"light_purple",bold:true},{text:"  couche $(y)\\\\n",color:"gray"},'
+w(Q + "info_old.mcfunction", "$" + _TD + '[{text:"Carrière (ancienne méthode)",color:"light_purple",bold:true},{text:"  couche $(y)\\n",color:"gray"},'
                                         '{text:"Elle creuse sous elle. Casse-la et repose-la pour qu’elle parte du haut.",color:"red"}]}')
 w(Q + "info_fin.mcfunction", _TD + '[{text:"Carrière",color:"light_purple",bold:true},{text:"\\nZone creusée jusqu’au fond.",color:"green"}]}')
 w(Q + "cible_posee.mcfunction", [f"{S} set @s c.cib 0", f"{S} set #ray c.t 0", f"execute anchored eyes positioned ^ ^ ^ run function {NQ}cible_rayon"])
