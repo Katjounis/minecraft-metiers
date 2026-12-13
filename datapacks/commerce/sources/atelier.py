@@ -27,7 +27,7 @@ GADGETS = [(1, "hopper", "Entonnoir aspirateur", "gold", 20000, 0,
             "Aucun monstre ne reste à moins de 64 blocs : il disparaît sans butin. Les boss et les monstres de spawner ne sont pas touchés."),
            # 07/12/2026 : Carrière (carriere.py)
            (4, "observer", "Carrière", "light_purple", 150000, 10,
-            "Creuse tout son chunk sous elle, couche par couche, et range le butin dans le coffre posé sur elle. 4 blocs par seconde, améliorable. 4 par joueur."),
+            "Creuse son chunk sous elle, ou la zone entre deux Cibles posées à sa hauteur (64 x 64 au plus), couche par couche, et range le butin dans le coffre posé sur elle. 4 blocs par seconde, améliorable. 4 par joueur."),
            # 08/12/2026 : Tueur de monstres (tueur.py)
            (5, "stonecutter", "Tueur de monstres", "red", 60000, 3,
             "Frappe chaque seconde les monstres autour de lui (et les créatures de spawner). Tranchant, Butin, Portée, Aura de feu et Expérience améliorables. 2 par joueur.")]
