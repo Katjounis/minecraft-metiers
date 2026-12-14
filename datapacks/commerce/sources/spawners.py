@@ -68,9 +68,11 @@ S = "scoreboard players"
 SPI = "type=minecraft:interaction,tag=commerce.spi"
 SPMK = "type=minecraft:marker,tag=commerce.sp"
 egg = lambda m: f'{{object:"atlas",atlas:"minecraft:items",sprite:"minecraft:item/{m}_spawn_egg"}}'
-OBJ = ["c.spid", "c.spc", "c.spm", "c.lv1", "c.lv2", "c.lv3", "c.lv4", "c.lv5", "c.spd", "c.sdt", "c.spv"]
+OBJ = ["c.spid", "c.spc", "c.spm", "c.lv1", "c.lv2", "c.lv3", "c.lv4", "c.lv5", "c.spd", "c.sdt", "c.spv", "c.speq"]
 
 # ---------------------------------------------------------------- table des créatures (storage commerce:sp M[k-1])
+ARMES = {"skeleton": "bow", "stray": "bow", "bogged": "bow", "wither_skeleton": "stone_sword", "pillager": "crossbow",
+         "vindicator": "iron_axe", "piglin": "golden_sword", "zombified_piglin": "golden_sword"}
 ENT = []
 for k, (m, nom, prix) in enumerate(SPM, 1):
     ex = ""
@@ -78,6 +80,9 @@ for k, (m, nom, prix) in enumerate(SPM, 1):
         ex += ",Age:2000000000"
     if m == "sheep":
         ex += ",Sheared:1b"
+    # 14/12/2026 : un spawner ne donne pas d'arme quand la créature a des données en plus (nos tags) : on l'équipe nous-mêmes
+    if m in ARMES:
+        ex += ",equipment:{mainhand:{id:'minecraft:" + ARMES[m] + "',count:1}}"
     wgt = XP_CH.get(m, 0)
     ent = {"id": m, "nom": nom, "ex": ex, "w": wgt}
     for L_ in (1, 2, 3):
@@ -171,6 +176,9 @@ w(F + "spawner/appliquer_m.mcfunction",
   'MinSpawnDelay:$(d0)s,MaxSpawnDelay:$(d1)s,SpawnCount:$(s2)s,RequiredPlayerRange:$(s3)s,MaxNearbyEntities:$(s4)s,SpawnRange:4s}')
 # chaque seconde : le bloc est là, l'interaction aussi
 w(F + "spawner/garde.mcfunction", [
+    # spawners posés avant le 14/12/2026 : on réapplique leurs réglages (armes des squelettes, etc.)
+    f"execute unless score @s c.speq matches 1 run function {NS}:spawner/appliquer",
+    f"{S} set @s c.speq 1",
     f"execute unless block ~ ~ ~ minecraft:spawner run function {NS}:spawner/restaurer",
     f"execute unless entity @e[{SPI},distance=..0.8] run function {NS}:spawner/interaction"])
 w(F + "spawner/restaurer.mcfunction", [
