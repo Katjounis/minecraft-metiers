@@ -192,7 +192,7 @@ for i in range(1, 7):
 
 def suivant(var, extra):
     """pk/suivant_<var> : premier siège après #from (en tournant) qui remplit la condition -> #nx (0 : aucun)."""
-    fn(f"{PK}/est_{var}", [f"execute as {SEL} {TAB} if score @s ca.ps = #c {O} {MAIN} {e} run return 1" for e in extra] + ["return 0"])
+    fn(f"{PK}/est_{var}", [f"execute as {SEL} {TAB} if score @s ca.ps = #c {O} {MAIN} {e}".rstrip() + " run return 1" for e in extra] + ["return 0"])
     L_ = [f"{S} set #nx {O} 0"]
     for d in range(1, 7):
         L_ += [f"{S} operation #c {O} = #from {O}", f"{S} add #c {O} {d}", f"execute if score #c {O} matches 7.. run {S} remove #c {O} 6",
